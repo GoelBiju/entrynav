@@ -294,3 +294,21 @@ operational.
   `96-ethDLink.rules`/`startNET.sh`/`set_kmodule_asix`, and measure link/ARP
   and listeners live. No claim of impossibility should be published without
   that evidence.
+
+## 2026-12-29 — why not patch F028 or enable sshd at boot
+
+- The L5 gate is not the only obstacle to modifying F028. The verifier may live
+  in the gateway/BTLD/diagnostic component rather than only the Linux rootfs;
+  changing `sshd.service` or `debug_mode_manager` would not remove an upstream
+  check.
+- Normal software installation passes KISU SWIP/SWUP signature and hash checks
+  before the files become active. FIS being only a detector says file-level
+  integrity does not block execution after a write, but it does not provide a
+  write primitive or bypass update signing. Boot-chain verification, read-only
+  UBIFS/overlay behaviour and dm-verity remain to be checked in exact firmware.
+- Patching F028 is therefore at least as hard as obtaining root write/execute,
+  and once that capability exists it is unnecessary: invoke
+  `debug_mode_manager start` at runtime, or with a root file-write primitive
+  set the debug switch and reboot. Enabling `sshd.service` at boot is an
+  alternative but more invasive and offers no advantage over the debug switch.
+- Added D-11 through D-13 to the experiment register.

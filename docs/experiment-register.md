@@ -143,6 +143,23 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   or key guessing without a concrete verifier flaw. Static review found RSA
   shared-prime/ROCA/small-factor/perfect-power/padding checks negative; L5
   remains the strong boundary.
+- [ ] **D-11 Locate the F028 verifier.** Determine from the exact firmware
+  whether the Start gate is enforced by the gateway/BTLD/MPC5668 diagnostic
+  component, a Linux service, or both. A patch must reach that actual code;
+  changing `debug_mode_manager` in the Linux rootfs does not remove an upstream
+  diagnostic gate.
+- [ ] **D-12 Boot-time persistence preconditions.** If (and only if) a root
+  write primitive exists, test on a bench whether the root filesystem can be
+  remounted/overlaid and whether the boot chain enforces signed files or
+  dm-verity. FIS is reported to be a DTC-only detector, but that does not prove
+  the kernel/rootfs is unverified or writable. Runtime-only debug enablement is
+  preferred.
+- [ ] **D-13 Least invasive persistent action.** Once arbitrary root write is
+  available, setting the debug value in `/var/opt/firewall/switch` and cleanly
+  rebooting is likely simpler and safer than editing `sshd.service`, the
+  setuid manager or F028 code. Verify the exact value/parser and keep a restore
+  plan. If the only primitive is runtime execution, invoke
+  `debug_mode_manager start` directly and do not make a persistent change.
 
 ## Track N: TRACE=01 and direct USB-Ethernet
 
