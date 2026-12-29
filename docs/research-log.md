@@ -498,3 +498,56 @@ operational.
 - Added F-20 (resolve the E-Sys-first requirement) and F-21 (bound the E-Sys
   flash scope) to the register. Do not run any E-Sys flash on the car until the
   target I-Step and module set are known.
+
+## 2026-12-30 — Developer report and evidence pack received
+
+- Received a sanitized report plus a 13-file, 42 KB archive. The archive ZIP
+  SHA-256 is `67cdee4c...`; all 12 files in its SHA256SUMS manifest matched,
+  and both archive/standalone copies of REPORT.md hashed to
+  `61a00d08740cc783af1fa0b50e088abec7c041bba80ba711bc76012f2826e446`. The pack
+  contains logs, scripts and hashes, not firmware or L3 keys. Raw files remain
+  private because they contain IPs, a host-key fingerprint and developer paths.
+- **E-Sys question resolved:** E-Sys was not a version-alignment or
+  programming-authorisation prerequisite. The successful bench unit already
+  had the exact 130.026.001 inventory. E-Sys was used to observe the EVFS PDU
+  sequence and later to repair CAFD/SVK after earlier manual experiments; it
+  removed four old TYPE_C0 entries. The patched EVFS was written by a custom
+  raw-HSFZ/UDS client using Programming session 02 and L3 SecurityAccess from
+  BTLD `00001ABA`, with an E-Sys-generated 13-byte F15A fingerprint.
+- The raw flash log confirms: initial `10 02` refused (0x22), coding-session L3
+  auth did not open programming, E-Sys-style PrepareVehicleForFlash
+  preconditions were applied, `10 02` accepted, programming-session `27 11/12`
+  L3 accepted, F15A accepted, EVFS erase accepted, and three download segments
+  (8-byte header, 30,223,318-byte LZMA stream, 396-byte descriptor) sent. The
+  LZMA transfer took 1,244.7 s in the log (report rounds to about 1,238 s).
+  CheckMemory returned `71 01 02 02 01`; reset followed.
+- Stable phase confirmed by live-state log: `/var/opt/firewall/switch` is two
+  raw bytes `04 86`, mode 0644 root:root on a separate `/dev/mmcblk0p1` ext4
+  `/var` mount; original `debug_mode_manager` was restored byte-for-byte with
+  mode `-rwsr-x--- root udsdiag`; FIS was reported clean; SSH persisted across
+  reboots and later E-Sys coding. CheckMemory was not re-run after the in-place
+  file restore; the EVFS container remains the patched image.
+- Our car's relevant inventory matches the developer's 24-entry base state:
+  HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and all 18 SWFL versions match. Our
+  `00001DDF` metadata is `255.003.002` vs their `255.001.139`; our car already
+  has no extra TYPE_C0 records.
+- Remaining technical dependencies: the BTLD `00001ABA` L3 key (the archive
+  omits it; must be derived from our own PSdZData and validated against the
+  captured self-test), exact stock EVFS SWFL hash match to `6ED2...`, original
+  manager hash match to `85D9...`, F15A cross-unit portability, a spare bench
+  and restore path, and optional tests for cold power loss and a stock-EVFS
+  reflash retaining the switch.
+- F15A analysis: our own raw F101 SVK contains the same 13-byte field with a
+  different, older leading value (2019-like vs their 2026-like), implying a
+  programming-event fingerprint rather than a VIN blob; cross-unit reuse still
+  needs a bench check.
+- Evidence quality caveats: E-Sys scope summary says 13 SWFLs while the report
+  says 18; the E-Sys log excerpt covers only 17:07:06–17:08:59 and one visible
+  SWE load. On-device `od` and `sha256sum` were missing, so those checks failed;
+  content equality is recorded via `cmp`, and hashes are host-side. No second
+  unit or independent reproduction is provided.
+- Added [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md),
+  updated README/attack vectors/shell assessment/artifact request/baseline,
+  added F-22 through F-27 to the register, and marked F-01/F-02/F-03/F-18/F-20/
+  F-21 as answered/complete. Raw evidence and verification notes are stored
+  under ignored `reports/private/entrynav1-20261230-evidence/`.

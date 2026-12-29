@@ -2,34 +2,37 @@
 
 Owner-authorised, evidence-led research into the first-generation BMW
 `HU_ENTRYNAV` head unit (EntryNav1, Magneti Marelli / NVIDIA Tegra) in a 2015
-BMW 318d. The immediate objective is to find a reproducible route to a shell;
-no shell or root exploit has been independently verified by this project yet.
+BMW 318d. The immediate objective is to independently reproduce and validate
+the developer's EVFS-patch route to root SSH on a bench unit; no shell has yet
+been independently verified by this project.
 
-## Status — 2026-12-29 (reported stable root SSH via EVFS patch + switch)
+## Status — 2026-12-30 (developer evidence confirms method on one bench unit)
 
-- **Strongest reported result — not yet independently verified:** a private
-  bench-session summary describes patching EVFS `00002465`'s
-  `debug_mode_manager` to force its debug branch, reflashing the modified EVFS
-  through a captured UDS sequence, booting with a stock SWE descriptor and
-  `CheckMemory` mismatch, and obtaining persistent root SSH on ENET. A second
-  screenshot reports the stable phase: with root from that boot, the reporter
-  wrote two raw debug bytes `04 86` (`0x0486`) to
-  `/var/opt/firewall/switch`, restored the original setuid-root
-  `debug_mode_manager` binary, rebooted, and root SSH returned under the stock
-  manager with no reboot loop. Exact bytes, offsets, raw logs, the switch
-  ownership/mode and the UDS recipe are not yet available to this project. See
-  [evfs-debug-patch-assessment.md](docs/evfs-debug-patch-assessment.md).
-  This would bypass F028/L5, HFS+, KISU and the USB dongle, but requires
-  firmware-write/programming access and a bench restore path.
+- **Developer evidence received and checked:** a 13-file sanitized evidence
+  archive (all 12 manifest hashes verified) plus a report show one bench EN1
+  going from a temporary EVFS debug-manager patch to stable root SSH under
+  stock code. The initial patched EVFS was written through raw HSFZ/UDS and
+  deliberately left a `CheckMemory` mismatch. Root was then used to write
+  `/var/opt/firewall/switch` = raw bytes `04 86`, restore the original setuid
+  `debug_mode_manager-3.9.0` in place, and reboot. The stock manager read the
+  separate ext4 `/var` mount and selected debug mode. SSH returned across
+  reboots and later E-Sys coding; FIS was reported clean. See
+  [evfs-evidence-assessment-2026-12-30.md](docs/evfs-evidence-assessment-2026-12-30.md).
+  This bypasses F028/L5, HFS+, KISU and the USB dongle, but still requires a
+  temporary firmware write and a bench restore path.
 
-- **E-Sys precondition:** the developer further reports that the EVFS patch is
-  only manageable after first flashing with E-Sys, because the SWFL versions
-  must match. It is not yet clear whether that is needed for version alignment,
-  programming-session authorisation, or both. The exact questions to collect
-  are in
-  [evfs-reproduction-information-request.md](docs/evfs-reproduction-information-request.md).
-  Do not perform an E-Sys flash on the car until the target I-Step and minimal
-  module set are known.
+- **E-Sys question resolved:** E-Sys was **not** a version-alignment or
+  programming-authorisation prerequisite. The successful unit already had the
+  exact 130.026.001 inventory. E-Sys was used to capture the EVFS PDU sequence
+  and later to repair CAFD/SVK state left incomplete by earlier manual
+  experiments. The patched image itself was written by a raw UDS client with
+  L3 authentication. The remaining missing cryptographic input is the BTLD
+  `00001ABA` L3 key, which the developer derived from PSdZData and did not
+  include. Our car's relevant HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL
+  versions match; the `00001DDF` navigation metadata version differs and our
+  car already has no extra `TYPE_C0` entries. See
+  [evfs-reproduction-information-request.md](docs/evfs-reproduction-information-request.md)
+  for the remaining evidence questions.
 
 - **Owner unit baseline:** read-only ENET F101 identified HWEL `00001703`
   `004.002.001`, BTLD `00001ABA` **130.026.001**, CAFD `00000DED` `003.015.041`
@@ -37,22 +40,23 @@ no shell or root exploit has been independently verified by this project yet.
   [owner-unit-baseline.md](docs/owner-unit-baseline.md).
 
 - No public, independently verified EntryNav1 shell/root exploit was found in
-  the reviewed sources. The EVFS-patch result above is a private second-hand
-  report, not public confirmation.
+  the reviewed sources. The EVFS result above is one developer bench unit with
+  raw logs and scripts, not yet our own or a second team's reproduction.
 - F028 debug activation is gated by session `0x60` plus L5 RSA signing and is
   not available with offline E-Sys/PSdZData.
 - CAFD `TRACE=01` enables hybrid field mode (direct USB-Ethernet plus DLT),
   not debug mode or SSH.
-- If the EVFS report reproduces on 130.026.001, direct firmware patching is the
-  leading route. Otherwise the most concrete known-vulnerability lead is a
+- The EVFS route now has a developer reproduction on a matching 130.026.001
+  bench unit. Our exact EVFS/manager hashes and the L3 key still need checking.
+  If that path stalls, the most concrete known-vulnerability lead is a
   crafted HFS+ image against CVE-2012-2319 in the old kernel's directory
   handling, conditional on the exact vendor kernel lacking the fix. The KISU
   update/recovery staging path remains the strongest design-flaw lead; the
   official 110-branch `post_inst.scr` trusts files found under
   `/aufs/kisu/install_area/`.
-- The next on-car experiment is now conditional: if the programming/flash
-  capability can be obtained, validate the EVFS patch on a spare; otherwise
-  continue the direct USB-Ethernet test.
+- Do not test the EVFS flash on the daily car. The next stage is to verify our
+  own SWFL/debug-manager hashes, derive our L3 key, adapt the raw-UDS client and
+  assemble a spare bench unit with a restore path.
 - The earlier “SSH via re-signed SWFL” discussion is **still unverified for
   EntryNav1**. It describes a firmware re-signing capability that would need
   BMW's private package-signing key or a verifier flaw; it is not an L5 bypass
@@ -70,21 +74,24 @@ no shell or root exploit has been independently verified by this project yet.
 3. [EVFS debug-patch report assessment](docs/evfs-debug-patch-assessment.md) —
    the claimed modified-EVFS direct flash and root SSH, with its evidence gaps
    and safety prerequisites.
-4. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
-   — the versions, pre/post inventories, E-Sys/I-Step details and flash handoff
-   needed to reproduce the result safely.
-5. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
+4. [Developer evidence assessment](docs/evfs-evidence-assessment-2026-12-30.md)
+   — what the new report, logs and scripts confirm, what they do not, and the
+   remaining dependencies for our car.
+5. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
+   — the original checklist, now mostly answered; remaining questions include
+   L3 extraction, F15A portability and second-unit reproduction.
+6. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
    route scorecard, DLT caveat, and the direct-interface test runbook.
-6. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
+7. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
    direct-flash chain, plus HFS+, media parsers, DLT/network services, KISU
    update/recovery and hardware hypotheses.
-7. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
+8. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
    grades, success signals and stop conditions.
-8. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
+9. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
    — what the new public CarPlay lab did and did not demonstrate.
-9. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
+10. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
    minimal kernel/rootfs files needed from an authorised full data set.
-10. [Research log](docs/research-log.md) — dated work record and open questions.
+11. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -96,6 +103,7 @@ docs/
   attack-vectors.md
   experiment-register.md
   evfs-debug-patch-assessment.md
+  evfs-evidence-assessment-2026-12-30.md
   evfs-reproduction-information-request.md
   external-carplay-lab-assessment.md
   artifact-request-130.026.001.md

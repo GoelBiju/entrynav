@@ -1,0 +1,198 @@
+# Developer evidence assessment — EVFS patch, stable switch and root SSH
+
+**Date:** 2026-12-30  
+**Source:** developer-provided `REPORT.md` and a sanitized 13-file evidence
+archive, supplied by the owner. Extracted privately; not committed. The
+archive's 12-entry SHA-256 manifest verified. The report's SHA-256 matched both
+the archive copy and the standalone copy. No firmware, VIN, root password or
+L3 private key was included. IP addresses, host-key fingerprints and developer
+paths are present in the raw pack and remain private.
+
+**Status:** one bench unit reproduced by the developer. We have not reproduced
+it on our car or reviewed the proprietary source images. One bench unit plus
+logs/scripts is stronger evidence than the earlier summaries, but is still not
+independent reproduction.
+
+## Bottom line
+
+The 2026-12-30 report resolves the E-Sys question:
+
+- **E-Sys was not required for version alignment or programming
+  authorisation.** The bench unit already had the exact 130.026.001 inventory.
+- E-Sys was used to observe the EVFS flash PDU sequence and later to repair
+  CAFD/SVK state left incomplete by earlier manual experiments.
+- The patched EVFS was written with a custom raw HSFZ/UDS client, using
+  Programming session 02 and L3 SecurityAccess from the BTLD `00001ABA` key.
+- The E-Sys run did not change any SWFL/HWEL/BTLD/CAFD version. It removed four
+  old `TYPE_C0` app-update records and re-flashed/coded the HU as stock.
+- After the temporary patched-EVFS boot, the developer wrote the two-byte debug
+  switch `/var/opt/firewall/switch` = `04 86`, restored the original
+  `debug_mode_manager-3.9.0` byte-for-byte, rebooted, and root SSH returned
+  under stock code. FIS was reported clean.
+
+For our car, if its EVFS SWFL and `debug_mode_manager` match the hashes below,
+the two remaining technical dependencies are the **L3 key** (not included, but
+derivable from our own PSdZData) and confirmation that the replayed F15A
+fingerprint works on another unit. The initial modified-EVFS flash remains
+bench-only.
+
+## What the evidence confirms
+
+### E-Sys environment (diagnostic run, not a prerequisite)
+
+The report names E-Sys 26.10.x, PSdZ job library `005.063.003` dated
+2026-02-03, and target selector `F020_26_07_530_V_004_000_000`
+(`F020-26-07-530`), with `F020-26-03-550` also offered. It says only
+`HU_ENTRYNAV` was flashed in that window, with no other ECU. The package-release
+label of the PSdZData tree is not stated. This E-Sys run was used for the PDU
+trace and later CAFD/SVK repair; it was not needed for the raw EVFS write.
+
+### Version compatibility
+
+The successful unit's base inventory has the same relevant identifiers as the
+owner's car:
+
+| Component | Successful unit | Owner car |
+|---|---|---|
+| HWEL | `00001703 004.002.001` | `00001703 004.002.001` |
+| BTLD | `00001ABA 130.026.001` | `00001ABA 130.026.001` |
+| CAFD | `00000DED 003.015.041` | `00000DED 003.015.041` |
+| EVFS | `00002465 130.026.001` | `00002465 130.026.001` |
+| AFS | `00002466 130.026.001` | `00002466 130.026.001` |
+| APPKERN | `0000246D 130.026.001` | `0000246D 130.026.001` |
+
+The same 18 SWFL IDs and versions appear in both inventories. Differences:
+
+- Our `00001DDF` is `255.003.002`; the successful unit shows
+  `255.001.139`. This is navigation/map metadata, not the EVFS patch target.
+- The successful unit had four extra old `TYPE_C0` entries before its E-Sys
+  run, which were removed. Our car already has the 24-entry base inventory and
+  no extra `TYPE_C0` entries.
+
+Therefore the owner's car appears to be in the same relevant software state.
+The exact stock EVFS and manager hashes still need checking against our own
+PSdZData.
+
+### Flash sequence
+
+The developer's raw flash log (`patched_evfs_flash_round3.log`) confirms:
+
+1. `10 02` was initially refused with NRC `0x22`. Coding-session L3 auth
+   (`27 01`) succeeded but did not make Programming available.
+2. The tool applied the E-Sys-style `PrepareVehicleForFlash` preconditions:
+   `10 03`, flash-mode activation, energy-mode read, DTC suppression,
+   communication control, extended-mode set, then return to Default.
+3. `10 02` then succeeded, with the expected reset delay.
+4. Programming-session L3 SecurityAccess (`27 11` seed, `27 12` response)
+   succeeded with the BTLD `00001ABA` key.
+5. The 13-byte `F15A` programming fingerprint was written and accepted.
+6. EVFS erase (`31 01 FF00 02 ...`) succeeded.
+7. Three download segments were written:
+   - 8-byte `48758784` header at `0x03500000`;
+   - 30,223,718-byte LZMA stream at `0x03500020` (log: 7,403 blocks,
+     1,244.7 s; report's approximate 1,238 s is slightly rounded);
+   - 396-byte stock SWE descriptor at `0x07FFFE00`.
+8. CheckMemory returned `71 01 02 02 01` (mismatch), then reset was sent.
+
+The report says the stock EVFS re-flash checked correctly
+(`71 01 02 02 00`), while the patched image with stock descriptor did not.
+
+### L3 SecurityAccess
+
+The custom client requires `l3_00001ABA.py` containing RSA key values
+`L3_N`, `L3_D`, `L3_E` and `L3_MODLEN`. It computes the response over
+`MD5(tester_id || BTLD_id || seed)` using RSA-1024/e=3 and sends the
+signature in 32-bit words. A captured-response self-test is present.
+
+The L3 key file is **not** included in the evidence archive. The report says it
+was derived from local PSdZData. It is not the L5/F028 debug key. Reproduction
+needs either our own extracted L3 key or verified extraction instructions.
+The private key must not be committed or posted.
+
+### F15A fingerprint
+
+E-Sys generated a 13-byte fingerprint with `FingerprintHelper`, then wrote it
+with `2E F15A`. The log shows the same value at the start of the SVK response.
+Our own read-only F101 SVK begins with the same 13-byte field but with older
+leading bytes (consistent with a programming date); the trailing nine bytes
+are identical. That suggests it is a programming-event fingerprint rather than
+a VIN blob, but it does not prove that a value captured from another car is
+accepted. We should use our own recorded value or confirm cross-unit reuse on a
+bench.
+
+### Stable state
+
+The live-state log and scripts confirm:
+
+- `/bin/debug_mode_manager-3.9.0`: 29,052 bytes, original restored with
+  `cmp -s` equal, mode `-rwsr-x--- root udsdiag`.
+- `/var/opt/firewall/switch`: two raw bytes `04 86`, mode `0644 root:root`.
+- `/var` is a separate `/dev/mmcblk0p1` ext4 rw mount, not EVFS.
+- `debug_mode_manager-3.9.0 status` printed `debug`.
+- FIS scan output and `FisState: 3` were recorded after the original binary was
+  restored; the report treats this as clean.
+- SSH root login with OpenSSH 5.2 persisted across reboots and subsequent E-Sys
+  coding. Uptime advanced from 69.90 s to 657.91 s on one boot with no loop.
+- After the final manager restore, CheckMemory was not re-run. The EVFS flash
+  image is still the patched one, though the on-disk manager file is stock.
+  FIS file integrity and SWE container integrity are separate.
+
+## Evidence limitations
+
+- The E-Sys log excerpt covers only 17:07:06–17:08:59 and contains one visible
+  SWE load line. The scope summary says 13 SWFLs, while the report says 18 SWFLs
+  were written. This discrepancy is not material to the patch but should be
+  reconciled if a full stock E-Sys restoration is needed.
+- The archive contains no full 17:03–17:37 E-Sys log, no original/patched
+  firmware, no L3 key, no root password and no L5 key.
+- On-device `od` and `sha256sum` were absent; those commands failed. Content
+  equality was later recorded by `cmp -s`, and mode by `ls`; the supplied SHA-256
+  values were computed from host-side files.
+- No second-unit or independent reproduction was provided.
+- Persistence was demonstrated across warm reboots and coding, not an extended
+  cold power loss or a dealer/KISU update.
+- A stock-EVFS reflash while retaining the `/var` switch has not been tested.
+
+## Remaining prerequisites for our car
+
+1. **L3 key:** derive the BTLD `00001ABA` key from our own PSdZData and verify
+   the captured-response self-test. Do not publish it.
+2. **Exact EVFS match:** obtain our `swfl_00002465.bin.130_026_001` and confirm
+   its SHA-256 is
+   `6ED24C4891B730DE4E983C248D303C4372E6995E2AFB43524F2F000CAE233EB7`;
+   confirm our `debug_mode_manager-3.9.0` is 29,052 bytes with SHA-256
+   `85D94A165FA624A454A3DE3E322C904BA3724E4CFBA3A977825C4035BA609FC4`.
+3. **F15A:** determine whether our current F101 fingerprint can be used, or
+   whether a fresh valid fingerprint must be generated. Confirm on a spare.
+4. **Bench and restore:** a spare identical EN1, stable power, a stock EVFS
+   image and a recovery method before the first modified flash. E-Sys is not
+   needed for the patch, but having an E-Sys/PSdZData recovery path would help
+   if CAFD/SVK state is damaged.
+5. **Tools:** the supplied scripts are Windows/PuTTY-oriented and contain
+   environment-specific paths/IPs. Adapt them only after review; do not commit
+   the unpublished scripts or raw evidence without permission.
+
+## Reproduction outline
+
+1. Verify the stock EVFS/manager hashes against our exact PSdZData.
+2. Rebuild the modified EVFS from our own stock container with the reported
+   8-byte return-zero patch at `check_debug_mode`, preserving the original SWE
+   descriptor and stream length.
+3. On a bench unit, use the captured preconditions, Programming session 02,
+   L3 auth, F15A fingerprint, EVFS erase, three download segments, reset.
+4. After boot, write raw `04 86` to `/var/opt/firewall/switch`, `sync`, restore
+   the original manager in place to preserve its owner/group/setuid mode,
+   `sync`, verify `cmp` and mode, then reboot.
+5. Confirm stock-code debug status, SSH, FIS state, switch persistence and the
+   current HU IP via the read-only DID `0x172A`.
+6. Only then consider testing a stock-EVFS reflash while retaining the switch,
+   and a cold power-loss test.
+
+## Safety
+
+This is still a bench-only procedure. The initial raw flash writes a modified
+system image and deliberately fails CheckMemory. A wrong version, LEB mapping,
+LZMA length or interruption can brick the unit. A successful stable result
+leaves debug mode, an old SSH daemon and a known root credential enabled; keep
+it on an isolated link, restrict/rotate access, and plan to disable debug mode
+after research.

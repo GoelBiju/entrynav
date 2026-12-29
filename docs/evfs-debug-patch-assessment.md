@@ -3,9 +3,16 @@
 **Date:** 2026-12-29  
 **Source:** a private screenshot summarising an AI-assisted bench session,
 supplied by the owner, followed by a second screenshot reporting the stable
-phase. This project has not received the raw flash transcript, image hashes,
-modified image, script or patching client. The result has **not** been
-independently reproduced.
+phase. A developer report, flash/live logs and scripts followed on 2026-12-30.
+The proprietary firmware image and L3 key are not included. The result has
+**not** been independently reproduced by this project or a second team.
+
+**2026-12-30 update:** the developer supplied a report, flash/live logs and
+scripts, plus a 12-file manifest-verified evidence archive. That resolves the
+E-Sys question: E-Sys was not a prerequisite for the successful unit. Sections
+below that describe the E-Sys-first uncertainty are superseded by
+[evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+The L3 key and our exact EVFS hash match are still required.
 
 ## Verdict
 
@@ -25,8 +32,9 @@ far. If accurate, it changes the leading route substantially:
   after reboot.
 
 The described behaviour is internally consistent with the public 130.x static
-analysis and with the previously solved 130.x root password. It is still a
-second-hand report, not a verified fact for the owner's 130.026.001 car.
+analysis and with the previously solved 130.x root password. The developer
+later supplied logs and scripts (see the update below); it remains a
+developer-reported result not yet independently reproduced for our car.
 
 ## Reported chain
 
@@ -103,24 +111,16 @@ report relied on a captured E-Sys flash recipe. It is not yet clear:
   unusual state;
 - whether the write sequence can be reproduced on an ordinary owner's unit.
 
-This is now the first question to settle. Without that answer, the chain is a
-firmware-write capability we do not yet possess.
-
-The developer later clarified that the trick is only manageable if the car is
-first flashed with **E-Sys** and then patched, because the SWFL versions must
-match. That may mean an E-Sys stock flash was used to align the installed SWFL
-set to the exact version from which the patched EVFS was built, that E-Sys
-established the programming authorisation reused by the custom writer, or both.
-It may also mean that the patched image was written by E-Sys itself rather than
-by the captured raw-UDS client. Those interpretations have very different
-requirements for our car. The collection checklist is in
-[evfs-reproduction-information-request.md](evfs-reproduction-information-request.md).
-
-Our car already reports EVFS/AFS/APPKERN at `130.026.001`; we do not yet know
-whether that is the developer's patch-source version or whether a newer target
-I-Step was flashed first. Do not perform an E-Sys flash merely to satisfy this
-ambiguity: the target I-Step, affected modules and whether BTLD/other ECUs
-change must be known first.
+The developer's 2026-12-30 evidence answers this: **E-Sys was not required for
+version alignment or authorisation.** The successful unit already had the
+exact 130.026.001 inventory. E-Sys was used to capture the EVFS flash PDU
+sequence and later to repair CAFD/SVK state left incomplete by earlier manual
+experiments. The patched EVFS itself was written with a custom raw HSFZ/UDS
+client using Programming session 02 and L3 SecurityAccess from the BTLD
+`00001ABA` key extracted from PSdZData. Our car's relevant 130.026.001
+inventory matches the successful unit; the L3 key file and our exact EVFS
+hash check remain outstanding. See
+[evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 
 ### SSH may no longer require the USB dongle
 
@@ -142,6 +142,12 @@ stock manager, a reboot brought SSH back with unmodified program code. The
 reported uptime advanced from 64.59 s to 110.85 s on the same boot with no reboot
 loop.
 
+The 2026-12-30 report adds that `/var/opt/firewall/switch` is `0644 root:root`
+on a separate `/dev/mmcblk0p1` ext4 mount, the restored manager's mode is
+`-rwsr-x--- root udsdiag`, and SSH remained available after later E-Sys coding
+and another reboot. FIS was reported clean; CheckMemory was not re-run after
+the in-place file restore.
+
 This is much cleaner than depending permanently on the EVFS patch: the
 boot-critical executable is restored, while the stock binary reads the switch
 to select debug mode. It also suggests a cleanup path—reflashing the stock EVFS
@@ -160,7 +166,7 @@ Two integrity layers must not be conflated:
   clean. Reflashing stock EVFS would restore exact container provenance, but
   must be tested without destroying the `/var` debug switch.
 
-## What is still unproven
+## What was still unproven before the 2026-12-30 evidence
 
 1. Exact HWEL, BTLD, CAFD and SWFL versions of the reported unit. It is not
    stated in the screenshot.
@@ -186,7 +192,7 @@ Two integrity layers must not be conflated:
     a valid FIS but still a SWE `CheckMemory` mismatch, and whether that matters
     for boot or future updates.
 
-## Required evidence to promote this from reported to verified
+## Initial evidence requested on 2026-12-29
 
 - Sanitised raw output of the flash and the authenticated SSH session.
 - Exact component versions and original/patched image hashes.

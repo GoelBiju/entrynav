@@ -6,6 +6,31 @@ reported first-generation EntryNav1 EVFS debug patch/root-SSH result on the
 owner's car. This is a request for versions, procedure, sanitized logs and
 hashes—not credentials, signing keys or proprietary firmware.
 
+**2026-12-30 update — most questions answered.** The developer supplied a
+report and manifest-verified evidence archive. E-Sys was not required for
+version alignment or authorisation; it captured the EVFS flash sequence and
+later repaired CAFD/SVK after manual experiments. The patched EVFS was written
+with raw HSFZ/UDS. The successful unit already had the exact 130.026.001
+inventory, and our car's relevant baseline matches. See
+[evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+
+Remaining questions are narrower:
+
+- how to derive the BTLD `00001ABA` L3 key from our own PSdZData, or whether
+  the owner already has the key file;
+- whether our stock EVFS SWFL matches SHA-256 `6ED2...` and our stock
+  `debug_mode_manager` matches `85D9...`;
+- whether the replayed F15A fingerprint works on another unit, or how to
+  generate/use our own current value;
+- whether a stock-EVFS reflash while retaining the `/var` switch preserves
+  debug mode and clears CheckMemory;
+- whether the `/var` switch survives a real cold power loss and future updates;
+- an independent second-unit reproduction.
+
+The detailed questions and short message below are retained as the original
+2026-12-29 request. Do not resend the old E-Sys-first message; use the
+remaining questions above and the [evidence assessment](evfs-evidence-assessment-2026-12-30.md).
+
 ## What the owner's car is
 
 Read-only ENET F101/SVK confirmed:

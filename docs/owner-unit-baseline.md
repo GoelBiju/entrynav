@@ -82,12 +82,15 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
    verification/extraction, `debug_mode_manager`, firewall profiles and the new
    KISU control-command extraction path. Those results are far more applicable
    than 110.x or 130.008.x assumptions, subject to static-vs-dynamic proof.
-   A new private report claims a patched EVFS `00002465` yields persistent
-   root SSH on this software branch, and a follow-up reports restoring the
-   original manager and persisting debug mode solely through a two-byte
-   `/var` switch value. Neither is independently verified and the reported
-   unit versions are unknown. EVFS extraction is now the first priority. See
-   [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md).
+   A developer report and manifest-verified logs now document a matching
+   130.026.001 bench unit: flash a temporarily patched EVFS `00002465`, restore
+   the original manager, and persist debug mode solely through a two-byte
+   `/var` switch value. E-Sys was not required for the patch. Our relevant
+   HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL versions match; our `00001DDF`
+   navigation metadata version differs and our car has no extra old TYPE_C0
+   entries. The developer result is not yet independently reproduced. EVFS
+   extraction and exact hash/L3-key work are the first priority. See
+   [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 2. **The private HFS+ exploit report's addresses/images are not applicable.**
    That report was for 130.008.003. A kernel chain for this car must be built
    from its own extracted `0000246D` 130.026.001 kernel/`vmlinux.elf` and

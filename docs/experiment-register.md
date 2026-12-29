@@ -49,22 +49,35 @@ offset on the daily car.
 
 ## Track F: reported modified-EVFS direct flash and debug SSH
 
-- [ ] **F-01 Evidence and provenance.** Obtain the sanitized raw flash and SSH
+**2026-12-30 update:** a developer report plus a manifest-verified evidence
+archive (flash/live logs, scripts, hashes) was received and reviewed. It
+confirms the method on one matching 130.026.001 bench unit and establishes that
+E-Sys was not a prerequisite. Our car has not been reproduced. L3 key material
+and the proprietary firmware are not in the archive. See
+[evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+
+- [x] **F-01 Evidence and provenance.** Obtain the sanitized raw flash and SSH
   transcript, original/patched hashes, exact HWEL/BTLD/CAFD/SWFL versions and
   E-Sys/PSdZData versions from the reporter. Confirm whether the unit was
   stock before the experiment and whether any prior debug enablement, root,
   L5 or bootloader modification existed. Keep exact artifacts private until
-  sharing terms are clear.
-- [ ] **F-02 Programming-session authorization.** Establish how the unit was
+  sharing terms are clear. *(2026-12-30: report/logs/scripts received; firmware,
+  L3 key and full E-Sys log were not included.)*
+- [x] **F-02 Programming-session authorization.** Establish how the unit was
   put into the programming/flash state, which SecurityAccess level or token
   was used, whether E-Sys or another tool held the session, and whether the
   writer handled erase/RequestDownload itself. PSdZData alone is not a flash
   recipe. Do not assume the reporter's authorization is available to us.
-- [ ] **F-03 Capture the UDS recipe.** Obtain or independently capture the full
+  *(2026-12-30: developer used Programming session 02 with L3 SecurityAccess;
+  the L3 key came from BTLD 00001ABA/PSdZData but was not included. We still
+  need to derive our own key.)*
+- [x] **F-03 Capture the UDS recipe.** Obtain or independently capture the full
   sanitized request/response sequence for EVFS: session setup, erase target,
   RequestDownload addresses/lengths, transfer units, CheckMemory and reset.
   Confirm block numbering, delays and recovery on error. Back up the stock
-  EVFS package before any experiment.
+  EVFS package before any experiment. *(2026-12-30: patch log and script
+  received; exact preconditions and erasure/download addresses are visible in
+  the private evidence pack.)*
 - [ ] **F-04 Verify the exact target binary.** Extract EVFS `00002465` at our
   `130.026.001` version and locate `debug_mode_manager-3.9.0` (or the actual
   version present). Compare hash/strings with the reported build. Do not
@@ -134,17 +147,17 @@ offset on the daily car.
   untouched/valid). Separately check whether the EVFS image/SWE descriptor
   still fails `CheckMemory`. If safe on a spare, test reflashing stock EVFS
   while retaining the persistent `/var` switch; do not assume that works.
-- [ ] **F-18 Request the stable-phase artifacts.** Ask for the sanitized
+- [x] **F-18 Request the stable-phase artifacts.** Ask for the sanitized
   `root_window_actions.py` (or equivalent), raw `cmp`/mode output, post-reboot
   `id`/`uname`/SSH banner/uptime, switch ownership/mode and FIS status. Keep
   exact scripts and outputs private until sharing terms and independent
-  verification.
+  verification. *(2026-12-30: scripts, logs, hashes and live state received.)*
 - [ ] **F-19 Manage the exposure if it becomes operational.** Persistent debug
   mode with OpenSSH 5.2 and a known root credential is a bench/research state,
   not a safe daily-driver configuration. Replace/rotate the credential or add
   a controlled key on the isolated bench, keep port 22 off public networks,
   and plan to revert the switch/restore stock behavior after research.
-- [ ] **F-20 Resolve the E-Sys-first/version-alignment requirement.** The
+- [x] **F-20 Resolve the E-Sys-first/version-alignment requirement.** The
   developer says the trick is only manageable after first flashing with E-Sys,
   because the SWFL versions must match. Establish the exact E-Sys/PSdZData
   versions, target I-Step, affected module set and before/after SVK/SVT. Decide
@@ -154,12 +167,45 @@ offset on the daily car.
   reports the exact patch-source EVFS/AFS/APPKERN versions (our car reports
   `130.026.001`). Do not run an E-Sys flash on the car until this is answered.
   Use [evfs-reproduction-information-request.md](evfs-reproduction-information-request.md).
-- [ ] **F-21 Bound the E-Sys flash scope.** Determine the minimal safe target:
+  *(2026-12-30 resolved: E-Sys was not needed for version alignment or
+  authorisation; the unit already had the exact 130.026.001 inventory. E-Sys
+  was used to capture the flash PDU sequence and later repair CAFD/SVK.)*
+- [x] **F-21 Bound the E-Sys flash scope.** Determine the minimal safe target:
   EVFS only, the whole HU SWFL/CAFD set, or a full-vehicle I-Step update. Check
   whether BTLD/IBAD/CAFD or other ECUs change, whether coding is affected and
   whether the target I-Step can still be obtained from an authorised
   PSdZData/E-Sys source. Keep the daily car out of any exploratory full-vehicle
   flash.
+  *(2026-12-30 resolved: no E-Sys flash is needed for the EVFS patch on our
+  matching 130.026.001 unit. E-Sys remains an optional recovery/coding tool.)*
+- [ ] **F-22 Derive and validate our L3 key.** From our own authorised Full
+  PSdZData, derive the BTLD `00001ABA` L3 key in the `l3_00001ABA.py` format
+  (`L3_N`, `L3_D`, `L3_E`, `L3_MODLEN`) and match the captured signature
+  self-test in the developer client. Keep the key private; it is not the L5
+  key and the developer archive did not include it.
+- [ ] **F-23 Verify exact binary/container hashes.** Obtain our stock
+  `swfl_00002465.bin.130_026_001` and check for SHA-256 `6ED2...`; extract
+  `debug_mode_manager-3.9.0` and check for 29,052 bytes and SHA-256 `85D9...`.
+  Do not flash if either differs. Record owner/group/mode.
+- [ ] **F-24 Verify F15A portability.** Compare our F101 SVK's 13-byte F15A
+  field with the successful unit's. Determine whether our own current
+  fingerprint can be written, or whether the developer's captured value can be
+  reused safely. Test only on the bench; record the write response and post-boot
+  SVK/F101.
+- [ ] **F-25 Adapt and review the raw-UDS client.** The supplied scripts are
+  Windows/PuTTY-oriented and use developer paths/IPs. Review the protocol and
+  preconditions, parameterise the gateway discovery, and implement/adapt a
+  macOS-capable client without committing any L3 key, password, raw firmware
+  or unpublished developer code. Exercise only against a bench unit.
+- [ ] **F-26 Test the optional clean final state.** After writing the persistent
+  switch and restoring the manager, test whether reflashing the stock EVFS
+  preserves `/var` and SSH while making CheckMemory/SWE integrity correct.
+  Also test a full cold power-loss/Bus-Ruhe cycle and a later coding/update
+  cycle.
+- [ ] **F-27 Obtain an independent bench reproduction.** One developer bench
+  unit is not independent verification. Seek a second unit/owner reproduction
+  and reconcile the E-Sys scope discrepancy (scope summary says 13 SWFLs;
+  report says 18).
 
 ## Track H: HFS+ / CVE-2012-2319
 

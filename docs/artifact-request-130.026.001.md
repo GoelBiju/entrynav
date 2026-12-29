@@ -5,19 +5,21 @@
 CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS `00002466`, APPKERN
 `0000246D` and related SWFL all at `130.026.001`.
 
-**New first priority:** the private modified-EVFS report makes EVFS `00002465`
-the most urgent package. We specifically need its `debug_mode_manager`
-binary/version, its `/var/opt/firewall/switch` handling and, separately, the
-sanitized EVFS UDS flash sequence and how programming-session authorization was
-obtained. The second report says the original manager was restored and only the
-switch value `0x0486` remained. See
-[evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md). Exact
-credentials, keys and unpublished exploit artifacts are not requested here.
-The developer also reports that an initial **E-Sys flash is required because
-the SWFL versions must match**. We need the exact I-Step/PSdZData/E-Sys
-versions, pre/post SVK/SVT and whether E-Sys supplied version alignment,
-programming authorisation, or both. See
-[evfs-reproduction-information-request.md](evfs-reproduction-information-request.md).
+**2026-12-30 update:** the developer evidence and logs answer the E-Sys
+question: **no E-Sys flash was required for the patch**, and the successful unit
+already had the same 130.026.001 inventory. E-Sys was used to capture the EVFS
+PDU sequence and later to repair CAFD/SVK after manual experiments. The raw-UDS
+method and stable `/var` switch state are documented in
+[evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+
+Our first priority is now the exact stock EVFS `00002465 130.026.001` from our
+own authorised Full PSdZData, to verify SHA-256
+`6ED24C4891B730DE4E983C248D303C4372E6995E2AFB43524F2F000CAE233EB7` and the
+`debug_mode_manager-3.9.0` SHA-256
+`85D94A165FA624A454A3DE3E322C904BA3724E4CFBA3A977825C4035BA609FC4`. We also
+need to derive the BTLD `00001ABA` L3 key from that PSdZData. The L3 key,
+private signing keys, root password and proprietary firmware must not be
+posted publicly.
 
 ## Which PSdZData release?
 
@@ -179,6 +181,12 @@ above is enough for the first verification pass.
 
 PSdZData provides the stock binary/container, not the ability to flash a
 modified image. Please share only if legally permitted and sanitized:
+
+*2026-12-30: most of the following was supplied in the developer evidence pack.
+Remaining open points are the L3 key-derivation method, our own exact EVFS
+hash/debug-manager verification, F15A cross-unit portability, cold-power
+persistence and the optional stock-EVFS reflash test. See
+[evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).*
 
 - The exact unit HWEL/BTLD/CAFD/SWFL versions used in the modified-EVFS report,
   and E-Sys/PSdZData versions.
