@@ -372,3 +372,7 @@ operational.
   cross-check reference set was 4.63.11, and Xander extracted full 4.63.22.
   4.55.11 Full is the strongest minimum known-good choice; newer releases must
   be checked for exact package membership before use.
+- Exact PSdZData SWFL naming confirmed from public checking code:
+  `swfl_<id>.bin.130_026_001` and `swfl_<id>.xml.130_026_001`.
+  Core minimum six files: 0000246D, 00002466 and 00002465 payload+metadata.
+  Optional HMI set: 0000225E (HmiMain3D/libs), then 0000225F and 0000245B.

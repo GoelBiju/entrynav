@@ -46,6 +46,59 @@ A directory listing showing those IDs and versions, plus the `BINARY-HEADER`
 XML identifiers and container hashes, is enough to confirm the right set before
 transferring any large files.
 
+### Exact files to source now
+
+PSdZData stores each SWFL as a payload/metadata pair directly under the `swe/swfl`
+tree (normally lowercase filenames; some releases vary hex-letter case):
+
+```text
+swfl_0000246D.bin.130_026_001
+swfl_0000246D.xml.130_026_001
+swfl_00002466.bin.130_026_001
+swfl_00002466.xml.130_026_001
+swfl_00002465.bin.130_026_001
+swfl_00002465.xml.130_026_001
+```
+
+**These six files are the core minimum:**
+
+- `0000246D` is APPKERN: the boot image containing the 3.1.10 kernel. The
+  `.bin` is needed to extract the kernel; the `.xml` identifies the SWFL and
+  source ranges/signature metadata.
+- `00002466` is AFS/AppFS: the LZMA/UBI UBIFS application rootfs. It is expected
+  to contain `debug_mode_manager`, udev rules, KISU binaries/config and kernel
+  modules such as `hfsplus.ko` and ASIX modules.
+- `00002465` is EVFS/Early Video filesystem: early system services, graphics
+  libraries and additional rootfs files. Needed for full debug/network/HMI
+  mapping.
+
+Useful optional HMI/media set (same `.bin` + `.xml` pair pattern):
+
+```text
+swfl_0000225E.bin.130_026_001   # HMI application tree, HmiMain3D/libs
+swfl_0000225E.xml.130_026_001
+swfl_0000225F.bin.130_026_001   # HMI_EVA resources; optional
+swfl_0000225F.xml.130_026_001
+swfl_0000245B.bin.130_026_001   # HMI ENTRYNAV small component; optional
+swfl_0000245B.xml.130_026_001
+```
+
+`0000225E` is the useful next one after the six core files because public
+analysis places `HmiMain3D`, framework libraries and the image-decoder path in
+that application tree. `0000225F` and `0000245B` are lower priority for the
+shell investigation.
+
+Not needed for the first analysis pass: CAFD/other SWFL IDs (245C etc.),
+FLSL/IBAD, navigation map data (`00001DDF`), the full vehicle SVK, FA, SVT or
+coding files. If only a complete SWFL folder can be copied, the three core IDs
+are the ones to prioritise; the full set will cover them when it finishes
+downloading.
+
+Public size references for sanity-checking extraction: decoded APPKERN kernel
+is about 4.37 MB; decoded 2465 UBI is about 48.76 MB; decoded 2466 UBI is about
+169.74 MB; decoded 225E tar is about 292.57 MB. The PSdZData containers are
+compressed and include wrapper/trailer bytes, so their on-disk sizes differ.
+
 ## Why this is needed
 
 The branch is now confirmed, but the exact binaries are not present locally.
