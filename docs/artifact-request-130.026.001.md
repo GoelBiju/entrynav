@@ -13,6 +13,11 @@ obtained. The second report says the original manager was restored and only the
 switch value `0x0486` remained. See
 [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md). Exact
 credentials, keys and unpublished exploit artifacts are not requested here.
+The developer also reports that an initial **E-Sys flash is required because
+the SWFL versions must match**. We need the exact I-Step/PSdZData/E-Sys
+versions, pre/post SVK/SVT and whether E-Sys supplied version alignment,
+programming authorisation, or both. See
+[evfs-reproduction-information-request.md](evfs-reproduction-information-request.md).
 
 ## Which PSdZData release?
 
@@ -195,6 +200,11 @@ modified image. Please share only if legally permitted and sanitized:
   reflashed or still has a `CheckMemory` mismatch.
 - The sanitized `root_window_actions.py` (or equivalent action list) and raw
   post-reboot `cmp`, mode, `id`, `uname`, SSH banner, uptime and FIS status.
+- The E-Sys-first sequence: E-Sys/PSdZData versions, target I-Step, original
+  and resulting HWEL/BTLD/CAFD/SWFL inventory, which modules were flashed
+  (EVFS only, whole HU or full vehicle), and whether E-Sys or a custom client
+  wrote the patched EVFS. Include the sanitized E-Sys/UDS log and how the
+  programming session was authorised.
 
 Do not send private signing keys, root passwords, VINs, raw dumps or
 proprietary firmware into public issues.

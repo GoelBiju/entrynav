@@ -22,6 +22,15 @@ no shell or root exploit has been independently verified by this project yet.
   This would bypass F028/L5, HFS+, KISU and the USB dongle, but requires
   firmware-write/programming access and a bench restore path.
 
+- **E-Sys precondition:** the developer further reports that the EVFS patch is
+  only manageable after first flashing with E-Sys, because the SWFL versions
+  must match. It is not yet clear whether that is needed for version alignment,
+  programming-session authorisation, or both. The exact questions to collect
+  are in
+  [evfs-reproduction-information-request.md](docs/evfs-reproduction-information-request.md).
+  Do not perform an E-Sys flash on the car until the target I-Step and minimal
+  module set are known.
+
 - **Owner unit baseline:** read-only ENET F101 identified HWEL `00001703`
   `004.002.001`, BTLD `00001ABA` **130.026.001**, CAFD `00000DED` `003.015.041`
   and 24 SVK records across the 130.026.001 software branch. See
@@ -61,18 +70,21 @@ no shell or root exploit has been independently verified by this project yet.
 3. [EVFS debug-patch report assessment](docs/evfs-debug-patch-assessment.md) —
    the claimed modified-EVFS direct flash and root SSH, with its evidence gaps
    and safety prerequisites.
-4. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
+4. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
+   — the versions, pre/post inventories, E-Sys/I-Step details and flash handoff
+   needed to reproduce the result safely.
+5. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
    route scorecard, DLT caveat, and the direct-interface test runbook.
-5. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
+6. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
    direct-flash chain, plus HFS+, media parsers, DLT/network services, KISU
    update/recovery and hardware hypotheses.
-6. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
+7. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
    grades, success signals and stop conditions.
-7. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
+8. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
    — what the new public CarPlay lab did and did not demonstrate.
-8. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
+9. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
    minimal kernel/rootfs files needed from an authorised full data set.
-9. [Research log](docs/research-log.md) — dated work record and open questions.
+10. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -84,6 +96,7 @@ docs/
   attack-vectors.md
   experiment-register.md
   evfs-debug-patch-assessment.md
+  evfs-reproduction-information-request.md
   external-carplay-lab-assessment.md
   artifact-request-130.026.001.md
   research-log.md

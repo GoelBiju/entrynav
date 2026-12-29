@@ -144,6 +144,22 @@ offset on the daily car.
   not a safe daily-driver configuration. Replace/rotate the credential or add
   a controlled key on the isolated bench, keep port 22 off public networks,
   and plan to revert the switch/restore stock behavior after research.
+- [ ] **F-20 Resolve the E-Sys-first/version-alignment requirement.** The
+  developer says the trick is only manageable after first flashing with E-Sys,
+  because the SWFL versions must match. Establish the exact E-Sys/PSdZData
+  versions, target I-Step, affected module set and before/after SVK/SVT. Decide
+  whether E-Sys was needed for version alignment, programming authorisation,
+  or both, and whether E-Sys or a custom client wrote the patched EVFS. Ask
+  specifically whether any E-Sys flash is still required when the car already
+  reports the exact patch-source EVFS/AFS/APPKERN versions (our car reports
+  `130.026.001`). Do not run an E-Sys flash on the car until this is answered.
+  Use [evfs-reproduction-information-request.md](evfs-reproduction-information-request.md).
+- [ ] **F-21 Bound the E-Sys flash scope.** Determine the minimal safe target:
+  EVFS only, the whole HU SWFL/CAFD set, or a full-vehicle I-Step update. Check
+  whether BTLD/IBAD/CAFD or other ECUs change, whether coding is affected and
+  whether the target I-Step can still be obtained from an authorised
+  PSdZData/E-Sys source. Keep the daily car out of any exploratory full-vehicle
+  flash.
 
 ## Track H: HFS+ / CVE-2012-2319
 

@@ -106,6 +106,22 @@ report relied on a captured E-Sys flash recipe. It is not yet clear:
 This is now the first question to settle. Without that answer, the chain is a
 firmware-write capability we do not yet possess.
 
+The developer later clarified that the trick is only manageable if the car is
+first flashed with **E-Sys** and then patched, because the SWFL versions must
+match. That may mean an E-Sys stock flash was used to align the installed SWFL
+set to the exact version from which the patched EVFS was built, that E-Sys
+established the programming authorisation reused by the custom writer, or both.
+It may also mean that the patched image was written by E-Sys itself rather than
+by the captured raw-UDS client. Those interpretations have very different
+requirements for our car. The collection checklist is in
+[evfs-reproduction-information-request.md](evfs-reproduction-information-request.md).
+
+Our car already reports EVFS/AFS/APPKERN at `130.026.001`; we do not yet know
+whether that is the developer's patch-source version or whether a newer target
+I-Step was flashed first. Do not perform an E-Sys flash merely to satisfy this
+ambiguity: the target I-Step, affected modules and whether BTLD/other ECUs
+change must be known first.
+
 ### SSH may no longer require the USB dongle
 
 The report says the debug firewall opens TCP 22 on `eth0` through

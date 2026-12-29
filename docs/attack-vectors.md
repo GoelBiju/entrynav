@@ -105,6 +105,17 @@ Exact bytes, addresses and the unpublished source summaries remain in ignored
 `reports/private/`; the sanitized assessment and full evidence checklist are in
 [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md).
 
+The developer subsequently said the EVFS patch is only manageable if the car
+is first flashed with E-Sys and then patched, because the SWFL versions must be
+the same. We do not yet know whether E-Sys was needed to align the installed SWFL
+set with the patch-source version, to establish the programming session, or
+both—or whether E-Sys itself wrote the patched image. Our car already has
+EVFS/AFS/APPKERN at `130.026.001`, so the answer to "what if the versions
+already match?" is critical. A structured request for that information is in
+[evfs-reproduction-information-request.md](evfs-reproduction-information-request.md).
+Do not run an E-Sys flash on the car until the target I-Step and module set are
+known; a full-vehicle I-Step update is not the same as flashing only the HU.
+
 This route must not be tested on the daily car. It changes boot-critical EVFS
 state during the initial flash, deliberately fails the normal check value, and
 has no demonstrated restore path for our unit. Leaving the stable debug state

@@ -470,3 +470,31 @@ operational.
 - Updated the public assessment, README, attack vectors, route scorecard,
   artifact request and Track F (F-15 through F-19). Both screenshots and exact
   details remain in ignored `reports/private/`.
+
+## 2026-12-29 — Developer clarification: E-Sys flash first because SWFL versions must match
+
+- The developer reports that the EVFS patch trick is only manageable if the car
+  is first flashed with E-Sys and then patched, because the SWFL versions need
+  to be the same.
+- The exact requirement is unresolved: E-Sys may have been used to align the
+  installed SWFL/AFS/APPKERN/I-Step set to the patch source, to establish the
+  programming session/SecurityAccess reused by the custom writer, to write the
+  patched image itself, or a combination. The earlier report described a
+  captured raw-UDS EVFS write, so the division of labour needs to be stated
+  explicitly rather than inferred.
+- Our car already reports HWEL `00001703` `004.002.001`, BTLD `00001ABA`
+  `130.026.001`, CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS
+  `00002466` and APPKERN `0000246D` at `130.026.001`. The critical question is
+  whether any E-Sys flash is required when the installed EVFS version already
+  matches the patch-source container. If E-Sys was needed for version
+  alignment, our car may already satisfy it; if it supplied authorisation, we
+  still lack that path. We must not assume a full-vehicle I-Step update is
+  needed or safe.
+- The developer's PSdZData/E-Sys versions, target I-Step, pre/post SVK/SVT,
+  affected module set, raw logs and the exact E-Sys-to-patched-write handoff
+  are now the highest-priority missing data. A structured request was added at
+  [evfs-reproduction-information-request.md](evfs-reproduction-information-request.md)
+  and linked from the assessments and artifact request.
+- Added F-20 (resolve the E-Sys-first requirement) and F-21 (bound the E-Sys
+  flash scope) to the register. Do not run any E-Sys flash on the car until the
+  target I-Step and module set are known.
