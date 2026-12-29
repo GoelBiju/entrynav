@@ -79,3 +79,42 @@ were measured on-car or derived statically.
 2. Obtain matching PSdZData Full containers.
 3. Run the direct-HU baseline probe after coding/readback of `TRACE=01` and a
    reboot, if the owner chooses to make that coding change.
+
+## 2026-12-29 — attack-vector triage
+
+### New evidence
+
+- Compared upstream Linux `v3.1.10` HFS+ code with the fix for CVE-2012-2319.
+  The vulnerable copies in `hfsplus_readdir()` and `hfsplus_rename_cat()` copy
+  an on-disk catalog record using an unchecked `entrylength` into a fixed-size
+  stack object. The bounds checks added by upstream commit
+  `6f24f892871acc47b40dd594c63606a17c714f77` are absent from v3.1.10.
+- EntryNav reports kernel `3.1.10-WR3.0.2ax` in inspected 130.x material. It is
+  in the affected upstream lineage, but Wind River may have backported the fix;
+  the exact APPKERN still needs checking.
+- The 2018 HFS+ workqueue use-after-free fixed by commit
+  `66072c29328717072fd84aaff3e070e3f008ba77` relies on `sbi->sync_work`, which
+  is not present in the vanilla 3.1 HFS+ driver. Do not conflate a white-screen
+  workqueue test with that specific bug without logs or a binary diff.
+- The official 110-branch update contains TagLib and Tracker MP3 extraction
+  code, and `vmostMMP` has `extractTaglibMetadata` references. GStreamer 0.10
+  plugins are also present. This is a broad userspace parser surface, but no
+  specific exploitable bug has been identified yet.
+- Reviewed the DLT ring-buffer issue again. CVE-2020-36244 is real in old
+  daemons, but the published trigger description concerns a connected DLT
+  producer/ring-buffer state. An unauthenticated TCP one-packet trigger is not
+  established.
+
+### Updated priorities
+
+1. HFS+ CVE-2012-2319 is now the strongest **known-CVE** candidate, conditional
+   on the vendor kernel lacking the bounds checks and an automatic mount/list
+   path existing.
+2. KISU staging/recovery remains the strongest **design-flaw** candidate.
+3. DLT is primarily information disclosure/recon until the live bind test and a
+   local replica show otherwise.
+4. MP3/MP4/TagLib/GStreamer is a fuzzing programme, not yet a named exploit.
+5. UART/RCM remains the hardware fallback.
+
+The detailed reasoning and discriminating experiments are recorded in
+[attack-vectors.md](attack-vectors.md).

@@ -27,7 +27,9 @@ no shell or root exploit has been achieved yet.
    understand which tools are optional.
 2. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
    route scorecard, DLT caveat, and the direct-interface test runbook.
-3. [Research log](docs/research-log.md) — dated work record and open questions.
+3. [Attack-vector assessment](docs/attack-vectors.md) — current hypotheses for
+   HFS+, media parsers, DLT/network services, KISU update/recovery and hardware.
+4. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -35,6 +37,7 @@ no shell or root exploit has been achieved yet.
 docs/
   identifying-your-unit.md
   shell-access-assessment.md
+  attack-vectors.md
   research-log.md
 tools/
   hu_direct_probe.py
