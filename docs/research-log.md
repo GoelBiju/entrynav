@@ -333,3 +333,22 @@ operational.
   made.
 - Raw F101 output includes VIN/serial and remains in ignored reports/private/.
   Only the sanitized baseline is tracked in docs/owner-unit-baseline.md.
+
+## 2026-12-29 — MINI-EntryNav1-CarPlay public lab reviewed
+
+- Reviewed `mathisverleye02-arch/MINI-EntryNav1-CarPlay` at its single public
+  commit `bf2d173`. Its own README says paused prototype, no working CarPlay
+  projection, no installation package.
+- Real observation: a Mac-side iAP2/CarKit lab reached `1D00/1D01/1D02` and the
+  iPhone requested a certificate (`AA00`), then stopped. No MFi certificate,
+  authenticated session or projection followed. The stock MINI/iPhone test was
+  ordinary USB audio/metadata/artwork, not CarPlay.
+- Synthetic video/RTSP and ARM tests are lab-only; there is no complete AirPlay
+  receiver and no physical head-unit execution route.
+- Target reference is a 2017 MINI HWEL `000019F7` `004.003.003`; our car is
+  HWEL `00001703` with software at 130.026.001. Results do not establish
+  compatibility with our unit.
+- For an Android-only owner this does not unlock Android Auto; for the shell
+  goal it provides no code execution. It modestly corroborates that normal USB
+  media reaches the HMI artwork path, already part of the cover-art lead.
+- Detailed assessment: [external-carplay-lab-assessment.md](external-carplay-lab-assessment.md).

@@ -39,7 +39,9 @@ no shell or root exploit has been achieved yet.
    HFS+, media parsers, DLT/network services, KISU update/recovery and hardware.
 5. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
    grades, success signals and stop conditions.
-6. [Research log](docs/research-log.md) — dated work record and open questions.
+6. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
+   — what the new public CarPlay lab did and did not demonstrate.
+7. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -50,6 +52,7 @@ docs/
   shell-access-assessment.md
   attack-vectors.md
   experiment-register.md
+  external-carplay-lab-assessment.md
   research-log.md
 tools/
   hu_direct_probe.py
