@@ -78,23 +78,30 @@ and the proprietary firmware are not in the archive. See
   EVFS package before any experiment. *(2026-12-30: patch log and script
   received; exact preconditions and erasure/download addresses are visible in
   the private evidence pack.)*
-- [ ] **F-04 Verify the exact target binary.** Extract EVFS `00002465` at our
+- [x] **F-04 Verify the exact target binary.** Extract EVFS `00002465` at our
   `130.026.001` version and locate `debug_mode_manager-3.9.0` (or the actual
   version present). Compare hash/strings with the reported build. Do not
   reuse the reported virtual address or ELF file offset without confirming it.
+  *(2026-12-30: EVFS SWFL and manager hashes verified against v4.63.11; patch
+  offset and bytes confirmed; patched-manager hash reproduced. See
+  [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).)*
 - [ ] **F-05 Validate the patch design.** Confirm `check_debug_mode()` return
   semantics, debug-switch arithmetic and all callers. The reported entry
   patch returns zero unconditionally. If other callers depend on its side
   effects or on field/undefined results, evaluate forcing the single debug
   branch in the automatic dispatcher instead. Verify the chosen bytes with a
-  disassembler and a local ARM test if possible.
+  disassembler and a local ARM test if possible. *(The reported bytes and hash
+  are confirmed. A full audit of other callers is still desirable.)*
 - [ ] **F-06 Offline image rebuild.** Reproduce the modification with the
   correct LZO data-node slot, UBIFS node length/CRC, LEB-to-PEB mapping and
   UBI geometry. Check whether the volume's VID data-CRC is unused
   (`0xffffffff`) or must change. Preserve the SWE descriptor and wrapper
   metadata for the first test; recompress the UBI, preserve the expected
   length/header, and verify the final SWFL decompresses byte-for-byte to the
-  intended UBI before any flash.
+  intended UBI before any flash. *(2026-12-30: offline candidate built with
+  [evfs_patch_builder.py](../tools/evfs_patch_builder.py); UBI/UBIFS extraction
+  yields the exact patched manager. Intermediate hashes differ from the
+  developer's rebuild and hardware boot is untested.)*
 - [ ] **F-07 Determine what actually accepts the modified image.** Establish
   why the reported `CheckMemory` mismatch did not block boot. Separate
   client-side E-Sys checks from ECU-side verification, and verify whether
@@ -182,11 +189,16 @@ and the proprietary firmware are not in the archive. See
   PSdZData, derive the BTLD `00001ABA` L3 key in the `l3_00001ABA.py` format
   (`L3_N`, `L3_D`, `L3_E`, `L3_MODLEN`) and match the captured signature
   self-test in the developer client. Keep the key private; it is not the L5
-  key and the developer archive did not include it.
-- [ ] **F-23 Verify exact binary/container hashes.** Obtain our stock
+  key and the developer archive did not include it. *(2026-12-30: security
+  files found, but the E-Sys `resource.jar` logo images needed by the public
+  extractor are absent; blocked until those or a derived key are obtained.)*
+- [x] **F-23 Verify exact binary/container hashes.** Obtain our stock
   `swfl_00002465.bin.130_026_001` and check for SHA-256 `6ED2...`; extract
   `debug_mode_manager-3.9.0` and check for 29,052 bytes and SHA-256 `85D9...`.
   Do not flash if either differs. Record owner/group/mode.
+  *(2026-12-30: exact matches; FIS record confirms uid 0, gid 2002, mode
+  104750 octal, setuid-root. See
+  [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).)*
 - [ ] **F-24 Verify F15A portability.** Compare our F101 SVK's 13-byte F15A
   field with the successful unit's. Determine whether our own current
   fingerprint can be written, or whether the developer's captured value can be

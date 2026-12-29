@@ -253,17 +253,19 @@ not evidence that this EN1 function or direct-flash flaw exists there.
 
 ## Immediate next actions
 
-1. Obtain the missing identifiers and sanitised raw logs/recipe from the
-   reporter; clarify how programming session authorisation was obtained.
-2. Download/verify the matching PSdZData Full and extract EVFS `00002465`
-   `130.026.001`.
-3. Verify `debug_mode_manager` version/hash and the function/call graph in our
-   exact EVFS. Do not reuse the reported offset blindly.
-4. Reproduce the patch and image rebuild offline, with checks of the modified
-   UBIFS/UBI/SWFL structure and a recovery image.
-5. Verify the switch file location, raw byte format, ownership/mode, filesystem
-   mount and boot-time reader. Reproduce the stable transition—write `04 86`,
-   restore the original manager with its mode intact, reboot, verify stock-code
-   SSH and uptime stability—only on a spare.
-6. Test a full cold power cycle and a stock-EVFS reflash cycle before relying
-   on `/var` persistence or claiming the SWE-integrity mismatch is gone.
+1. **L3 key:** obtain the two E-Sys `resource.jar` logo images (or a lawful
+   derived BTLD `00001ABA` L3 key), run the extraction, and validate the
+   captured-response self-test. The PSdZData security files are present; the
+   logo images are not. The archive's developer report and logs are now supplied.
+2. **PSdZData verification complete:** EVFS `00002465 130.026.001`, the stock
+   manager, FIS record and the check_debug_mode patch bytes/hashes have been
+   independently verified. An offline candidate UBI/UBIFS/SWFL has been built;
+   its hashes differ from the developer's rebuild and it has not been booted.
+   See [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
+3. **Bench:** test the independently rebuilt EVFS on a spare, then verify the
+   switch file location/raw bytes/mode/mount and boot-time reader. Reproduce the
+   stable transition—write `04 86`, restore the original manager with its mode
+   intact, reboot, verify stock-code SSH and uptime stability.
+4. **Persistence:** test a full cold power cycle and a stock-EVFS reflash cycle
+   before relying on `/var` persistence or claiming the SWE-integrity mismatch
+   is gone. Do not test on the daily car.

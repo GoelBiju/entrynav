@@ -551,3 +551,55 @@ operational.
   added F-22 through F-27 to the register, and marked F-01/F-02/F-03/F-18/F-20/
   F-21 as answered/complete. Raw evidence and verification notes are stored
   under ignored `reports/private/entrynav1-20261230-evidence/`.
+
+## 2026-12-30 — PSdZData v4.63.11 verified; EVFS rebuilt offline; L3 tooling blocked
+
+- The owner supplied `F30-EntryNav1-PSdZData-v4.63.11` in Downloads. It is a
+  selective F30 EntryNav1 subset (SWEs plus security), not a global full tree,
+  but it contains the required EVFS/BTLD/security files.
+- `swfl_00002465.bin.130_026_001` (30,223,722 bytes) hashes to
+  `6ED24C4891B730DE4E983C248D303C4372E6995E2AFB43524F2F000CAE233EB7`, exactly
+  the developer's stock EVFS. Decoding its 8-byte wrapper, 30,223,318-byte
+  LZMA stream and 396-byte descriptor gives a 48,758,784-byte UBI
+  (`ea4edd70…`). UBI volume `ev_fs` has 370 data LEBs.
+- UBIFS extraction gave `/bin/debug_mode_manager-3.9.0`: 29,052 bytes,
+  SHA-256 `85D94A165FA624A454A3DE3E322C904BA3724E4CFBA3A977825C4035BA609FC4`.
+  The FIS database record confirms uid 0, gid 2002, octal mode 104750
+  (`-rwsr-x---`) and stores the file's MD5
+  `4bf630dede9ac52c48c01191f41ec398`, which matches. The relevant software
+  baseline matches the developer and our F101 inventory (apart from the known
+  navigation-metadata difference).
+- The reported check_debug_mode bytes are at file offset 0x2C20; replacing
+  them with `mov r0,#0; bx lr` gives patched-manager SHA-256
+  `0ED3D47B0B122EC6F271D3D07132130D5F6BB914BC630BCD943B6FC14B33A8C0`,
+  exactly the developer's patched-manager hash. These stock/patch matches are
+  independently confirmed.
+- Offline rebuild located the target UBIFS node at logical 45,847,048
+  (LEB 361, intra-LEB 8,712), physical PEB 363, UBI node file offset 47,591,944.
+  After correcting the UBIFS header length field (offset 16, not 12), a
+  level-9 LZO recompress (`python-lzo`) gave 1,998 bytes, node length 2,046,
+  recomputed CRC; ubireader extracts the exact patched manager from the result.
+  Our patched UBI/UBIFS hashes (4f10…/8063…) differ from the developer's
+  reported intermediate hashes (7c9b…/e473…); the cause is unresolved, and the
+  independently rebuilt image is a bench candidate rather than byte-identical.
+- An LZMA-alone wrapper was built with the original properties/dictionary and
+  known uncompressed size, padded by 472 zero bytes in the fixed slot; streaming
+  decompression reaches EOF and returns exactly the patched UBI. The candidate
+  SWFL has the original 30,223,722-byte size, SHA-256
+  `7CB624DB985A0416E5E2F663893EF8DF793BEDA9BE0B4366E5415F1980C6BAD9`; it differs
+  from the developer's reported patched-SWFL hash (A44B…). It has not been
+  booted on hardware.
+- Added [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md)
+  and our own offline builder
+  [tools/evfs_patch_builder.py](../tools/evfs_patch_builder.py). The builder
+  verifies the exact stock image, patches the node with the correct header
+  layout and prints expected patched-manager hash; it never contacts a car.
+- **L3 blocker:** the security files include the BTLD `00001aba` L3 entry, but
+  the public L3 extractor additionally requires `bmw_logo.png` and
+  `bmw_mini_logo.png` from E-Sys `resource.jar`. No such images/resource.jar
+  exist in this PSdZData subset or elsewhere found on the machine; the developer
+  archive omitted the derived `l3_00001ABA.py`. Thus the L3 programming key
+  cannot yet be derived. It is not the L5 key and must remain private.
+- Updated README/register/artifact request/evidence assessment. The immediate
+  next inputs are the E-Sys logo resources (or a privately supplied derived L3
+  key) and a spare bench unit; do not flash the daily car.

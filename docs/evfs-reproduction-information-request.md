@@ -16,10 +16,13 @@ inventory, and our car's relevant baseline matches. See
 
 Remaining questions are narrower:
 
-- how to derive the BTLD `00001ABA` L3 key from our own PSdZData, or whether
-  the owner already has the key file;
-- whether our stock EVFS SWFL matches SHA-256 `6ED2...` and our stock
-  `debug_mode_manager` matches `85D9...`;
+- how to obtain the two E-Sys `resource.jar` logo images needed to derive the
+  BTLD `00001ABA` L3 key from our PSdZData, or a privately supplied derived key;
+  the PSdZData security files themselves are present;
+- **answered:** the owner's stock EVFS SWFL matches SHA-256 `6ED2...`, the
+  `debug_mode_manager` matches `85D9...`, and the patch bytes reproduce the
+  patched-manager hash. See
+  [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md);
 - whether the replayed F15A fingerprint works on another unit, or how to
   generate/use our own current value;
 - whether a stock-EVFS reflash while retaining the `/var` switch preserves

@@ -13,6 +13,14 @@ it on our car or reviewed the proprietary source images. One bench unit plus
 logs/scripts is stronger evidence than the earlier summaries, but is still not
 independent reproduction.
 
+**Later PSdZData check:** the owner's F30 EntryNav1 PSdZData v4.63.11 subset
+has now been checked. The stock EVFS/manager hashes, FIS record and patch bytes
+match this evidence; an offline rebuilt UBI extracts the expected patched
+manager. See
+[psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
+The owner's PSdZData tree does not include the E-Sys `resource.jar` logo images
+needed to derive the L3 key.
+
 ## Bottom line
 
 The 2026-12-30 report resolves the E-Sys question:
@@ -155,22 +163,31 @@ The live-state log and scripts confirm:
 
 ## Remaining prerequisites for our car
 
-1. **L3 key:** derive the BTLD `00001ABA` key from our own PSdZData and verify
-   the captured-response self-test. Do not publish it. A public extractor
-   ([l3-extractor-gui](https://github.com/anauv/l3-extractor-gui)) describes
-   reading `psdzdata/security/` and writing an `l3_<BTLD>.py` file; review it
-   before use and confirm the output matches our captured self-test.
-2. **Exact EVFS match:** obtain our `swfl_00002465.bin.130_026_001` and confirm
-   its SHA-256 is
-   `6ED24C4891B730DE4E983C248D303C4372E6995E2AFB43524F2F000CAE233EB7`;
-   confirm our `debug_mode_manager-3.9.0` is 29,052 bytes with SHA-256
-   `85D94A165FA624A454A3DE3E322C904BA3724E4CFBA3A977825C4035BA609FC4`.
-3. **F15A:** determine whether our current F101 fingerprint can be used, or
+**Later verification (2026-12-30):** the actual F30 EntryNav1 PSdZData v4.63.11
+subset has now been checked. The stock EVFS and `debug_mode_manager` hashes
+match the developer's exactly, the FIS record matches, the patch bytes
+reproduce the developer's patched-manager hash, and an offline rebuilt UBI
+round-trips to the expected patched binary. Full details and hash caveats are
+in [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
+The remaining list is therefore:
+
+1. **L3 key (blocked locally):** the PSdZData security files are present and
+   contain the BTLD `00001aba` L3 entry, but the public extractor
+   ([l3-extractor-gui](https://github.com/anauv/l3-extractor-gui)) also needs
+   `bmw_logo.png` and `bmw_mini_logo.png` from an E-Sys `resource.jar`. Those
+   images are not in this PSdZData subset or elsewhere on the machine. The
+   developer's archive did not include the derived `l3_00001ABA.py`.
+   Derive or obtain it privately and validate the captured self-test; never
+   publish it.
+2. **F15A:** determine whether our current F101 fingerprint can be used, or
    whether a fresh valid fingerprint must be generated. Confirm on a spare.
-4. **Bench and restore:** a spare identical EN1, stable power, a stock EVFS
+3. **Bench and restore:** a spare identical EN1, stable power, a stock EVFS
    image and a recovery method before the first modified flash. E-Sys is not
    needed for the patch, but having an E-Sys/PSdZData recovery path would help
    if CAFD/SVK state is damaged.
+4. **Candidate boot validation:** our independently rebuilt SWFL is structurally
+   valid but has different UBI/UBIFS/SWFL hashes from the developer's reported
+   rebuild and has not been booted. Treat it as a bench candidate only.
 5. **Tools:** the supplied scripts are Windows/PuTTY-oriented and contain
    environment-specific paths/IPs. Adapt them only after review; do not commit
    the unpublished scripts or raw evidence without permission.

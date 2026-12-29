@@ -88,9 +88,11 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
    `/var` switch value. E-Sys was not required for the patch. Our relevant
    HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL versions match; our `00001DDF`
    navigation metadata version differs and our car has no extra old TYPE_C0
-   entries. The developer result is not yet independently reproduced. EVFS
-   extraction and exact hash/L3-key work are the first priority. See
-   [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+   entries. The developer result is not yet independently reproduced. PSdZData
+   v4.63.11 now matches the exact stock EVFS/manager hashes and patch bytes;
+   deriving the BTLD L3 key is blocked on E-Sys resource images absent from the
+   local tree. See
+   [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
 2. **The private HFS+ exploit report's addresses/images are not applicable.**
    That report was for 130.008.003. A kernel chain for this car must be built
    from its own extracted `0000246D` 130.026.001 kernel/`vmlinux.elf` and
@@ -98,10 +100,12 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
 3. **HWEL:** HWEL `00001703` differs from the 110.x F31 `000019FA` and
    from some 130.008 records (`000019F8`/`000019F7`). Do not infer hardware
    protection from another unit.
-4. **Next data needed:** matching PSdZData Full (or authorised dump) for SWFL
-   130.026.001—especially 00002465, 00002466, 0000246D and navigation 0000225E.
-   Extract rootfs rules, `startNET.sh`, `debug_mode_manager`, KISU binaries,
-   `kisuconf.ini`, `hfsplus.ko`, kernel/vmlinux and config.
+4. **PSdZData now available:** the F30 EntryNav1 v4.63.11 subset has been
+   verified; EVFS `00002465`, the stock debug manager and the patch bytes match
+   the developer's hashes. The remaining missing item for the raw-UDS path is
+   the BTLD L3 key, whose public extraction needs E-Sys `resource.jar` logo
+   images absent from the tree. Other rootfs files can be extracted from the
+   available SWFLs as needed.
 5. **Coding values still unknown.** F101 gives software/hardware inventory, not
    the active NCD. Original TRACE `0x30040B` still needs a read-only BimmerCode
    E-Sys or NCD dump.

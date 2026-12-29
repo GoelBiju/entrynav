@@ -15,7 +15,7 @@ next step differs for each.
 
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
-| Modified EVFS direct flash + debug-manager patch | Developer report plus flash/live logs and scripts show one matching 130.026.001 bench unit booting a modified EVFS `00002465` with a `CheckMemory` mismatch, then restoring the original manager and persisting debug SSH through a two-byte `/var` switch. E-Sys was not a prerequisite. | Our exact EVFS/manager hashes; BTLD L3 key (not included); F15A cross-unit portability; cold power-loss persistence; restore path and a second-unit reproduction | **Highest-impact route; verify exact hashes/L3 key and test only on a spare** |
+| Modified EVFS direct flash + debug-manager patch | Developer report plus flash/live logs and scripts show one matching 130.026.001 bench unit booting a modified EVFS `00002465` with a `CheckMemory` mismatch, then restoring the original manager and persisting debug SSH through a two-byte `/var` switch. Our EVFS/manager hashes and patch bytes are now independently verified from PSdZData v4.63.11. | BTLD L3 key (PSdZData has the security files, but extraction needs E-Sys resource logos that are absent); candidate boot validation and F15A portability; cold power-loss persistence; restore path and second-unit reproduction | **Highest-impact route; L3 key is the current blocker, then bench only** |
 | Crafted HFS+ image → kernel bug | Upstream Linux 3.1.10 has unchecked HFS+ catalog record lengths (CVE-2012-2319); EntryNav reports kernel 3.1.10-WR3.0.2ax | Whether the vendor kernel backported the 2012 fix; whether HFS+ auto-mounts and enumerates reliably; exploit development on ARM32 | **Highest known-CVE candidate** |
 | KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest concrete design-flaw lead; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
@@ -33,7 +33,7 @@ superseded; the corrected versions are the ones used in this repository.
 
 | Topic | Earlier stage in the thread | Current state used here |
 |---|---|---|
-| EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | A developer report, flash/live logs and scripts now document one matching 130.026.001 bench unit: raw-UDS flashing of a modified EVFS with stock SWE descriptor, then restoring the original manager while a `/var` switch `0x0486` kept debug/SSH under stock code. E-Sys was used for the PDU trace and later CAFD/SVK repair, not as a prerequisite. Remaining: our own L3 key, exact EVFS/manager hash match and bench reproduction. |
+| EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | A developer report, flash/live logs and scripts now document one matching 130.026.001 bench unit: raw-UDS flashing of a modified EVFS with stock SWE descriptor, then restoring the original manager while a `/var` switch `0x0486` kept debug/SSH under stock code. E-Sys was used for the PDU trace and later CAFD/SVK repair, not as a prerequisite. Our EVFS/manager hashes and patch bytes are independently verified (PSdZData v4.63.11); an offline rebuilt candidate awaits bench validation. Remaining: L3 key, F15A portability and bench reproduction. |
 | F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. |
 | `fw-debug-mode.service` / coding flag | Initial hope that a CAFD debug flag would enable `sshd` through `debug_mode_manager` | CAFD typo `000009C8` corrected to `00000DED`. The only debug-shaped CAFD name is unrelated Bluetooth tracing. `TRACE=01` gives hybrid/DLT, not debug. The systemd unit is an orphan with no `[Install]`; debug mode is selected by `/var/opt/firewall/switch` or `debug_mode_manager start`. |
 | Root password | Unbroken DES hash; a distributed cracking effort was requested | Solved and verified by multiple people against 130.016/130.026 shadows. It is a post-entry credential, not a route. The older 010 image uses a different MD5-crypt hash. |
@@ -109,9 +109,10 @@ exact 130.026.001 inventory. E-Sys was used to capture the EVFS PDU sequence
 and later to repair CAFD/SVK state left incomplete by earlier manual
 experiments. The patched image was written by the custom raw-UDS client, using
 L3 SecurityAccess from the BTLD `00001ABA` key. The remaining technical inputs
-are that L3 key (derived from our own PSdZData; not included), a matching stock
-EVFS/manager hash, and confirmation that the replayed F15A fingerprint
-works on another unit. Exact scripts, raw logs and development details remain
+are that L3 key (the security files are present but extraction needs E-Sys
+resource logos that are absent), confirmation that the replayed F15A fingerprint
+works on another unit, and bench validation of our rebuilt image. The stock
+EVFS/manager hashes and patch bytes are verified. Exact scripts, raw logs and development details remain
 in ignored `reports/private/`; the sanitized evidence assessment is
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 
@@ -620,16 +621,18 @@ among the software paths.
 
 ## Recommended order
 
-1. Verify the developer evidence against our own car: obtain Full PSdZData,
-   extract EVFS `00002465 130.026.001`, and check the stock SWFL/debug-manager
-   hashes against the reported values. Confirm the binary function/call graph
-   and rebuild offline before any write. The EVFS raw-UDS recipe, L3 auth,
-   F15A write and stable switch phase are now documented by the developer.
-2. Derive our BTLD `00001ABA` L3 key from our PSdZData (not included in the
-   evidence), validate it against the captured signature self-test, and verify
-   F15A portability. Then test on a spare unit with a stock EVFS backup and
-   verified recovery. E-Sys is not required for the patch but would help
-   recover CAFD/SVK if a manual experiment damages it.
+1. PSdZData v4.63.11 has now been verified: the stock EVFS, manager, FIS record
+   and patch bytes match the developer, and an offline rebuilt UBI extracts the
+   expected patched binary. The EVFS raw-UDS recipe, L3 auth, F15A write and
+   stable switch phase are documented by the developer.
+2. The current blocker is the BTLD `00001ABA` L3 key. The PSdZData security
+   files are present, but public extraction needs two logo images from an
+   E-Sys `resource.jar` that are absent locally. Obtain those resources (or a
+   lawfully supplied derived key), validate it against the captured signature
+   self-test, and verify F15A portability. Then bench-test our independently
+   rebuilt candidate on a spare unit with a stock EVFS backup and verified
+   recovery. E-Sys is not required for the patch but would help recover
+   CAFD/SVK if a manual experiment damages it.
 3. If the EVFS route stalls, extract the matching APPKERN and HFS+ module and
    check CVE-2012-2319 bounds/reachability. Reverse the exact KISU
    recovery/install binaries and test staging reachability. Both remain

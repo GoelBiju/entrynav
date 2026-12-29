@@ -34,6 +34,18 @@ been independently verified by this project.
   [evfs-reproduction-information-request.md](docs/evfs-reproduction-information-request.md)
   for the remaining evidence questions.
 
+- **PSdZData v4.63.11 verified:** the F30 EntryNav1 subset contains EVFS
+  `00002465 130.026.001` with the exact developer stock SHA-256
+  `6ed24c48…33eb7`. Its `debug_mode_manager-3.9.0` is 29,052 bytes with SHA-256
+  `85d94a16…09fc4`, matching both the developer and the FIS MD5/mode record.
+  The reported patch bytes reproduce the developer's patched manager hash
+  `0ed3d47b…3a8c0`. Offline rebuilding and extraction validation are recorded
+  in [psdzdata-verification-2026-12-30.md](docs/psdzdata-verification-2026-12-30.md).
+  The one missing cryptographic input is the BTLD `00001ABA` L3 key: the
+  PSdZData security files are present, but deriving it requires two logo images
+  from an E-Sys `resource.jar`, which is not in this PSdZData subset or
+  elsewhere locally.
+
 - **Owner unit baseline:** read-only ENET F101 identified HWEL `00001703`
   `004.002.001`, BTLD `00001ABA` **130.026.001**, CAFD `00000DED` `003.015.041`
   and 24 SVK records across the 130.026.001 software branch. See
@@ -47,16 +59,18 @@ been independently verified by this project.
 - CAFD `TRACE=01` enables hybrid field mode (direct USB-Ethernet plus DLT),
   not debug mode or SSH.
 - The EVFS route now has a developer reproduction on a matching 130.026.001
-  bench unit. Our exact EVFS/manager hashes and the L3 key still need checking.
+  bench unit. Our exact EVFS/manager hashes and patch are now verified; the L3
+  key and bench reproduction are still outstanding.
   If that path stalls, the most concrete known-vulnerability lead is a
   crafted HFS+ image against CVE-2012-2319 in the old kernel's directory
   handling, conditional on the exact vendor kernel lacking the fix. The KISU
   update/recovery staging path remains the strongest design-flaw lead; the
   official 110-branch `post_inst.scr` trusts files found under
   `/aufs/kisu/install_area/`.
-- Do not test the EVFS flash on the daily car. The next stage is to verify our
-  own SWFL/debug-manager hashes, derive our L3 key, adapt the raw-UDS client and
-  assemble a spare bench unit with a restore path.
+- Do not test the EVFS flash on the daily car. The next stage is to obtain the
+  E-Sys logo resources (or a lawful L3-key derivation route), derive the BTLD
+  L3 key, bench-test the independently rebuilt EVFS candidate and adapt the
+  raw-UDS client for a spare unit with a restore path.
 - The earlier “SSH via re-signed SWFL” discussion is **still unverified for
   EntryNav1**. It describes a firmware re-signing capability that would need
   BMW's private package-signing key or a verifier flaw; it is not an L5 bypass
@@ -77,21 +91,24 @@ been independently verified by this project.
 4. [Developer evidence assessment](docs/evfs-evidence-assessment-2026-12-30.md)
    — what the new report, logs and scripts confirm, what they do not, and the
    remaining dependencies for our car.
-5. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
+5. [PSdZData verification and offline rebuild](docs/psdzdata-verification-2026-12-30.md)
+   — the independently verified EVFS/manager hashes, the rebuilt candidate and
+   the remaining L3-key blocker.
+6. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
    — the original checklist, now mostly answered; remaining questions include
    L3 extraction, F15A portability and second-unit reproduction.
-6. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
+7. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
    route scorecard, DLT caveat, and the direct-interface test runbook.
-7. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
+8. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
    direct-flash chain, plus HFS+, media parsers, DLT/network services, KISU
    update/recovery and hardware hypotheses.
-8. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
+9. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
    grades, success signals and stop conditions.
-9. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
+10. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
    — what the new public CarPlay lab did and did not demonstrate.
-10. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
+11. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
    minimal kernel/rootfs files needed from an authorised full data set.
-11. [Research log](docs/research-log.md) — dated work record and open questions.
+12. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -105,10 +122,12 @@ docs/
   evfs-debug-patch-assessment.md
   evfs-evidence-assessment-2026-12-30.md
   evfs-reproduction-information-request.md
+  psdzdata-verification-2026-12-30.md
   external-carplay-lab-assessment.md
   artifact-request-130.026.001.md
   research-log.md
 tools/
+  evfs_patch_builder.py
   hu_direct_probe.py
 tests/
   test_hu_direct_probe.py
@@ -143,6 +162,19 @@ It is intended for the later `TRACE=01` test over `192.168.0.2` with a DUB-E100
 or AX88772B adapter in the armrest USB port. It only performs TCP connects,
 optional passive banner reads, one well-formed DLT version query and passive
 DLT capture. See the assessment's runbook before using it.
+
+The offline EVFS builder requires the exact stock EVFS SWFL and `python-lzo`.
+It does not read an L3 key, contact a vehicle or perform a flash:
+
+```sh
+python3 tools/evfs_patch_builder.py \
+  --stock-swfl /path/to/swfl_00002465.bin.130_026_001 \
+  --output /path/to/candidate.patched.bin
+```
+
+Its output is an independently rebuilt candidate, not the developer's
+byte-identical image; it has been validated by offline extraction but not
+booted on hardware. Do not flash the daily car.
 
 ## Data handling
 
