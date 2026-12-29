@@ -411,6 +411,61 @@ If a claimed modified container simply fails with `0x40`, `0x42` or `0x44`, it
 is not a stock exploit. A screenshot of a working UI on an emulator or on a
 pre-relaxed test rootfs is not proof that the signed retail unit accepts it.
 
+### Unverified claim: re-signed modified SWFL opens SSH
+
+On 2026-12-29 the public issue thread gained a claim that BMW coding-industry
+tools modify and sign SWFL, BTLD and SWFK files with “SWE Creator”, using a
+signing key stored in E-Sys. The same commenter also posted a root password.
+No modified package, hash, signature, flash log or SSH session accompanied the
+claim. Another participant disputed whether the E-Sys coding key was relevant,
+and the repository itself still reports no shell or code execution. The public
+claim as written concerns signing capability, **not a demonstrated EntryNav1
+SSH login**.
+
+This is technically separate from the F028/L5 gate:
+
+- L5 is the UDS SecurityAccess level used to authorize debug activation.
+- Re-signing a modified SWFL is a firmware supply-chain capability. If someone
+  can patch AFS/EVFS/APPKERN (for example `00002466`, `00002465` or `0000246D`),
+  correctly regenerate the inner SWE metadata and outer SWUP/SWIP signatures
+  accepted by the unit, and flash it through a supported route, Linux could boot
+  with `sshd` enabled, a modified `debug_mode_manager`, or an added login key.
+  That would make F028 unnecessary rather than bypassing L5 at the UDS layer.
+- It is not a free exploit. It requires a private signing key or signing
+  service, plus a valid programming path. A known root password supplies
+  neither.
+- The L3/L4 coding key is not automatically an SWFL or SWUP package-signing key.
+  The assertion that the required SWE key is present in E-Sys is unverified.
+  Recovering or possessing a coding key must not be treated as equivalent.
+- Even a validly re-signed SWFL must fit a correctly signed container or another
+  accepted flashing path. The normal KISU path verifies both SWIP and SWUP.
+  FIS being only a detector affects detection after a write; it supplies no
+  signing capability.
+- Commercial “EntryNav SSH” offerings commonly mean second-generation
+  EntryNav2/EntryEvo, which has different hardware, firmware, images and unlock
+  procedures. The public `kdrcoding` tool explicitly excludes first-generation
+  EntryNav. EN2/EntryEvo or NBT EVO successes are not EN1 evidence.
+
+For an owner without a BMW signing capability this is not currently actionable
+and does not replace the HFS+/KISU work. Do not obtain, copy, publish or use a
+leaked signing key, and do not include such a key, a modified vendor package,
+a password or a signed proprietary image in this repository. The lead changes
+from theoretical to relevant only if a lawful signing route or a demonstrated
+verifier flaw becomes available.
+
+Evidence that would establish the claim:
+
+1. The unit is first-generation EN1 (for example BTLD `00001ABA`, SWFL
+   `130.026.001`, Linux 3.1.10), not EntryNav2/EntryEvo.
+2. An SSH transcript from that unit showing a root shell and `uname -a`, with
+   interface, address and connection path identified.
+3. The modified SWFL ID/version, a human-readable change summary and hashes of
+   the signed inputs and outputs (no private keys).
+4. How the inner SWE and outer SWUP/SWIP signatures were produced and accepted:
+   legitimate signing capability, verifier flaw, or a pre-relaxed bench unit.
+5. Flash log, persistence across reboot and a verified restore path on a spare
+   unit, not on the daily car.
+
 ### Questions for the USB-stick claimant
 
 1. What is the exact input filename, container magic/format and on-disk layout?

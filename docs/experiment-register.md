@@ -253,6 +253,36 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   SVK is read, extract the exact versions from PSdZData Full or an authorised
   dump before drawing conclusions about read-only-path behaviour.
 
+## Track S: SWFL re-signing and signed modified firmware
+
+- [ ] **S-01 Obtain the exact claim.** Locate any public statement reporting SSH
+  after a SWFL modification. Record the unit, generation, BTLD, SWFL version,
+  evidence shown and whether a signature key or verifier flaw was used. As of
+  the 2026-12-29 issue review the closest public statement described commercial
+  SWE signing capability; no EN1 SSH proof was shown.
+- [ ] **S-02 Separate EN1 from EN2.** Confirm the claimant's head unit is
+  first-generation EntryNav1 (T20-era, Linux 3.1.10, BTLD 00001ABA) rather than
+  EntryNav2/EntryEvo or NBT EVO. Commercial “EntryNav” tools and SSH Feature
+  Installer codes generally target EntryNav2; do not transfer their results.
+- [ ] **S-03 Map the signing layers.** From official public SWFL/SWUP/SWIP files,
+  determine what the inner SWE signature covers, what the outer update
+  signatures cover, and which keys are required to modify and install each
+  layer. Distinguish SWE/SWUP signing from NCD/L3/L4 coding and from L5
+  debug-activation SecurityAccess. Treat all key identities as unverified until
+  checked from the actual verifier.
+- [ ] **S-04 Check authorised key availability only.** Determine whether a
+  legitimately licensed BMW tool or service can produce a signed modified
+  package for the owner's own unit. Do not acquire, request, copy, publish or
+  test leaked/unauthorised signing keys or pre-signed vendor payloads.
+- [ ] **S-05 Establish what would need patching.** If signing were available,
+  identify the minimal rootfs change that enables debug/SSH (AFS `00002466`
+  likely carries systemd/debug files; confirm from the exact extraction). Do not
+  assume a single service edit survives read-only mounts, FIS or boot checks.
+- [ ] **S-06 Bench-only validation.** Only after a lawful signed sample and a
+  verified full restore would a spare unit be risked. Verify normal KISU/SWIP
+  and SWUP acceptance, SSH persistence after reboot, and FIS behaviour. Never
+  flash a modified SWFL to the daily car.
+
 ## Track M: MP3/MP4 and media stack
 
 - [ ] **M-01** Fingerprint TagLib, Tracker extractors and GStreamer versions

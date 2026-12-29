@@ -25,6 +25,10 @@ no shell or root exploit has been achieved yet.
   `post_inst.scr` trusts files found under `/aufs/kisu/install_area/`.
 - The next on-car experiment is the direct USB-Ethernet test after reading the
   exact installed software inventory.
+- The recent “SSH via modified SWFL” discussion is **unverified for EntryNav1**.
+  It describes a firmware re-signing capability that would need BMW's private
+  package-signing key or a verifier flaw; it is not an L5 bypass or a public
+  method. EN2/EntryEvo SSH tools do not apply to our EN1 unit.
 
 ## Start here
 

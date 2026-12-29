@@ -376,3 +376,26 @@ operational.
   `swfl_<id>.bin.130_026_001` and `swfl_<id>.xml.130_026_001`.
   Core minimum six files: 0000246D, 00002466 and 00002465 payload+metadata.
   Optional HMI set: 0000225E (HmiMain3D/libs), then 0000225F and 0000245B.
+
+## 2026-12-29 — Re-check after reported SWFL-mod SSH claim
+
+- Re-fetched Xander's repository (`8aafe66`, unchanged) and issue #1 (44 public
+  comments, newest at 21:45 UTC). No commit or comment demonstrated SSH on a
+  first-generation EntryNav1. The repository still states no shell/code
+  execution, and the only first-generation EN1 network scans recorded remain
+  fully filtered.
+- The closest new statement is a commenter's assertion that commercial BMW
+  tools modify and sign SWFL/BTLD/SWFK using SWE Creator and a signing key
+  stored in E-Sys. No modified package, hash, flash log or SSH transcript was
+  provided and the key identity was disputed. A root password was posted in the
+  same thread, but no service was shown accepting it.
+- Re-signing modified SWFL is a distinct firmware supply-chain route, not the
+  F028/L5 SecurityAccess gate. With a valid signing capability and flash route
+  it could enable `sshd` in the rootfs directly; without the private key or a
+  verifier flaw it is not an owner-available path. The L3/L4 coding key is not
+  established as a package-signing key.
+- Commercial EN2/EntryEvo/NBT EVO SSH and SWFL tooling is not transferable.
+  `kdrcoding` explicitly excludes original EntryNav1. No claim was found that
+  demonstrates first-generation EN1 support.
+- Recorded the lead as unverified with required proof in
+  [attack-vectors.md](attack-vectors.md) and added Track S to the register.
