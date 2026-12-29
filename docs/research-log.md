@@ -119,6 +119,22 @@ were measured on-car or derived statically.
 The detailed reasoning and discriminating experiments are recorded in
 [attack-vectors.md](attack-vectors.md).
 
+## 2026-12-29 — experiment register and private correspondence
+
+- Received private field-test correspondence under non-public sharing terms.
+  Its detailed claims, branch-specific addresses, image hashes and raw-log
+  references are intentionally excluded from this public repository.
+- The material motivated a safer experiment register with explicit evidence
+  grades, gate-zero inventory work, HFS+ static/runtime tests, network and KISU
+  tracks, proof criteria and stop conditions.
+- The white-screen observation remains non-diagnostic without service/kernel
+  logs. HFS+ must be established from the actual driver code and controlled
+  experiments, not inferred from a UI symptom.
+- No private claim is recorded here as verified. Independent findings remain:
+  upstream Linux v3.1.10 lacks the CVE-2012-2319 bounds checks in the relevant
+  HFS+ paths, public EntryNav SGBD lists KISU signature/hash failures, and our
+  public-update inspection found the `post_inst.scr` staging logic.
+
 ## 2026-12-29 — community sync and the two-transport USB chain
 
 ### New information incorporated

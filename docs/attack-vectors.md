@@ -1,7 +1,9 @@
 # Attack-vector assessment
 
 **Date:** 2026-12-29  
-**Status:** hypotheses and evidence only; no exploit has been developed or run on a vehicle.
+**Status:** hypotheses and evidence only; no exploit has been developed or run
+by this project. Private correspondence is excluded from this public document
+pending its owners' consent.
 
 The candidates discussed in the community are not one chain. They divide into a
 kernel filesystem bug, userspace media-parser bugs, network-service bugs, the
@@ -67,14 +69,16 @@ not assumed from the version string.
 ### Exploit hypothesis
 
 1. A crafted HFS+ filesystem image is written to a USB mass-storage device.
-2. EntryNav's media/automount stack mounts it. The reported white-screen
-   experiment suggests this surface is reachable, but the exact trigger is not
-   yet documented.
+2. EntryNav's media/automount stack would have to mount it. The earlier
+   white-screen observation is not sufficient evidence that HFS+ caused a
+   kernel fault: a display/service watchdog can produce a similar symptom.
+   Serial/UART, kernel or service logs are required to identify the failed
+   layer.
 3. A directory enumeration by the automounter, media scanner, Tracker indexer
    or similar service reaches `hfsplus_readdir()` with an attacker-controlled
    catalog `entrylength`.
 4. The oversized on-disk record is copied over a kernel stack object. That may
-   crash/hang the unit (white screen/watchdog), or, with a carefully sized and
+   crash/hang the unit, or, with a carefully sized and
    structured record, overwrite a return address or other control data.
 5. On the old ARM32 kernel, a ROP chain could potentially pivot to root. This is
    a kernel exploit project requiring the exact kernel image, configuration,

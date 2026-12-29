@@ -13,10 +13,11 @@ no shell or root exploit has been achieved yet.
   not available with offline E-Sys/PSdZData.
 - CAFD `TRACE=01` enables hybrid field mode (direct USB-Ethernet plus DLT),
   not debug mode or SSH.
-- The strongest software lead is the KISU update/recovery staging path. The
-  official 110-branch `post_inst.scr` trusts files found under
-  `/aufs/kisu/install_area/`; reachability before signature verification is
-  still unknown.
+- The most concrete known-vulnerability lead is a crafted HFS+ image against
+  CVE-2012-2319 in the old kernel's directory handling, conditional on the
+  exact vendor kernel lacking the fix. The KISU update/recovery staging path
+  remains the strongest design-flaw lead; the official 110-branch
+  `post_inst.scr` trusts files found under `/aufs/kisu/install_area/`.
 - The next on-car experiment is the direct USB-Ethernet test after reading the
   exact installed software inventory.
 
@@ -29,7 +30,9 @@ no shell or root exploit has been achieved yet.
    route scorecard, DLT caveat, and the direct-interface test runbook.
 3. [Attack-vector assessment](docs/attack-vectors.md) — current hypotheses for
    HFS+, media parsers, DLT/network services, KISU update/recovery and hardware.
-4. [Research log](docs/research-log.md) — dated work record and open questions.
+4. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
+   grades, success signals and stop conditions.
+5. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -38,6 +41,7 @@ docs/
   identifying-your-unit.md
   shell-access-assessment.md
   attack-vectors.md
+  experiment-register.md
   research-log.md
 tools/
   hu_direct_probe.py

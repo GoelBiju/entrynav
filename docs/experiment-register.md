@@ -1,0 +1,173 @@
+# Experiment register
+
+**Date:** 2026-12-29
+
+This is the working list of experiments for the first-generation EntryNav1 in
+the owner's 2015 BMW 318d. It is a research plan, not a promise that any route
+will work. Destructive or persistent payloads belong on a restorable bench
+unit, not the daily driver.
+
+Some private correspondence received during this project is intentionally not
+summarized in this public repository. Any unverified claim from that material
+must be handled separately and only published with its owner's consent.
+
+## Evidence grades
+
+- **A — verified here from primary public sources:** upstream Linux v3.1.10
+  HFS+ lacks the CVE-2012-2319 bounds checks; public EntryNav SGBD lists KISU
+  signature/hash failures; our inspection found `post_inst.scr` staging copies
+  and a dormant `Startusbrecovery` helper in a public update.
+- **B — on-car or static community evidence:** F028 L5 gate; TRACE=01 selects
+  hybrid/DLT; live TRACE coding; no CAFD debug switch.
+- **C — proposed:** a modified update container directly enabling `sshd`, a
+  complete USB-to-shell package, and any branch-specific chain not yet
+  independently verified here.
+
+## Gate zero: establish our own unit
+
+- [ ] **G-01** Read F101/SVK over ENET. Record HWEL, BTLD, CAFD, EVFS, AppFS,
+  APPKERN, IBAD, FLSL, every SWFL version and I-Step.
+- [ ] **G-02** Back up NCD and read original TRACE. A coding backup is not a
+  firmware or NAND restore.
+- [ ] **G-03** Obtain the matching PSdZData Full set. Extract EVFS 00002465,
+  AppFS 00002466, APPKERN 0000246D and HMI packages as needed.
+- [ ] **G-04** Extract and hash the kernel image/`vmlinux`, `hfsplus.ko`, kernel
+  config and build identifiers.
+- [ ] **G-05** Record which branch and exact versions every later test applies
+  to. Never reuse another branch's symbols, offsets or test images.
+
+**Stop condition:** if the exact SVK/kernel is unknown, do not run any
+branch-specific kernel image. Do not run an unproven kernel payload on the
+daily car.
+
+## Track H: HFS+ / CVE-2012-2319
+
+### What is independently supported
+
+Upstream Linux v3.1.10 lacks the bounds checks added for CVE-2012-2319 in
+`hfsplus_readdir()` and `hfsplus_rename_cat()`. The bug copies an on-disk
+catalog record of attacker-controlled length into a fixed-size stack object.
+EntryNav's reported kernel is 3.1.10-WR3.0.2ax. Whether Wind River backported
+the fix is branch-specific and must be checked in the exact module/binary.
+
+### Tests
+
+- [ ] **H-01 Static vulnerability check.** Disassemble our `hfsplus.ko`; confirm
+  absent length bound before the catalog copy and record struct/stack offsets.
+- [ ] **H-02 Mitigations and symbols.** Resolve kernel base, KASLR/canary/NX/LSM,
+  SMP/PREEMPT, gadget addresses and useful symbols from our exact image.
+- [ ] **H-03 Trigger chain.** Confirm HFS+ is mounted read-only without `nodev`
+  and that `ceconn`/`bullet` or equivalent enumerates the directory on
+  insertion. Establish whether manual user action is required.
+- [ ] **H-04 Independent PoC.** Reproduce a minimal malformed HFS+ trigger
+  offline/on a spare unit before any car test.
+- [ ] **H-05 Privilege-escalation design.** Evaluate whether the stack overflow
+  can yield a controlled kernel return/pivot on our ARM32 build, then choose a
+  delivery design that is stable in the helper/service context. Verify whether
+  background jobs, a usable `/dev/null`, and particular ports/timing work.
+- [ ] **H-06 Delivery A — direct network shell.** Once root execution exists,
+  use foreground-only actions to open a shell to the owner's host on an
+  interface/port allowed by the active firewall profile. Confirm host firewall
+  and interface addressing.
+- [ ] **H-07 Delivery B — enable SSH/debug, then DUB-E100.** Invoke the actual
+  debug-mode/SSH mechanism at runtime, attach the supported DUB-E100 in
+  `TRACE=01` (or resulting debug) mode, and connect on port 22. This combines a
+  root primitive with the known USB-Ethernet surface and is preferable to
+  relying on an ad-hoc network shell if it can be made runtime-only.
+- [ ] **H-08 Delivery C — persistence.** Only on a bench with a documented
+  restore plan, test saving configuration/authorized keys and surviving reboot.
+- [ ] **H-09 Trigger reliability.** Insert after boot, never boot with a
+  modified stick, capture the media event and host packet activity, remove at
+  the first anomaly or timeout.
+- [ ] **H-10 Proof.** Accept success only on an interactive `id` showing uid 0
+  and a controlled write. Reboots, a frozen UI or a blank/white screen are not
+  proof of root. The earlier white-screen observation should not be counted as
+  an HFS+ success signal without kernel/service logs.
+- [ ] **H-11 Cleanup.** Remove the stick, reboot, and verify normal HU state.
+  Do not use a kernel exploit on the daily car while no validated restore
+  exists.
+
+**Safety:** HFS+ corruption can hang/reboot the unit. No validated NAND/eMMC
+restore is known for the field cars described in this project. Prefer a
+restorable bench.
+
+## Track N: TRACE=01 and direct USB-Ethernet
+
+- [ ] **N-01** Read original TRACE; back up NCD. If 00, consider normal NCD
+  coding to 01 with readback and reboot. If 02, stop.
+- [ ] **N-02** Insert supported DUB-E100/AX88772B into armrest USB; configure
+  host 192.168.0.1/24 and verify enumeration.
+- [ ] **N-03** Probe 192.168.0.2 for 3490, 3804, 3806, 48925, navigation and
+  conn-static chains, and 22.
+- [ ] **N-04** If 3490 is open, capture DLT and query GET_SOFTWARE_VERSION.
+  Fingerprint the daemon; reproduce suspected bugs only on a local replica.
+- [ ] **N-05** If 3804/3806 are open, map the owning process and protocol from
+  the exact rootfs before sending non-passive probes.
+- [ ] **N-06** If 48925 is open, establish actual DSI request dispatch and
+  whether any path reaches a privileged executor. Do not assume from symbols.
+- [ ] **N-07** Do not expect 22/65200/8888 in field-hybrid mode. Plain-field
+  Ethernet firewall rules and the `usbDLink0` hybrid profile are different.
+
+## Track K: KISU, SWUP/SWIP and recovery
+
+- [ ] **K-01** Reverse the exact signed-update verifier: SWIP signature, SWUP
+  hash, SWUP signature, format/corruption checks and their order. Public SGBD
+  error codes include 0x40, 0x42, 0x43 and 0x44.
+- [ ] **K-02** Verify `SIGNVERIFYOPTION`, SHA-1/SHA-256 handling, and any
+  signature-bypassed branch in `kisuswagnt`.
+- [ ] **K-03** Audit libarchive 2.8.4 XAR/symlink/path handling in the update
+  extraction path; look for a way to stage files into `/aufs/kisu/install_area`.
+- [ ] **K-04** Reverse `kisurecovery` selection of `install_area`/`active_area`,
+  trigger units, quoting and script execution. Obtain the binary before relying
+  on the reported `timeout -t 120 /bin/sh` string.
+- [ ] **K-05** Check whether `istep_update_requested.log` or `kisu_session.log`
+  can influence recovery. These are hypotheses, not findings.
+- [ ] **K-06** Confirm reachability of the observed `post_inst.scr` privileged
+  copy/find staging boundary on a stock signed unit.
+- [ ] **K-07** Obtain the mechanism/sample for any claimed modified update
+  container. Public SGBD uses SWUP/SWIP terminology; resolve naming and verify
+  signature/hash gates. Keep this distinct from HFS+.
+- [ ] **K-08** Only after an offline PoC, validate on a restorable unit. A
+  failed write on the daily car is the highest software brick risk.
+
+## Track M: MP3/MP4 and media stack
+
+- [ ] **M-01** Fingerprint TagLib, Tracker extractors and GStreamer versions
+  and privileges in the exact rootfs. Public 110-branch update contains old
+  TagLib, `libextract-mp3.so`, GStreamer 0.10 and `vmostMMP`.
+- [ ] **M-02** Determine automatic trigger surface: insertion/indexing versus
+  playback.
+- [ ] **M-03** Fuzz local ARM/emulated builds under ASan. No specific
+  exploitable bug is identified yet.
+- [ ] **M-04** Keep media-content tests separate from filesystem tests and from
+  unrelated display/service watchdog failures.
+
+## Track W: hardware fallback
+
+- [ ] **W-01** Locate card-edge UART/console on a spare module or with a
+  documented pinout; use the cracked root password only at a real login prompt.
+- [ ] **W-02** Confirm SoC and RCM PID before considering physical recovery;
+  do not assume classic Fusee Gelee on T20.
+- [ ] **W-03** Full NAND/eMMC dump is a recovery prerequisite, not an entry
+  route.
+
+## Verification discipline
+
+- Validate any privately supplied exploit report against raw artifacts:
+  hashes, kernel module disassembly, builder scripts, emulator output and raw
+  logs. Prose alone is not verification.
+- Check branch and build identifiers before applying any result.
+- Keep independently verified findings separate from community reports and
+  proposed chains.
+- Publish nothing from private correspondence without its owner's consent.
+
+## Convergent next strategy
+
+1. Complete gate-zero inventory and acquire the exact kernel/rootfs.
+2. Check whether our exact kernel is affected by CVE-2012-2319 and whether a
+   root primitive can be built/reproduced for that branch.
+3. If a root primitive exists, use it for a runtime-only debug/`sshd` action and
+   reach the known SSH service over the DUB-E100. This is the leading combined
+   thesis and is preferable to relying on an ad-hoc reverse shell.
+4. Keep KISU/recovery and DLT/speech as independent measured tracks; do not make
+   them prerequisites for the HFS+ work.
