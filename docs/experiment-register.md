@@ -22,11 +22,17 @@ must be handled separately and only published with its owner's consent.
 - **C — proposed:** a modified update container directly enabling `sshd`, a
   complete USB-to-shell package, and any branch-specific chain not yet
   independently verified here.
+- **D — private field report, not independently reproduced here:** the claimed
+  modified-EVFS direct flash that forces `debug_mode_manager` into debug mode
+  and produces and persists root SSH on ENET. Exact bytes and source summary
+  remain in ignored `reports/private/`; no raw transcript or hashes were
+  supplied. Handle as a lead until reproduced on a spare unit.
 
 ## Gate zero: establish our own unit
 
-- [ ] **G-01** Read F101/SVK over ENET. Record HWEL, BTLD, CAFD, EVFS, AppFS,
+- [x] **G-01** Read F101/SVK over ENET. Record HWEL, BTLD, CAFD, EVFS, AppFS,
   APPKERN, IBAD, FLSL, every SWFL version and I-Step.
+  (Completed on the owner car; see owner-unit-baseline.md.)
 - [ ] **G-02** Back up NCD and read original TRACE. A coding backup is not a
   firmware or NAND restore.
 - [ ] **G-03** Obtain the matching PSdZData Full set. Extract EVFS 00002465,
@@ -38,7 +44,79 @@ must be handled separately and only published with its owner's consent.
 
 **Stop condition:** if the exact SVK/kernel is unknown, do not run any
 branch-specific kernel image. Do not run an unproven kernel payload on the
-daily car.
+daily car. Do not flash a modified EVFS or reuse another build's function
+offset on the daily car.
+
+## Track F: reported modified-EVFS direct flash and debug SSH
+
+- [ ] **F-01 Evidence and provenance.** Obtain the sanitized raw flash and SSH
+  transcript, original/patched hashes, exact HWEL/BTLD/CAFD/SWFL versions and
+  E-Sys/PSdZData versions from the reporter. Confirm whether the unit was
+  stock before the experiment and whether any prior debug enablement, root,
+  L5 or bootloader modification existed. Keep exact artifacts private until
+  sharing terms are clear.
+- [ ] **F-02 Programming-session authorization.** Establish how the unit was
+  put into the programming/flash state, which SecurityAccess level or token
+  was used, whether E-Sys or another tool held the session, and whether the
+  writer handled erase/RequestDownload itself. PSdZData alone is not a flash
+  recipe. Do not assume the reporter's authorization is available to us.
+- [ ] **F-03 Capture the UDS recipe.** Obtain or independently capture the full
+  sanitized request/response sequence for EVFS: session setup, erase target,
+  RequestDownload addresses/lengths, transfer units, CheckMemory and reset.
+  Confirm block numbering, delays and recovery on error. Back up the stock
+  EVFS package before any experiment.
+- [ ] **F-04 Verify the exact target binary.** Extract EVFS `00002465` at our
+  `130.026.001` version and locate `debug_mode_manager-3.9.0` (or the actual
+  version present). Compare hash/strings with the reported build. Do not
+  reuse the reported virtual address or ELF file offset without confirming it.
+- [ ] **F-05 Validate the patch design.** Confirm `check_debug_mode()` return
+  semantics, debug-switch arithmetic and all callers. The reported entry
+  patch returns zero unconditionally. If other callers depend on its side
+  effects or on field/undefined results, evaluate forcing the single debug
+  branch in the automatic dispatcher instead. Verify the chosen bytes with a
+  disassembler and a local ARM test if possible.
+- [ ] **F-06 Offline image rebuild.** Reproduce the modification with the
+  correct LZO data-node slot, UBIFS node length/CRC, LEB-to-PEB mapping and
+  UBI geometry. Check whether the volume's VID data-CRC is unused
+  (`0xffffffff`) or must change. Preserve the SWE descriptor and wrapper
+  metadata for the first test; recompress the UBI, preserve the expected
+  length/header, and verify the final SWFL decompresses byte-for-byte to the
+  intended UBI before any flash.
+- [ ] **F-07 Determine what actually accepts the modified image.** Establish
+  why the reported `CheckMemory` mismatch did not block boot. Separate
+  client-side E-Sys checks from ECU-side verification, and verify whether
+  signature/hash enforcement is absent, bypassed or merely reported. Capture
+  FIS/DTC output. This is the key security question, not an invitation to
+  disable checks.
+- [ ] **F-08 Confirm SSH over ENET on our branch.** Verify the exact debug
+  firewall rules: reported TCP 22 on `eth0` via `debug-input-hsfz`, plus
+  `usbDLink0`. Test whether the ordinary OBD/ENET path exposes SSH without
+  TRACE=01 or a USB dongle. Read the current HU address with the reported
+  read-only DID `0x172A` rather than assuming an IP. Use an isolated network.
+- [ ] **F-09 Persistence mechanism.** Determine whether persistence comes from
+  the patched EVFS, the debug value written to `/var/opt/firewall/switch`, or
+  both. Identify the persistent storage and what a stock-EVFS restore or
+  factory update would do. Do not leave debug mode enabled on the daily car.
+- [ ] **F-10 Verify login and reduce exposure.** After a port-22 listener is
+  proven, test the known EN1 credential without printing it. The reported
+  daemon is OpenSSH 5.2, requiring legacy host-key/KEX options. On the bench,
+  if the goal is continued use, plan to rotate the credential or add a
+  controlled key and restrict SSH to the isolated link.
+- [ ] **F-11 Bench and restore gate.** Require a spare unit, stable power and a
+  verified stock-EVFS restore or physical recovery path before the first
+  modified flash. Preserve the original SWFL and full image hashes. A failed
+  boot, bad CRC or interrupted multi-minute transfer can brick the daily car.
+- [ ] **F-12 Check the claimed USB alternative separately.** The reported
+  modified/signed USB update did not open SSH and is not the chain above.
+  Obtain its mechanism only if public and lawful; do not assume SWE signing
+  or updater privileges are equivalent to the direct UDS path.
+- [ ] **F-13 EntryNav2 transfer.** Do not apply this patch to EntryNav2. Its
+  SSH gate, images and verification model differ. Treat EN2 only as a
+  separate research question, not an expected beneficiary of this result.
+- [ ] **F-14 Disclosure and artifacts.** Keep the modified BMW-derived image,
+  exact patch artifacts, credentials and unpublished report out of Git and
+  public issues. Publish only sanitized method, identifiers and verified
+  results after consent and independent validation.
 
 ## Track H: HFS+ / CVE-2012-2319
 

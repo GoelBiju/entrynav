@@ -1,13 +1,18 @@
 # EntryNav1 shell access: route assessment and first-car test plan
 
 **Date:** 2026-12-29  
-**Target context:** owner-authorised 2015 BMW 318d HU_ENTRYNAV (EntryNav1, Magneti Marelli/NVIDIA). The car's exact HWEL/BTLD/CAFD/SWFL branch has not been supplied, so version-specific conclusions below say which branch they came from.
+**Target context:** owner-authorised 2015 BMW 318d HU_ENTRYNAV (EntryNav1,
+Magneti Marelli/NVIDIA).
+The owner's read-only SVK is now confirmed: HWEL `00001703` `004.002.001`,
+BTLD `00001ABA` `130.026.001`, CAFD `00000DED` `003.015.041`, with EVFS
+`00002465`, AFS `00002466` and APPKERN `0000246D` at `130.026.001`.
+Version-specific conclusions below still name the branch they came from.
 
 ## Bottom line
 
-There is **no public, verified shell or root exploit for EntryNav1** in the material reviewed. The fastest useful next step is the direct USB-Ethernet test everyone has been waiting on: code `TRACE=01`, attach the matching DUB-E100 to the armrest USB port, and measure what binds on `192.168.0.2`. That is a recon test, not an expected instant shell: firmware disassembly says `TRACE=01` enables the hybrid firewall and DLT, not `sshd`.
+There is **no public, independently verified shell or root exploit for EntryNav1** in the material reviewed. The strongest current claim is a **private, second-hand EVFS-patch report** received on 2026-12-29: it describes modifying `debug_mode_manager` in EVFS `00002465`, flashing the modified EVFS through a captured UDS sequence, booting with a stock SWE descriptor/`CheckMemory` mismatch, and obtaining persistent root SSH on ENET. Its details are consistent with the public 130.x analysis, but no raw transcript, hashes or image have been reviewed here, and the reported unit's exact build is unknown. See [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md). If reproducible, this supersedes the earlier network- and parser-first plan; it still requires programming-session/flash authorization and a spare-unit restore path.
 
-The most credible software attack surface is the **KISU update/recovery staging path**, not F028 and not a generic NBT exploit. I found a concrete root-level file-selection pattern in the official 110-branch `post_inst.scr`. Whether an attacker can place a file in the staging directory on a stock signed unit is still unknown, and testing that belongs on a spare/bench unit with a restore path.
+If the EVFS result does not reproduce, the direct USB-Ethernet test remains useful for DLT/UDS observation: code `TRACE=01`, attach the matching DUB-E100 to the armrest USB port, and measure what binds on `192.168.0.2`. That is a recon test, not an expected shell: firmware disassembly says `TRACE=01` enables the hybrid firewall and DLT, not `sshd`. The most credible software attack surface in that case is the **KISU update/recovery staging path**, not F028 and not a generic NBT exploit. The official 110-branch `post_inst.scr` has a concrete root-level file-selection pattern; whether an attacker can place a file in the staging directory on a stock signed unit is still unknown.
 
 The cracked DES password is useful, but only after reaching a login prompt or enabling `sshd`. It does not itself open a route. It should also be verified against the target branch: the cross-check verified the hash against 130.016.001/130.026.001 shadows, while 010.006.019 uses a different `root` hash.
 
@@ -15,7 +20,7 @@ The cracked DES password is useful, but only after reaching a login prompt or en
 
 | Claim | Status | Evidence |
 |---|---|---|
-| Ordinary ENET/OBD route exposes no shell | Measured, plain field mode | Full TCP scan returns zero open ports; only gateway-routed HSFZ/UDS on gateway TCP 6801 works. |
+| Ordinary ENET/OBD route exposes no shell before modification | Measured, plain field mode | Full TCP scan returns zero open ports; only gateway-routed HSFZ/UDS on gateway TCP 6801 works. The private EVFS report claims debug-patched software changes this; not yet verified on our car. |
 | F028 is not available in Default/Extended sessions | Measured on 110.x, 130.011 and F25 | `31 01 F0 28 01` returns `7F 31 7E`; `31 03 F0 28` is a read-only status check. |
 | There is no offline seed/key shortcut for F028 | Strong static evidence | Gate is session `0x60` plus SecurityAccess level `0x15` (selector 5, RSA-1024/e=3). L5 private key is absent from tested PSdZData/E-Sys; L3/L4/NCD keys are separate. |
 | TRACE/HUTR is not a hidden debug switch | Static, cross-checked in two debug_mode_manager versions and live-coded on 130.026 | CAFD `00000DED` group `3004`, byte `0x30040B`: `00` plain field, `01` external tracing -> hybrid field, `02` internal tracing -> plain field. SSH remains off. |
@@ -98,6 +103,7 @@ The 110-branch HMI license file lists GENIVI `dlt-daemon`, `dlt-system` and DLT 
 
 | Route | What is known | Decisive next test | Verdict |
 |---|---|---|---|
+| Modified EVFS direct flash + debug-manager patch | Private bench report claims modified EVFS boots with stock SWE descriptor and `CheckMemory` mismatch; debug path enables `sshd`/firewall; root SSH observed on ENET and persists | Obtain sanitized transcript/recipe, exact build identifiers and hashes; extract our EVFS; reproduce offline and on a spare | **Leading reported route; highest impact, validation blocked on flash prerequisites** |
 | Enable F028 to get debug/`sshd` | Correct gate is session 0x60 + L5 RSA signing, not ordinary coding; no offline key | Only genuine online ISTA/AOS could test backend authorisation | Closed for an owner with offline tools |
 | Find a CAFD debug flag | Only TRACE=01 -> hybrid; no DEBUG_/SSH/Linux function exists in CAFD 00000DED | None; do not search further in CAFD | Closed |
 | Code TRACE=01, plug DUB-E100, use direct Ethernet | Firewall profiles and ASIX rules are static; binds unknown | Tomorrow: scan 192.168.0.2, capture DLT, identify 3804/3806/48925 | Best immediate experiment; expect recon, not shell |
@@ -182,11 +188,11 @@ Useful public extraction references already found by other researchers: [entryna
 
 ## 7. Recommendation
 
-1. **Do the TRACE=01 direct-Ethernet test first.** It costs one evening, is reversible, and settles the largest open factual question.
-2. **In parallel, get the exact PSdZData/SWFL set for your car.** Without matching rootfs, every claim about DLT, recovery or the speech service is a guess.
-3. **Put update recovery at the top of the static-analysis queue**, specifically the `install_area`/`active_area` trust boundary and script selection. It is the strongest lead that does not require F028 or a hardware modification.
-4. **Do not run update-layout or kernel-corruption experiments on the daily driver.** Require a spare identical unit or a proven full NAND dump/restore path.
-5. **Keep the cracked password private until a real login prompt exists.** Then test it against the exact target shadow; branch mismatch is plausible.
+1. **Validate the EVFS-patch report.** Obtain the sanitized UDS/SSH evidence, exact unit versions and the programming-session authorization path. Without the flash recipe and write access, PSdZData alone does not make this route usable.
+2. **Get the exact PSdZData/SWFL set for your car.** Extract EVFS `00002465` `130.026.001`, verify `debug_mode_manager`, and reproduce the rebuild offline. Wait for verified evidence before risking hardware.
+3. **Do the EVFS experiment only on a spare with a restore path.** The reporter's unit was modified persistently and a check mismatch was accepted. Do not treat the daily car as a test bench.
+4. **If the flash route is unavailable, run the TRACE=01 direct-Ethernet recon** and resume the KISU/HFS+ firmware work. Neither route has been demonstrated here.
+5. **Keep credentials and exact unpublished exploit artifacts private until a real login is independently confirmed.** Then verify the password against the exact target shadow and reduce SSH exposure on the bench.
 
 ## 8. Repository artifacts and data handling
 

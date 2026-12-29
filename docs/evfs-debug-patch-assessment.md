@@ -1,0 +1,199 @@
+# Assessment: modified-EVFS direct flash and EntryNav1 SSH (reported)
+
+**Date:** 2026-12-29  
+**Source:** a private screenshot summarising an AI-assisted bench session, supplied
+by the owner. This project has not received the raw flash transcript, image
+hashes, modified image or patching client. The result has **not** been
+independently reproduced.
+
+## Verdict
+
+This is the strongest claimed first-generation EntryNav1 shell result seen so
+far. If accurate, it changes the leading route substantially:
+
+- it modifies **EVFS SWFL `00002465`**, not F028/L5;
+- it forces the existing **debug branch of `debug_mode_manager`** at boot;
+- it writes a modified EVFS image through a **direct UDS flash sequence**;
+- the unit boots despite a preserved stock SWE descriptor and a reported
+  `CheckMemory` mismatch;
+- `sshd` listens on the ENET interface, the known root credential works, and
+  the result survives reboot.
+
+The described behaviour is internally consistent with the public 130.x static
+analysis and with the previously solved 130.x root password. It is still a
+second-hand report, not a verified fact for the owner's 130.026.001 car.
+
+## Reported chain
+
+1. Extract EVFS `00002465`, locate `debug_mode_manager-3.9.0`, and identify
+   `check_debug_mode()`.
+2. That function returns `0` for debug, `1` for field and `2` for
+   missing/undefined. Debug mode is selected when the switch value satisfies
+   the debug arithmetic (`value mod 617 == 541`).
+3. Replace the function entry with an immediate return of `0`. In the automatic
+   boot path that forces the debug branch, which calls the SSH-enable helper,
+   installs the debug firewall profile and writes the persistent debug switch.
+   The later ASIX module-load failure does not undo those earlier actions.
+4. Rebuild the single LZO-compressed UBIFS data node containing the binary,
+   update its UBIFS CRC and node length, map the LEB to its physical UBI PEB,
+   and re-wrap the UBI as the original LZMA payload. The stock 8-byte size
+   header and 396-byte SWE descriptor were preserved.
+5. Write the modified EVFS through the captured EVFS UDS flash sequence. The
+   transfer took about 1,238 seconds. `CheckMemory` returned a positive UDS
+   response with an incorrect-check status, but the head unit booted anyway.
+6. After reboot the reporter observed `SSH-2.0-OpenSSH_5.2`, DLT on 3490, and a
+   successful root login. Reported platform output included
+   `Linux 3.1.10-WR3.0.2ax_standard`, `armv7l`, `TEGRA_R19064A` and
+   `uid=0(root)`. SSH returned after a further reboot.
+
+Exact file offsets, instruction bytes and flash addresses are retained in the
+ignored private notes rather than this public document pending independent
+validation and clarity on sharing terms.
+
+## Why the report is credible enough to prioritise
+
+- The reported ARM patch bytes decode exactly to `mov r0,#0; bx lr`. The
+  replaced prologue is also a valid ARM function prologue.
+- The reported debug-switch arithmetic matches the independently recovered
+  public rule `617*k + 541`, equivalent to `value mod 617 == 541`.
+- Public 130.x disassembly already described the three field/hybrid/debug
+  profiles, `check_and_set_sshd(true)` in the debug branch, and ASIX loading
+  after the debug decision. The report's mechanism follows those facts.
+- The reported kernel string, OpenSSH version, ARM architecture and root
+  password match the EN1 130.x evidence base.
+- FIS is reported by public analysis to be a detector, not a boot gate. This
+  route does not use the normal KISU update verifier at all.
+
+## What this changes
+
+### A different gate from signing or L5
+
+The report did not re-sign the modified SWFL with a BMW key: it preserved the
+stock SWE descriptor. The barrier was therefore not SWE Creator or the L5/F028
+key. The weakness would be that a modified image is accepted, or at least not
+blocked from booting, through this direct programming path when the descriptor
+and check value no longer match.
+
+That is a firmware-flashing trust-boundary issue. It does not validate the
+earlier claim that commercial tools re-sign modified SWFLs, and it does not
+show that L5 was bypassed: F028 was never involved.
+
+### The remaining prerequisite is programming access
+
+A normal diagnostic session cannot erase or write the EVFS partition. The
+report relied on a captured E-Sys flash recipe. It is not yet clear:
+
+- how the programming session was entered and authorised;
+- whether E-Sys performed SecurityAccess on the reporter's behalf;
+- whether the custom client replayed captured credentials or used a key from
+  the extracted system;
+- whether the reporter's unit was stock, already relaxed, or a bench unit with
+  unusual state;
+- whether the write sequence can be reproduced on an ordinary owner's unit.
+
+This is now the first question to settle. Without that answer, the chain is a
+firmware-write capability we do not yet possess.
+
+### SSH may no longer require the USB dongle
+
+The report says the debug firewall opens TCP 22 on `eth0` through
+`debug-input-hsfz` and also permits it on `usbDLink0`. Earlier public analysis
+only described port 22 on `usbDLink0`. If the report is correct, a debug-patched
+EN1 should expose SSH over the ordinary OBD/ENET connection without
+`TRACE=01` and without a DUB-E100.
+
+That is beneficial but must be checked against the exact `00002465`
+`fw-*-mode-v4` profiles and measured on a bench. Do not assume the rule set is
+identical on 130.026.001.
+
+### Root access should persist
+
+The patch is stored in the EVFS image. The debug branch also writes the debug
+value into `/var/opt/firewall/switch`, which the report found persisted across
+reboots. Either mechanism could explain persistence. This needs to be separated
+during validation because the stock EVFS may already enter debug mode once a
+persistent valid switch value exists.
+
+## What is still unproven
+
+1. Exact HWEL, BTLD, CAFD and SWFL versions of the reported unit. It is not
+   stated in the screenshot.
+2. Whether its `debug_mode_manager-3.9.0` is byte-identical to the binary in our
+   EVFS `00002465 130.026.001`.
+3. The raw E-Sys/UDS transcript, including session entry, SecurityAccess,
+   erase, RequestDownload, TransferData, CheckMemory and reset.
+4. Why `CheckMemory` mismatch did not prevent boot: ignored status, bootloader
+   verification not called, absent payload signature enforcement, or a relaxed
+   test unit.
+5. Whether the modified EVFS still passes any signature check during the write,
+   or only at a client/tool layer that was bypassed.
+6. Whether the debug manager runs automatically at boot on our branch, and
+   which service/boot script invokes it.
+7. FIS/DTC consequences and whether a dealer or KISU update can subsequently
+   restore stock software.
+8. A tested restore path for a failed or interrupted flash.
+
+## Required evidence to promote this from reported to verified
+
+- Sanitised raw output of the flash and the authenticated SSH session.
+- Exact component versions and original/patched image hashes.
+- A statement of how the unit was put into the programming session and how
+  write authorisation was obtained.
+- The exact E-Sys log or UDS recipe, with any credentials/keys removed.
+- Confirmation that this was first attempted on a stock unit, not one already
+  running a debug-enabled or otherwise unlocked image.
+- Independent reproduction on a second unit or by a second researcher.
+- Demonstration of the restore procedure on a spare.
+
+## Patch design review
+
+The reported target is appropriate: it reuses the existing debug path rather
+than reimplementing SSH startup or firewall configuration. It should not be
+changed to patch F028, TRACE or `sshd` itself.
+
+Before using the reported offset, a matching binary must be extracted and
+analysed. The virtual address and ELF file offset are different; the reported
+mapping applies only to that build. Confirm the function's semantics and
+callers. If `check_debug_mode()` has callers other than the automatic boot
+dispatch, an entry-return override could change more than intended. Forcing
+the debug branch at its single caller may be safer if that call graph is
+confirmed, although the reporter's entry patch is simpler and evidently worked
+on their build.
+
+The image-rebuild steps are equally build-specific: the target compressed
+node, LZO length, UBIFS node length/CRC, LEB-to-PEB mapping and LZMA wrapper
+must all be recalculated from our exact EVFS image.
+
+## Risk
+
+This is a persistent firmware modification to the boot-critical system
+filesystem. The reported procedure deliberately leaves a check mismatch, so
+standard tooling may report an error and may not provide a normal recovery
+workflow. Interrupted erase/write, wrong LEB mapping, invalid CRC, incorrect
+LZMA length, or the wrong EVFS version can make the unit fail to boot.
+
+Do not perform this on the daily car. Use a spare module with a full backup and
+a verified restore method. On success, the unit will have permanent root SSH
+enabled with a legacy SSH server; keep it on an isolated link and plan to
+restore stock firmware after research.
+
+## EntryNav2 is not covered by this result
+
+Do not apply this result to EntryNav2/EntryEvo. EN2 has different hardware,
+Linux version, images, boot flow and SSH gate (`m4/DebugModeFlag` through
+`earlystarter`/`shadow-odp` in public EN2 research). Its known SSH route uses a
+Feature Installer code, and public EN2 notes report per-SWE hash verification
+blocking patched rootfs images. The presence of an EN2 debugging mechanism is
+not evidence that this EN1 function or direct-flash flaw exists there.
+
+## Immediate next actions
+
+1. Obtain the missing identifiers and sanitised raw logs/recipe from the
+   reporter; clarify how programming session authorisation was obtained.
+2. Download/verify the matching PSdZData Full and extract EVFS `00002465`
+   `130.026.001`.
+3. Verify `debug_mode_manager` version/hash and the function/call graph in our
+   exact EVFS. Do not reuse the reported offset blindly.
+4. Reproduce the patch and image rebuild offline, with checks of the modified
+   UBIFS/UBI/SWFL structure and a recovery image.
+5. Only then test on a spare unit with stable power and a restore path.

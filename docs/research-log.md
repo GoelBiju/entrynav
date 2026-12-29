@@ -399,3 +399,44 @@ operational.
   demonstrates first-generation EN1 support.
 - Recorded the lead as unverified with required proof in
   [attack-vectors.md](attack-vectors.md) and added Track S to the register.
+
+## 2026-12-29 — Private report: modified EVFS direct flash → EN1 root SSH
+
+- The owner supplied a photograph of an AI-assisted bench-session summary.
+  It is a second-hand report, not raw logs. The exact metrics/patches are kept
+  in ignored `reports/private/evfs-debug-patch-report-2026-12-29.md`; the
+  original screenshot is stored there too. The source report's sharing terms
+  have not been clarified, so only a sanitized assessment is in public docs.
+- Claimed chain: patch `check_debug_mode()` in EVFS `00002465`
+  `debug_mode_manager-3.9.0` to return zero (debug), rebuild the LZO/UBIFS node
+  and CRC, UBI and LZMA SWFL, preserve the stock 396-byte SWE descriptor, flash
+  EVFS over UDS using a captured E-Sys recipe, and reboot. The report observed
+  `SSH-2.0-OpenSSH_5.2`, a root login with `uid=0(root)`, kernel
+  `3.1.10-WR3.0.2ax_standard`, `armv7l`, `TEGRA_R19064A`, DLT on 3490, and
+  persistence across reboots. The current HU IP was read with DID `0x172A`.
+- The reported ARM bytes decode to `mov r0,#0; bx lr` over a valid prologue.
+  The reported check-debug arithmetic (`617*k + 541`, equivalently
+  `value mod 617 == 541`) matches independent public analysis, as do the
+  debug branch's SSH/firewall helpers. This makes the report technically
+  plausible, but it does not replace raw evidence.
+- Reported `CheckMemory` result was a positive UDS response with a mismatch
+  status, yet the unit booted with the stock SWE descriptor. If true, this is
+  a direct-flash trust-boundary issue, not a BMW SWE signing-key exercise and
+  not the earlier SWE Creator claim. The unsolved gate is how programming
+  session/erase-write authorization was obtained and the exact UDS recipe.
+- Reported debug firewall allows TCP 22 on `eth0` via `debug-input-hsfz` as
+  well as `usbDLink0`. If confirmed on our build, SSH after the patch should no
+  longer require TRACE=01 or a DUB-E100.
+- Not established: the reporter's HWEL/BTLD/CAFD/SWFL versions, whether the
+  unit was stock, raw flash/SSH logs, hashes, signature enforcement details,
+  FIS/DTC results or a tested restore. The exact offset must not be reused on
+  our 130.026.001 EVFS without extracting and checking the binary.
+- If accurate this is now the leading route and bypasses F028/L5, HFS+,
+  KISU and the dongle for initial access. It requires a spare unit and a
+  verified restore; it must not be tried on the daily car first.
+- EN2/EntryEvo is not covered. Its debug/SSH gate and verification model differ
+  and public EN2 work reports per-SWE hash checking. Do not transfer the patch.
+- Recorded the sanitized assessment in
+  [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md), added
+  Track F to the register, and updated the route assessments. Exact patch
+  bytes and addresses remain out of the public repository at this stage.

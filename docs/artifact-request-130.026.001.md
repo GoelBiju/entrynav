@@ -5,6 +5,13 @@
 CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS `00002466`, APPKERN
 `0000246D` and related SWFL all at `130.026.001`.
 
+**New first priority:** the private modified-EVFS report makes EVFS `00002465`
+the most urgent package. We specifically need its `debug_mode_manager`
+binary/version and, separately, the sanitized EVFS UDS flash sequence and how
+programming-session authorization was obtained. See
+[evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md). Exact
+credentials, keys and unpublished exploit artifacts are not requested here.
+
 ## Which PSdZData release?
 
 PSdZData version, I-Step and SWFL version are three different things. Our car's
@@ -160,6 +167,28 @@ above is enough for the first verification pass.
 
 - `0000225E` / `0000225F` `130.026.001` only if needed for cover-art/HMI
   decoder mapping (DevIL/libpng/libjpeg versions, process UID and call path).
+
+### 5. EVFS flash-path evidence (new, separate from PSdZData)
+
+PSdZData provides the stock binary/container, not the ability to flash a
+modified image. Please share only if legally permitted and sanitized:
+
+- The exact unit HWEL/BTLD/CAFD/SWFL versions used in the modified-EVFS report,
+  and E-Sys/PSdZData versions.
+- The E-Sys/UDS EVFS flash log: session entry, erase, RequestDownload
+  addresses/lengths, TransferData block parameters, CheckMemory result and
+  reset. Remove credentials, seeds/keys, VIN, serials and host identifiers.
+- A statement of how the programming session/write was authorized and whether
+  E-Sys or a custom client sent the modified data.
+- Confirmation whether the unit was stock, the exact `debug_mode_manager`
+  path/version and SHA-256 of the original binary/SWFL.
+- Verification of why a modified EVFS booted with the stock SWE descriptor and
+  a `CheckMemory` mismatch, plus FIS/DTC output if available.
+- The firewall rule/profile that allowed TCP 22 on `eth0`, and whether SSH was
+  reachable over the ordinary ENET connection without a USB dongle.
+
+Do not send private signing keys, root passwords, VINs, raw dumps or
+proprietary firmware into public issues.
 
 ## Explicitly not requested
 

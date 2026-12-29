@@ -3,32 +3,49 @@
 Owner-authorised, evidence-led research into the first-generation BMW
 `HU_ENTRYNAV` head unit (EntryNav1, Magneti Marelli / NVIDIA Tegra) in a 2015
 BMW 318d. The immediate objective is to find a reproducible route to a shell;
-no shell or root exploit has been achieved yet.
+no shell or root exploit has been independently verified by this project yet.
 
-## Status — 2026-12-29 (on-car SVK confirmed)
+## Status — 2026-12-29 (private EVFS-patch shell report)
+
+- **New strongest lead — reported, not yet independently verified:** a private
+  bench-session summary describes patching EVFS `00002465`'s
+  `debug_mode_manager` to force its debug branch, reflashing the modified EVFS
+  through a captured UDS sequence, booting with a stock SWE descriptor and
+  `CheckMemory` mismatch, and obtaining persistent root SSH on ENET. Exact
+  bytes, offsets, raw logs and the UDS recipe are not yet available to this
+  project. See
+  [evfs-debug-patch-assessment.md](docs/evfs-debug-patch-assessment.md).
+  This would bypass F028/L5, HFS+, KISU and the USB dongle, but requires
+  firmware-write/programming access and a bench restore path.
 
 - **Owner unit baseline:** read-only ENET F101 identified HWEL `00001703`
   `004.002.001`, BTLD `00001ABA` **130.026.001**, CAFD `00000DED` `003.015.041`
   and 24 SVK records across the 130.026.001 software branch. See
   [owner-unit-baseline.md](docs/owner-unit-baseline.md).
 
-- No public, verified EntryNav1 shell/root exploit was found in the reviewed
-  sources.
+- No public, independently verified EntryNav1 shell/root exploit was found in
+  the reviewed sources. The EVFS-patch result above is a private second-hand
+  report, not public confirmation.
 - F028 debug activation is gated by session `0x60` plus L5 RSA signing and is
   not available with offline E-Sys/PSdZData.
 - CAFD `TRACE=01` enables hybrid field mode (direct USB-Ethernet plus DLT),
   not debug mode or SSH.
-- The most concrete known-vulnerability lead is a crafted HFS+ image against
-  CVE-2012-2319 in the old kernel's directory handling, conditional on the
-  exact vendor kernel lacking the fix. The KISU update/recovery staging path
-  remains the strongest design-flaw lead; the official 110-branch
-  `post_inst.scr` trusts files found under `/aufs/kisu/install_area/`.
-- The next on-car experiment is the direct USB-Ethernet test after reading the
-  exact installed software inventory.
-- The recent “SSH via modified SWFL” discussion is **unverified for EntryNav1**.
-  It describes a firmware re-signing capability that would need BMW's private
-  package-signing key or a verifier flaw; it is not an L5 bypass or a public
-  method. EN2/EntryEvo SSH tools do not apply to our EN1 unit.
+- If the EVFS report reproduces on 130.026.001, direct firmware patching is the
+  leading route. Otherwise the most concrete known-vulnerability lead is a
+  crafted HFS+ image against CVE-2012-2319 in the old kernel's directory
+  handling, conditional on the exact vendor kernel lacking the fix. The KISU
+  update/recovery staging path remains the strongest design-flaw lead; the
+  official 110-branch `post_inst.scr` trusts files found under
+  `/aufs/kisu/install_area/`.
+- The next on-car experiment is now conditional: if the programming/flash
+  capability can be obtained, validate the EVFS patch on a spare; otherwise
+  continue the direct USB-Ethernet test.
+- The earlier “SSH via re-signed SWFL” discussion is **still unverified for
+  EntryNav1**. It describes a firmware re-signing capability that would need
+  BMW's private package-signing key or a verifier flaw; it is not an L5 bypass
+  or a public method. The newer EVFS report above is a different mechanism:
+  the stock descriptor was preserved and the write path accepted a mismatch.
+  EN2/EntryEvo SSH tools do not apply to our EN1 unit.
 
 ## Start here
 
@@ -37,17 +54,21 @@ no shell or root exploit has been achieved yet.
    understand which tools are optional.
 2. [Owner unit baseline](docs/owner-unit-baseline.md) — confirmed SVK and what
    the 130.026.001 branch means for the active research.
-3. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
+3. [EVFS debug-patch report assessment](docs/evfs-debug-patch-assessment.md) —
+   the claimed modified-EVFS direct flash and root SSH, with its evidence gaps
+   and safety prerequisites.
+4. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
    route scorecard, DLT caveat, and the direct-interface test runbook.
-4. [Attack-vector assessment](docs/attack-vectors.md) — current hypotheses for
-   HFS+, media parsers, DLT/network services, KISU update/recovery and hardware.
-5. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
+5. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
+   direct-flash chain, plus HFS+, media parsers, DLT/network services, KISU
+   update/recovery and hardware hypotheses.
+6. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
    grades, success signals and stop conditions.
-6. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
+7. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
    — what the new public CarPlay lab did and did not demonstrate.
-7. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
+8. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
    minimal kernel/rootfs files needed from an authorised full data set.
-8. [Research log](docs/research-log.md) — dated work record and open questions.
+9. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -58,6 +79,7 @@ docs/
   shell-access-assessment.md
   attack-vectors.md
   experiment-register.md
+  evfs-debug-patch-assessment.md
   external-carplay-lab-assessment.md
   artifact-request-130.026.001.md
   research-log.md

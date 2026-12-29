@@ -2,8 +2,9 @@
 
 **Date:** 2026-12-29  
 **Status:** hypotheses and evidence only; no exploit has been developed or run
-by this project. Private correspondence is excluded from this public document
-pending its owners' consent.
+by this project. Private artifacts and unpublished correspondence are excluded
+from this public document; a sanitized assessment of the new EVFS-patch report
+is in [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md).
 
 The candidates discussed in the community are not one chain. They divide into a
 kernel filesystem bug, userspace media-parser bugs, network-service bugs, the
@@ -14,6 +15,7 @@ next step differs for each.
 
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
+| Modified EVFS direct flash + debug-manager patch | Private bench-session summary reports a modified EVFS `00002465` booting with the stock SWE descriptor and a `CheckMemory` mismatch, forcing debug mode and enabling root SSH on ENET | Exact branch/build, raw transcript, programming-session authorization and flash recipe, whether the unit was stock, restore path | **Highest-impact reported route; validate on a spare before any car test** |
 | Crafted HFS+ image → kernel bug | Upstream Linux 3.1.10 has unchecked HFS+ catalog record lengths (CVE-2012-2319); EntryNav reports kernel 3.1.10-WR3.0.2ax | Whether the vendor kernel backported the 2012 fix; whether HFS+ auto-mounts and enumerates reliably; exploit development on ARM32 | **Highest known-CVE candidate** |
 | KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest concrete design-flaw lead; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
@@ -31,6 +33,7 @@ superseded; the corrected versions are the ones used in this repository.
 
 | Topic | Earlier stage in the thread | Current state used here |
 |---|---|---|
+| EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | A private second-hand report now claims a directly flashed modified EVFS boots with its stock SWE descriptor and a `CheckMemory` mismatch, forcing the existing debug branch and opening root SSH on ENET. This is the leading route if reproducible, but is not independently verified. |
 | F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. |
 | `fw-debug-mode.service` / coding flag | Initial hope that a CAFD debug flag would enable `sshd` through `debug_mode_manager` | CAFD typo `000009C8` corrected to `00000DED`. The only debug-shaped CAFD name is unrelated Bluetooth tracing. `TRACE=01` gives hybrid/DLT, not debug. The systemd unit is an orphan with no `[Install]`; debug mode is selected by `/var/opt/firewall/switch` or `debug_mode_manager start`. |
 | Root password | Unbroken DES hash; a distributed cracking effort was requested | Solved and verified by multiple people against 130.016/130.026 shadows. It is a post-entry credential, not a route. The older 010 image uses a different MD5-crypt hash. |
@@ -39,6 +42,55 @@ superseded; the corrected versions are the ones used in this repository.
 | TRACE coding | Initially only reference images showed `TRACE=01` | A live 130.026 car shipped at `00` and was coded to `01` with normal NCD (`10 41`, level `0x01`), clean readback and reboot. Hybrid/DLT can therefore be enabled by the owner. |
 | Direct USB-Ethernet network | Firmware-derived only | Whether 3490/3804/3806/48925 actually bind on `usbDLink0` is still unmeasured on a car. This is the first live network experiment. |
 | USB-stick exploit | @cemck reported an exploit and emulator/UI hooks; a bench owner offered to test | Mechanism and PoC are not public in the thread. Treat as an unverified claim; the specific questions that would make it evaluable are listed under KISU below. |
+
+## 0. Reported modified-EVFS direct flash (strongest current lead)
+
+A private bench-session summary supplied on 2026-12-29 describes a complete
+first-generation EntryNav1 root result. It claims that replacing the entry of
+`check_debug_mode()` in EVFS `00002465`'s `debug_mode_manager-3.9.0` with an
+immediate return of zero forces the automatic debug path at boot. That path
+enables `sshd`, installs the debug firewall and writes the debug switch before
+a later ASIX module-load failure. The modified EVFS was rebuilt at the UBIFS,
+UBI and LZMA layers with the stock SWE descriptor preserved, written through a
+captured EVFS UDS flash sequence, and reportedly booted despite `CheckMemory`
+returning a mismatch. The reporter observed OpenSSH 5.2, DLT on 3490 and a
+successful root login; the state persisted across reboots.
+
+This is materially stronger than earlier unsigned-update or SWE-signing
+claims, but it is still a second-hand report: no raw UDS log, image hash,
+modified image or patching client has been reviewed here. It was not stated
+which HWEL/BTLD/SWFL build was used or whether the unit was stock.
+
+The technical details that can be checked are consistent:
+
+- the reported ARM bytes decode to `mov r0,#0; bx lr`, over a valid prologue;
+- the switch arithmetic matches the independent public rule
+  `617*k + 541`, and public analysis already placed SSH/firewall enablement in
+  the debug branch;
+- the reported kernel, architecture, root password family and OpenSSH version
+  match the EN1 130.x evidence base.
+
+Two consequences need verification:
+
+1. **The signing key may be unnecessary for this path.** The report kept the
+   stock SWE descriptor and still booted. That is a direct-flash trust-boundary
+   issue, not evidence for the SWE Creator re-signing claim. The gate moved to
+   obtaining/using the programming session and write sequence.
+2. **The USB dongle may be unnecessary for initial SSH.** The report says the
+   debug firewall opens TCP 22 on `eth0` via `debug-input-hsfz`; earlier public
+   analysis only confirmed port 22 on `usbDLink0`. This must be checked against
+   our exact firewall profiles.
+
+The critical missing capability is the captured E-Sys recipe and how its
+programming session was authorised. Without that, PSdZData alone does not
+produce a flashable modified EVFS. Exact bytes, addresses and the unpublished
+source summary remain in ignored `reports/private/`; the sanitized assessment
+and full evidence checklist are in
+[evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md).
+
+This route must not be tested on the daily car. It changes boot-critical EVFS
+state, deliberately fails the normal check value, and has no demonstrated
+restore path for our unit.
 
 ## 1. HFS+ filesystem bug: the strongest known-CVE candidate
 
@@ -447,11 +499,11 @@ This is technically separate from the F028/L5 gate:
   EntryNav. EN2/EntryEvo or NBT EVO successes are not EN1 evidence.
 
 For an owner without a BMW signing capability this is not currently actionable
-and does not replace the HFS+/KISU work. Do not obtain, copy, publish or use a
-leaked signing key, and do not include such a key, a modified vendor package,
-a password or a signed proprietary image in this repository. The lead changes
-from theoretical to relevant only if a lawful signing route or a demonstrated
-verifier flaw becomes available.
+through signing. Do not obtain, copy, publish or use a leaked signing key, and
+do not include such a key, a modified vendor package, a password or a signed
+proprietary image in this repository. The separate modified-EVFS direct-flash
+report may avoid the signing step; see
+[evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md).
 
 Evidence that would establish the claim:
 
@@ -532,14 +584,21 @@ among the software paths.
 
 ## Recommended order
 
-1. Read the owner's exact SVK and run the TRACE=01 direct-Ethernet probe.
-2. Extract the matching APPKERN and HFS+ module/configuration. Check the
-   CVE-2012-2319 bounds checks and whether HFS+ auto-mount/enumeration is
-   reachable. This is now the clearest known-vulnerability candidate.
-3. Reverse the exact KISU recovery/install binaries and determine whether the
-   staging boundary is attacker-reachable. Keep any test on a spare unit.
-4. If the network surface is real, fingerprint DLT and the other bound services;
-   develop only against local replicas.
+1. Validate the reported EVFS chain: get the sanitized raw flash/SSH evidence,
+   exact unit versions and the UDS recipe; extract our exact EVFS `00002465`
+   `130.026.001`; confirm `debug_mode_manager` version, function semantics and
+   call graph. Reproduce the rebuild offline first.
+2. Determine how the programming session and EVFS erase/write were authorised.
+   If that is independently reproducible, test on a spare unit with a stock
+   EVFS backup and verified recovery. This is the only route with a claimed
+   root shell.
+3. If the EVFS route stalls, extract the matching APPKERN and HFS+ module and
+   check CVE-2012-2319 bounds/reachability. Reverse the exact KISU
+   recovery/install binaries and test staging reachability. Both remain
+   bench-only.
+4. If required for logging or an alternative surface, run the TRACE=01
+   direct-Ethernet probe and fingerprint DLT and the other bound services.
+   Do not expect SSH from TRACE alone.
 5. Map EN1's cover-art path first: TagLib/Tracker extraction, `vmostMMP` raw
    image handling, the HMI image decoder and its UID. Then fuzz image decoders
    and metadata parsers in local ARM/emulated builds once exact versions and
