@@ -279,3 +279,18 @@ operational.
   equivalent is `/var/opt/firewall/switch` / `debug_mode_manager`, which needs
   a root write or existing root/helper primitive; the KISU control-command
   extraction path is a more relevant EN1-specific lead than porting NBT Evo.
+
+## 2026-12-29 — anecdotal ASIX/read-only claim
+
+- Received an unverified secondhand report that TRACE=01 recognises the USB
+  Ethernet adapter but fails to activate it because an ASIX file must be
+  renamed on a read-only partition, making USB SSH impossible.
+- Current public disassembly contradicts a universal blocker: hybrid sets ASIX
+  from TRACE=01; debug forces ASIX true independently and starts sshd. TRACE=01
+  alone is not a precondition for SSH—it does not enable SSH at all. udev
+  interface naming is not a filesystem rename.
+- Recorded as an unverified branch-specific possibility. Added experiments to
+  verify adapter VID:PID, extract exact rootfs, inspect
+  `96-ethDLink.rules`/`startNET.sh`/`set_kmodule_asix`, and measure link/ARP
+  and listeners live. No claim of impossibility should be published without
+  that evidence.

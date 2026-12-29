@@ -170,6 +170,23 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   The public static analysis reports root UID, DAC-override/ptrace caps and a
   single `system()` used for a `cp -f` backup routine, but no proven
   attacker-controlled path into it. Do not send malformed DSI to the car.
+- [ ] **N-10 Adapter revision check before car test.** Confirm with `lsusb` on
+  a Linux host (or system information on macOS) that the adapter enumerates as
+  `2001:3c05` for DUB-E100 or `0b95:772b` for AX88772B. Other DUB-E100
+  revisions/VID:PIDs may not match the udev rule and are not evidence about the
+  supported path.
+- [ ] **N-11 Static ASIX/rename audit.** From the exact EVFS/AppFS extract,
+  read `/etc/udev/rules.d/96-ethDLink.rules`, `startNET.sh`, mount flags and
+  the `set_kmodule_asix` disassembly in `debug_mode_manager`. Check for any
+  file rename/write on a read-only path. An unverified report claims adapter
+  recognition but activation failure due to renaming an ASIX file on a
+  read-only partition; current static analysis says hybrid loads ASIX when
+  TRACE=01 and debug loads it unconditionally. Do not accept the claim or a
+  universal "SSH impossible" conclusion without this check.
+- [ ] **N-12 Live link verification.** In TRACE=01 with a supported adapter,
+  check for link/ARP/192.168.0.2 and expected hybrid listeners. If the adapter
+  is absent, distinguish USB enumeration failure, wrong VID:PID, ASIX load
+  failure and udev/network setup failure. Do not expect port 22 in hybrid.
 
 ## Track K: KISU, SWUP/SWIP and recovery
 
@@ -212,6 +229,12 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   FIS is only an integrity detector producing a DTC, not a boot/execution gate,
   and which paths it omits. This affects persistence after a write primitive,
   not whether signed updates are verified.
+- [ ] **K-13 Rootfs provenance for rules/configuration.** The udev rule,
+  `startNET.sh`, module files and `debug_mode_manager` come from the HU
+  application/system SWFL containers (for example 00002466 AppFS and
+  00002465 EVFS), not from public update fragments or PSdZData Lite. After the
+  SVK is read, extract the exact versions from PSdZData Full or an authorised
+  dump before drawing conclusions about read-only-path behaviour.
 
 ## Track M: MP3/MP4 and media stack
 

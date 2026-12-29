@@ -232,6 +232,32 @@ to **both `eth0` and `usbDLink0`**, unlike earlier comments that emphasised only
 and the speech port without the USB dongle. The experiment should therefore
 probe both interfaces, while treating this as a static claim until measured.
 
+### Unverified claim: read-only partition blocks ASIX by rename
+
+An anecdotal report says TRACE `01` makes the HU recognise an Ethernet adapter
+but fail to activate it because a remaining step tries to rename an ASIX file
+on a read-only partition. The reporter concludes SSH through the USB port is
+impossible. This does not match the current public disassembly and should not
+be treated as established:
+
+- `do_field_mode()` is reported to call `set_kmodule_asix(get_coding_flags())`;
+  `TRACE=01` makes that flag true. `do_debug_mode()` passes true unconditionally.
+  Thus hybrid and debug are both intended to have ASIX available.
+- `TRACE=01` alone does **not** start `sshd` or open port 22. SSH belongs to
+  debug mode (F028 or the local debug state), where ASIX is hardcoded on and
+  TRACE is not a prerequisite.
+- A udev rule naming the interface `usbDLink0` is not a filesystem rename.
+  Nothing in the published analysis says the supported-adapter path requires
+  renaming a file on `/`.
+
+The claim could still describe a real branch-specific bug or a misread symptom
+on an unsupported adapter/revision. It should be checked by extracting the exact
+rootfs and reading `set_kmodule_asix`, `/etc/udev/rules.d/96-ethDLink.rules`,
+`startNET.sh` and the module/overlay layout. On-car confirmation requires the
+correct USB VID:PID to enumerate and `usbDLink0` to acquire `192.168.0.2`.
+Even if ASIX comes up, finding 3490/3804/3806/speech does not imply SSH; finding
+no port 22 in TRACE=01 is expected.
+
 ### DLT on 3490
 
 The 110-branch license metadata includes GENIVI DLT daemon and DLT system
