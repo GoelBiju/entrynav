@@ -1,0 +1,32 @@
+# macOS and Python
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+
+# Live vehicle data and private analysis output
+reports/private/*
+!reports/private/.gitkeep
+/local/
+/private/
+
+# Vehicle-specific backups and credentials
+*.ncd
+*.svt
+*.fafp
+*.pem
+*.key
+.env
+credentials.*
+
+# Downloaded BMW update packages, extracted proprietary firmware and local clones
+/sample/
+/extracted/
+/external/
+*.tar.gz
+*.tgz
+*.bin
+
+# Editors
+.idea/
+.vscode/
