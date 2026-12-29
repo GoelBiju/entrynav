@@ -365,3 +365,10 @@ operational.
 - Prepared [artifact-request-130.026.001.md](artifact-request-130.026.001.md)
   with the minimum files needed, preserving private terms and excluding VINs,
   credentials, keys and raw vehicle dumps.
+- PSdZData selection clarified: the requirement is not a label matching the
+  old factory I-Step but a Full release containing EVFS 2465, AFS 2466, APPKERN
+  246D (and optionally 225E) at SWFL `130.026.001`. Public documentation
+  directly demonstrates those four packages in **4.55.11 Full**; the
+  cross-check reference set was 4.63.11, and Xander extracted full 4.63.22.
+  4.55.11 Full is the strongest minimum known-good choice; newer releases must
+  be checked for exact package membership before use.

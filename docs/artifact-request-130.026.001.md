@@ -5,6 +5,47 @@
 CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS `00002466`, APPKERN
 `0000246D` and related SWFL all at `130.026.001`.
 
+## Which PSdZData release?
+
+PSdZData version, I-Step and SWFL version are three different things. Our car's
+F101 read gives the exact SWFL versions to search for; it does not by itself
+name one mandatory PSdZData release. Any Full PSdZData release that actually
+contains the required SWFL containers at `130.026.001` is usable, regardless of
+whether its release label matches the car's old 2015 factory I-Step.
+
+Public evidence identifies these releases as containing the relevant 130.026.001
+material:
+
+| PSdZData release | Evidence |
+|---|---|
+| **4.55.11 Full** | Strongest direct evidence: Mahmoodali's offline inspection selected `00002465`, `00002466`, `0000246D` and `0000225E` at SWFL `130.026.001` from this release and decoded the four pairs successfully. |
+| **4.63.11** | The independent cross-check's reference set was 4.63.11 and its static analysis covered 130.026.001, 130.016.001 and 010.006.019. |
+| **4.63.22 Full** | Xander reports the full set extracted (341 GB expanded, 146,813 files) and the late-December 130.x analysis uses full EVFS/AFS materials. Exact 2465/2466/246D membership should be confirmed by directory/hash before relying on it. |
+
+**Preferred minimum:** PSdZData **4.55.11 Full**, because the four exact
+130.026.001 packages including APPKERN/246D were demonstrated from it in public
+documentation. If only 4.63.11 or 4.63.22 is available, use it first if its
+`swe/swfl` tree contains the exact package/version directories below.
+
+Do not substitute a newer 130.x version such as 130.045 or 130.027 for
+`130.026.001`: a nearby version is a different binary set, and kernel symbols
+or branch behaviour may differ. PSdZData Lite is not sufficient for
+EVFS/AFS/kernel containers; a Full/authorised extract is needed.
+
+Before extracting, verify a release by checking for the exact package/version
+directories/files:
+
+```text
+00002465 at 130.026.001   EVFS
+00002466 at 130.026.001   AFS/AppFS
+0000246D at 130.026.001   APPKERN
+0000225E at 130.026.001   HMI/navigation application set (optional first pass)
+```
+
+A directory listing showing those IDs and versions, plus the `BINARY-HEADER`
+XML identifiers and container hashes, is enough to confirm the right set before
+transferring any large files.
+
 ## Why this is needed
 
 The branch is now confirmed, but the exact binaries are not present locally.
