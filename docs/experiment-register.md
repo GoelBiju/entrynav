@@ -190,9 +190,28 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   TagLib, `libextract-mp3.so`, GStreamer 0.10 and `vmostMMP`.
 - [ ] **M-02** Determine automatic trigger surface: insertion/indexing versus
   playback.
-- [ ] **M-03** Fuzz local ARM/emulated builds under ASan. No specific
-  exploitable bug is identified yet.
-- [ ] **M-04** Keep media-content tests separate from filesystem tests and from
+- [ ] **M-03 Cover-art path mapping.** Trace ID3 APIC, FLAC PICTURE, MP4 `covr`
+  or other embedded images from TagLib/Tracker into `vmostMMP` and the HMI.
+  Determine which image decoder (for example `libDevIL`, libpng/libjpeg, or a
+  custom path) receives the raw bytes and whether thumbnail/cover selection is
+  automatic.
+- [ ] **M-04 Privilege check.** Identify the UID/GID of every process in the
+  cover-art decode and display path. A decoder bug is only a direct root route
+  if that process is privileged; otherwise identify the next privilege step.
+- [ ] **M-05 EN2 lab lead verification.** A public EntryNav2 repository claims
+  crafted PNG cover art reached the EN2 HMI decoder and gave root in QEMU only,
+  using a replacement kernel/shims with no public payload or root cause. Ask
+  for the responsible library/bug class if permitted, and search the EN1
+  decoder for the same defect rather than assuming code reuse. Do not treat
+  the ZGW synthetic forwarder as evidence for a real gateway bypass.
+- [ ] **M-06 Local decoder testing.** Reproduce the own-firmware parsing path
+  with benign PNG/JPEG/WebP images first; then fuzz image decoders and metadata
+  parsers under ASan/QEMU on local ARM/emulated builds. No specific EN1 bug is
+  identified yet.
+- [ ] **M-07 Optional read-only `0x172A`.** The EN2 diagnostic tool reads DID
+  `0x172A` for a candidate IP layout. Probe EN1 read-only in Default/Extended
+  and record positive/negative response; do not assume the EntryEvo layout.
+- [ ] **M-08** Keep media-content tests separate from filesystem tests and from
   unrelated display/service watchdog failures.
 
 ## Track W: hardware fallback

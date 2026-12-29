@@ -149,6 +149,28 @@ The detailed reasoning and discriminating experiments are recorded in
   non-F028 trigger exists in the exact rootfs; this is now a firmware
   reverse-engineering priority rather than a reason to retry F028.
 
+## 2026-12-29 — EntryNav2/ZGW repository assessment
+
+- Reviewed `elsi06/entrynav2-zgw-research` at commit `bf5124c`. Its `zgw_lab.py`
+  is explicitly a synthetic TCP forwarder on loopback, not real ZGW firmware.
+  `hu_ssh.py` reads DIDs F101/172A over HSFZ or checks an explicit SSH banner;
+  it does not enable SSH. The MINI EntryEvo mount observations are from a
+  different head unit. None of this establishes a transferable ZGW/gateway
+  bypass for EN1.
+- The substantive lead is a separate EntryNav2 lab report: crafted PNG cover
+  art in an MP3 reached the original EN2 HMI image decoder and yielded root
+  code execution in 5/7 QEMU runs, with virtual-network root SSH after a
+  temporary firewall exception. It was not demonstrated on a vehicle, used a
+  replacement kernel/shims and manual processes, and publishes no crafted
+  images, generator, payload or root-cause CVE. Treat as an unverified lab
+  lead.
+- EN1 does have an analogous album-art surface: public 110-branch `vmostMMP`
+  strings show cover-art extraction/selection/raw-data classes; Tracker's MP3
+  extractor has APIC/album code; public 130.x HMI analysis shows `HmiMain3D`
+  links `libDevIL`. Added cover-art path mapping and decoder testing to Track M.
+- Added optional read-only DID `0x172A` check; it is only diagnostic recon and
+  its IP layout is unverified for EntryEvo and EN1.
+
 ## 2026-12-29 — community sync and the two-transport USB chain
 
 ### New information incorporated

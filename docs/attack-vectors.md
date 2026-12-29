@@ -18,7 +18,7 @@ next step differs for each.
 | KISU recovery/update staging | Official 110-branch `post_inst.scr` copies named files from `/aufs/kisu/install_area/` into system paths as root | How attacker files enter staging; what recovery executes and what is signed | **Highest design-flaw candidate; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
-| MP3/MP4/TagLib/GStreamer parsing | Media stack includes old TagLib, Tracker extractor and GStreamer 0.10 components | Exact bug, automatic trigger path, process privileges | Broad fuzzing track, no named exploit yet |
+| MP3/MP4/TagLib/GStreamer/image parsing | Old TagLib, Tracker extractor and GStreamer 0.10 components; EN1 `vmostMMP` has cover-art extraction/selection code and HMI links `libDevIL`. An EN2 lab report claims crafted PNG cover art reached the HMI decoder and gave QEMU-only root | Whether the EN2 bug exists in EN1's different HMI/decoder; automatic trigger; privileges; no public PoC or root cause | Focused cover-art/image-decoder track, unverified |
 | Card-edge UART + cracked password | Tegra UART/USB0/JTAG cross the daughterboard edge; password may match a login | No public pinout; exact branch/password must match | Hardware fallback |
 | F028/L5 or a hidden CAFD debug switch | No offline signing key; no CAFD debug flag | Only genuine BMW online authority could test residual F028 path | Not a productive owner route |
 
@@ -139,6 +139,59 @@ The right method is to determine the exact library versions and process
 privileges from the matching rootfs, then fuzz a local emulated/ARM build under
 ASan with a crash-to-exploit goal. This is a broader and less directed track
 than the known HFS+ bug.
+
+### Cover art and image decoders: new EN2 lab lead
+
+The [EntryNav2/ZGW research repository](https://github.com/elsi06/entrynav2-zgw-research)
+reports that a specially crafted PNG embedded as MP3 cover art reached the
+original EN2 HMI image decoder through the normal USB media path. Its
+[FINDINGS.md](https://github.com/elsi06/entrynav2-zgw-research/blob/main/FINDINGS.md)
+claims root code execution in five of seven isolated QEMU runs for EntryNav2
+SWFL `00003BB8` / `002.176.001`, and root SSH over a virtual network after a
+temporary TCP/22 firewall exception. Important limits stated by the author:
+
+- Root was demonstrated only in QEMU, not in the vehicle.
+- The guest used a replacement kernel and shims; original media processes and
+  SSH were started manually in normal USB-path runs.
+- The public repository contains no crafted cover, payload generator or
+  exploit artifacts and identifies no root cause/CVE in the decoder.
+- The separate offline shell lab is said to reproduce the finding, but that is
+  not equivalent to a stock vehicle reproduction.
+
+This is a reason to inspect **EntryNav1's own** cover-art pipeline, not to
+assume the EN2 exploit transfers. Public evidence for EN1 shows:
+
+- `vmostMMP` contains cover-art extraction, callback, selection and raw-data
+  classes (`CCoverArtInfo::getCoverArtRawData`, `CSelectCurrentCoverArt`,
+  `EMAC_GetCoverArt` and related strings).
+- The Tracker MP3 extractor contains APIC/album extraction code.
+- The public 130.x HMI profile reports that `HmiMain3D` directly links
+  `libDevIL`, an image-decoding library, alongside the Tegra graphics stack.
+
+The open questions are which process receives the tag image, whether it uses
+DevIL/libpng/libjpeg or another decoder, whether decoding happens automatically
+on indexing or only when cover art is selected, and what UID that process runs
+as. A memory-safety bug in that path could be a direct userspace route to code
+execution if the decoder is privileged. The EN2 result remains an unverified
+lab lead until its root cause is disclosed or independently found in EN1.
+
+### ZGW model and auxiliary tools are not an exploit
+
+The same repository's `zgw_lab.py` is explicitly a **synthetic TCP forwarder on
+127.0.0.1**, not ZGW firmware. It has not been shown to represent a real
+gateway's filtering, routing or authentication. `hu_ssh.py` only reads DIDs
+F101/172A over HSFZ or checks an explicit SSH banner; it does not enable SSH.
+The MINI EntryEvo ext4 mount observations also concern a different head unit.
+
+For EN1 this means:
+
+- There is no demonstrated ZGW-side bypass here that can be replayed on
+  EntryNav1's FEM/BDC/gateway or onboard SPC5668.
+- DID `0x172A` is an optional read-only diagnostic check for IP-layout
+  disclosure; its layout is unverified even for EntryEvo and should not be
+  assumed to apply to EN1.
+- The transferable contribution is the cover-art lead and disciplined
+  read-only tooling, not a gateway exploit.
 
 ## 3. DLT and the direct-Ethernet services
 
@@ -310,6 +363,8 @@ among the software paths.
    staging boundary is attacker-reachable. Keep any test on a spare unit.
 4. If the network surface is real, fingerprint DLT and the other bound services;
    develop only against local replicas.
-5. Treat MP3/MP4 parser bugs as a fuzzing programme after exact library versions
-   and process privileges are known.
+5. Map EN1's cover-art path first: TagLib/Tracker extraction, `vmostMMP` raw
+   image handling, the HMI image decoder and its UID. Then fuzz image decoders
+   and metadata parsers in local ARM/emulated builds once exact versions and
+   privileges are known.
 6. Leave card-edge UART/RCM as the invasive fallback.
