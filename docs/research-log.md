@@ -317,7 +317,8 @@ operational.
 
 - USB-C Ethernet adapter enumerated on the Mac as `AX88179B` (`en14`), link up
   at 100baseTX full duplex with self-assigned `169.254.115.1/16`.
-- Read-only HSFZ discovery found the ENET gateway at `169.254.114.63:6801`.
+- Read-only HSFZ discovery found the ENET gateway on a `169.254.x.x:6801`
+  link-local address (redacted).
   No DoIP. The head unit answered UDS address `0x63`.
 - F101 SVK decoded 24 records. HWEL `00001703` `004.002.001`; BTLD
   `00001ABA` `130.026.001`; CAFD `00000DED` `003.015.041`; FLSL `0000246E`,
