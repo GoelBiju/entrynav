@@ -352,3 +352,16 @@ operational.
   goal it provides no code execution. It modestly corroborates that normal USB
   media reaches the HMI artwork path, already part of the cover-art lead.
 - Detailed assessment: [external-carplay-lab-assessment.md](external-carplay-lab-assessment.md).
+
+## 2026-12-29 — PSdZData Full unavailable locally
+
+- The owner does not currently have PSdZData Full. No matching EVFS/AFS/APPKERN
+  binary set is present on the Mac; public UPD07041/07052 fragments are
+  insufficient.
+- Unofficial mirrors and leaked/unauthorised access are out of scope. Options
+  are authorised BMW AOS/workshop programming data, a private extract from an
+  owner who already has the matching PSdZData, or an authorised dump from an
+  equivalent unit.
+- Prepared [artifact-request-130.026.001.md](artifact-request-130.026.001.md)
+  with the minimum files needed, preserving private terms and excluding VINs,
+  credentials, keys and raw vehicle dumps.

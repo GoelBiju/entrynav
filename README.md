@@ -41,7 +41,9 @@ no shell or root exploit has been achieved yet.
    grades, success signals and stop conditions.
 6. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
    — what the new public CarPlay lab did and did not demonstrate.
-7. [Research log](docs/research-log.md) — dated work record and open questions.
+7. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
+   minimal kernel/rootfs files needed from an authorised full data set.
+8. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -53,6 +55,7 @@ docs/
   attack-vectors.md
   experiment-register.md
   external-carplay-lab-assessment.md
+  artifact-request-130.026.001.md
   research-log.md
 tools/
   hu_direct_probe.py
