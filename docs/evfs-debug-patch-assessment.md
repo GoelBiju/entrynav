@@ -1,9 +1,10 @@
 # Assessment: modified-EVFS direct flash and EntryNav1 SSH (reported)
 
 **Date:** 2026-12-29  
-**Source:** a private screenshot summarising an AI-assisted bench session, supplied
-by the owner. This project has not received the raw flash transcript, image
-hashes, modified image or patching client. The result has **not** been
+**Source:** a private screenshot summarising an AI-assisted bench session,
+supplied by the owner, followed by a second screenshot reporting the stable
+phase. This project has not received the raw flash transcript, image hashes,
+modified image, script or patching client. The result has **not** been
 independently reproduced.
 
 ## Verdict
@@ -17,7 +18,11 @@ far. If accurate, it changes the leading route substantially:
 - the unit boots despite a preserved stock SWE descriptor and a reported
   `CheckMemory` mismatch;
 - `sshd` listens on the ENET interface, the known root credential works, and
-  the result survives reboot.
+  the result survives reboot;
+- in the reported stable phase the original `debug_mode_manager` was restored,
+  the two-byte debug value `04 86` (`0x0486`) was written to
+  `/var/opt/firewall/switch`, and the stock binary alone entered debug mode
+  after reboot.
 
 The described behaviour is internally consistent with the public 130.x static
 analysis and with the previously solved 130.x root password. It is still a
@@ -45,6 +50,12 @@ second-hand report, not a verified fact for the owner's 130.026.001 car.
    successful root login. Reported platform output included
    `Linux 3.1.10-WR3.0.2ax_standard`, `armv7l`, `TEGRA_R19064A` and
    `uid=0(root)`. SSH returned after a further reboot.
+7. In the reported stable phase, while root during the patched boot, the
+   reporter wrote `/var/opt/firewall/switch` with the two raw bytes `04 86`,
+   restored the original 29,052-byte `/bin/debug_mode_manager-3.9.0` (verified
+   equal to the original, setuid-root mode preserved), and rebooted. Root SSH
+   returned with the stock manager. The reporter described FIS as untouched
+   and valid because only the `/var` debug switch remained changed.
 
 Exact file offsets, instruction bytes and flash addresses are retained in the
 ignored private notes rather than this public document pending independent
@@ -56,6 +67,7 @@ validation and clarity on sharing terms.
   replaced prologue is also a valid ARM function prologue.
 - The reported debug-switch arithmetic matches the independently recovered
   public rule `617*k + 541`, equivalent to `value mod 617 == 541`.
+  `0x0486` is 1158 = 617·1 + 541, exactly the first valid debug value.
 - Public 130.x disassembly already described the three field/hybrid/debug
   profiles, `check_and_set_sshd(true)` in the debug branch, and ASIX loading
   after the debug decision. The report's mechanism follows those facts.
@@ -106,13 +118,31 @@ That is beneficial but must be checked against the exact `00002465`
 `fw-*-mode-v4` profiles and measured on a bench. Do not assume the rule set is
 identical on 130.026.001.
 
-### Root access should persist
+### Stable phase: stock debug manager plus a persistent switch
 
-The patch is stored in the EVFS image. The debug branch also writes the debug
-value into `/var/opt/firewall/switch`, which the report found persisted across
-reboots. Either mechanism could explain persistence. This needs to be separated
-during validation because the stock EVFS may already enter debug mode once a
-persistent valid switch value exists.
+The second report says the modified manager was only needed for the first root
+window. After writing `/var/opt/firewall/switch` = `0x0486` and restoring the
+stock manager, a reboot brought SSH back with unmodified program code. The
+reported uptime advanced from 64.59 s to 110.85 s on the same boot with no reboot
+loop.
+
+This is much cleaner than depending permanently on the EVFS patch: the
+boot-critical executable is restored, while the stock binary reads the switch
+to select debug mode. It also suggests a cleanup path—reflashing the stock EVFS
+while retaining the separate persistent `/var` switch—but that was not reported
+as tested.
+
+Two integrity layers must not be conflated:
+
+- **FIS** is the file-level integrity database. Restoring the original manager
+  binary and mode makes that file match stock; if FIS does not cover `/var`,
+  it may show no mismatch. The reporter says FIS is untouched/valid.
+- **The EVFS SWE container check** is different. The EVFS was modified and then
+  restored at the file level at runtime. UBIFS metadata/journal state and the
+  SWE-container hash may still differ from stock. A reported `CheckMemory`
+  mismatch may therefore persist even though FIS and the manager hash are
+  clean. Reflashing stock EVFS would restore exact container provenance, but
+  must be tested without destroying the `/var` debug switch.
 
 ## What is still unproven
 
@@ -132,6 +162,13 @@ persistent valid switch value exists.
 7. FIS/DTC consequences and whether a dealer or KISU update can subsequently
    restore stock software.
 8. A tested restore path for a failed or interrupted flash.
+9. Whether `/var/opt/firewall/switch` survives a full power loss/Bus Ruhe, a
+   battery disconnect and a dealer/KISU update. Normal reboots are not enough.
+10. The exact `/var` mount, switch ownership/mode and whether `/var` is separate
+    from EVFS or included in FIS.
+11. Whether restoring the stock debug manager and optionally stock EVFS leaves
+    a valid FIS but still a SWE `CheckMemory` mismatch, and whether that matters
+    for boot or future updates.
 
 ## Required evidence to promote this from reported to verified
 
@@ -144,6 +181,9 @@ persistent valid switch value exists.
   running a debug-enabled or otherwise unlocked image.
 - Independent reproduction on a second unit or by a second researcher.
 - Demonstration of the restore procedure on a spare.
+- Raw post-reboot `cmp`, `stat`/mode, `id`, `uname`, SSH banner and FIS status
+  from the stable phase, plus a cold power-cycle and switch-persistence test.
+- The sanitized `root_window_actions.py` or equivalent action list.
 
 ## Patch design review
 
@@ -173,9 +213,12 @@ workflow. Interrupted erase/write, wrong LEB mapping, invalid CRC, incorrect
 LZMA length, or the wrong EVFS version can make the unit fail to boot.
 
 Do not perform this on the daily car. Use a spare module with a full backup and
-a verified restore method. On success, the unit will have permanent root SSH
-enabled with a legacy SSH server; keep it on an isolated link and plan to
-restore stock firmware after research.
+a verified restore method. On success, the unit will have persistent root SSH
+enabled with a legacy SSH server and a debug firewall; keep it on an isolated
+link, rotate or replace the known root credential for a long-lived bench unit,
+and plan to disable debug mode after research. The stable switch-only phase
+reduces the installed binary footprint; it does not remove the initial flash
+risk or the security exposure of an always-on debug SSH service.
 
 ## EntryNav2 is not covered by this result
 
@@ -196,4 +239,9 @@ not evidence that this EN1 function or direct-flash flaw exists there.
    exact EVFS. Do not reuse the reported offset blindly.
 4. Reproduce the patch and image rebuild offline, with checks of the modified
    UBIFS/UBI/SWFL structure and a recovery image.
-5. Only then test on a spare unit with stable power and a restore path.
+5. Verify the switch file location, raw byte format, ownership/mode, filesystem
+   mount and boot-time reader. Reproduce the stable transition—write `04 86`,
+   restore the original manager with its mode intact, reboot, verify stock-code
+   SSH and uptime stability—only on a spare.
+6. Test a full cold power cycle and a stock-EVFS reflash cycle before relying
+   on `/var` persistence or claiming the SWE-integrity mismatch is gone.

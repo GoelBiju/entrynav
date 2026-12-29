@@ -15,7 +15,7 @@ next step differs for each.
 
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
-| Modified EVFS direct flash + debug-manager patch | Private bench-session summary reports a modified EVFS `00002465` booting with the stock SWE descriptor and a `CheckMemory` mismatch, forcing debug mode and enabling root SSH on ENET | Exact branch/build, raw transcript, programming-session authorization and flash recipe, whether the unit was stock, restore path | **Highest-impact reported route; validate on a spare before any car test** |
+| Modified EVFS direct flash + debug-manager patch | Private bench-session summaries report a modified EVFS `00002465` booting with the stock SWE descriptor and a `CheckMemory` mismatch, forcing debug mode and root SSH on ENET. In the reported stable phase the original manager was restored and a persistent `/var` debug switch kept SSH working under stock code | Exact branch/build, raw transcript, programming-session authorization and flash recipe, whether the unit was stock, switch persistence across cold power loss, restore path | **Highest-impact reported route; validate on a spare before any car test** |
 | Crafted HFS+ image → kernel bug | Upstream Linux 3.1.10 has unchecked HFS+ catalog record lengths (CVE-2012-2319); EntryNav reports kernel 3.1.10-WR3.0.2ax | Whether the vendor kernel backported the 2012 fix; whether HFS+ auto-mounts and enumerates reliably; exploit development on ARM32 | **Highest known-CVE candidate** |
 | KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest concrete design-flaw lead; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
@@ -33,7 +33,7 @@ superseded; the corrected versions are the ones used in this repository.
 
 | Topic | Earlier stage in the thread | Current state used here |
 |---|---|---|
-| EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | A private second-hand report now claims a directly flashed modified EVFS boots with its stock SWE descriptor and a `CheckMemory` mismatch, forcing the existing debug branch and opening root SSH on ENET. This is the leading route if reproducible, but is not independently verified. |
+| EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | A private second-hand report now claims a directly flashed modified EVFS boots with its stock SWE descriptor and a `CheckMemory` mismatch, forcing the existing debug branch and opening root SSH on ENET. A later screenshot reports restoring the original manager while a `/var` switch value `0x0486` maintained debug/SSH. This is the leading route if reproducible, but is not independently verified. |
 | F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. |
 | `fw-debug-mode.service` / coding flag | Initial hope that a CAFD debug flag would enable `sshd` through `debug_mode_manager` | CAFD typo `000009C8` corrected to `00000DED`. The only debug-shaped CAFD name is unrelated Bluetooth tracing. `TRACE=01` gives hybrid/DLT, not debug. The systemd unit is an orphan with no `[Install]`; debug mode is selected by `/var/opt/firewall/switch` or `debug_mode_manager start`. |
 | Root password | Unbroken DES hash; a distributed cracking effort was requested | Solved and verified by multiple people against 130.016/130.026 shadows. It is a post-entry credential, not a route. The older 010 image uses a different MD5-crypt hash. |
@@ -56,6 +56,16 @@ captured EVFS UDS flash sequence, and reportedly booted despite `CheckMemory`
 returning a mismatch. The reporter observed OpenSSH 5.2, DLT on 3490 and a
 successful root login; the state persisted across reboots.
 
+A second screenshot reports the stable phase. From the root window on the
+patched-EVFS boot, the reporter wrote `/var/opt/firewall/switch` with the two raw
+bytes `04 86` (`0x0486` = 1158 = 617·1 + 541), restored the original 29,052-byte
+`/bin/debug_mode_manager-3.9.0` (`cmp` equal, setuid-root mode preserved),
+rebooted, and got root SSH back under the stock manager with no reboot loop.
+The reporter says FIS is untouched and valid because the manager binary is
+original; the only intentional persistent change is the `/var` switch, which
+stock code reads to enter debug mode. The initial modified-EVFS flash was still
+required to obtain that first root window.
+
 This is materially stronger than earlier unsigned-update or SWE-signing
 claims, but it is still a second-hand report: no raw UDS log, image hash,
 modified image or patching client has been reviewed here. It was not stated
@@ -70,7 +80,7 @@ The technical details that can be checked are consistent:
 - the reported kernel, architecture, root password family and OpenSSH version
   match the EN1 130.x evidence base.
 
-Two consequences need verification:
+Three consequences need verification:
 
 1. **The signing key may be unnecessary for this path.** The report kept the
    stock SWE descriptor and still booted. That is a direct-flash trust-boundary
@@ -80,17 +90,26 @@ Two consequences need verification:
    debug firewall opens TCP 22 on `eth0` via `debug-input-hsfz`; earlier public
    analysis only confirmed port 22 on `usbDLink0`. This must be checked against
    our exact firewall profiles.
+3. **Persistence may be just a two-byte switch.** The reported stable state
+   uses stock program code and a file in `/var`. That is much less invasive than
+   permanently running patched firmware, but its survival across a real cold
+   power loss, its exact byte format/mode, and whether it is stored independently
+   of EVFS must be verified. FIS file integrity is also distinct from the SWE
+   container `CheckMemory` value; restoring the manager at runtime may clear the
+   former while leaving the latter mismatched.
 
-The critical missing capability is the captured E-Sys recipe and how its
+The critical missing capability is still the captured E-Sys recipe and how its
 programming session was authorised. Without that, PSdZData alone does not
-produce a flashable modified EVFS. Exact bytes, addresses and the unpublished
-source summary remain in ignored `reports/private/`; the sanitized assessment
-and full evidence checklist are in
+produce a flashable modified EVFS. The stable phase does not remove that gate.
+Exact bytes, addresses and the unpublished source summaries remain in ignored
+`reports/private/`; the sanitized assessment and full evidence checklist are in
 [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md).
 
 This route must not be tested on the daily car. It changes boot-critical EVFS
-state, deliberately fails the normal check value, and has no demonstrated
-restore path for our unit.
+state during the initial flash, deliberately fails the normal check value, and
+has no demonstrated restore path for our unit. Leaving the stable debug state
+enabled also exposes a known root credential and a legacy SSH daemon; restrict
+it to an isolated bench link and restore/disable it after research.
 
 ## 1. HFS+ filesystem bug: the strongest known-CVE candidate
 

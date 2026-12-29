@@ -5,15 +5,19 @@ Owner-authorised, evidence-led research into the first-generation BMW
 BMW 318d. The immediate objective is to find a reproducible route to a shell;
 no shell or root exploit has been independently verified by this project yet.
 
-## Status — 2026-12-29 (private EVFS-patch shell report)
+## Status — 2026-12-29 (reported stable root SSH via EVFS patch + switch)
 
-- **New strongest lead — reported, not yet independently verified:** a private
+- **Strongest reported result — not yet independently verified:** a private
   bench-session summary describes patching EVFS `00002465`'s
   `debug_mode_manager` to force its debug branch, reflashing the modified EVFS
   through a captured UDS sequence, booting with a stock SWE descriptor and
-  `CheckMemory` mismatch, and obtaining persistent root SSH on ENET. Exact
-  bytes, offsets, raw logs and the UDS recipe are not yet available to this
-  project. See
+  `CheckMemory` mismatch, and obtaining persistent root SSH on ENET. A second
+  screenshot reports the stable phase: with root from that boot, the reporter
+  wrote two raw debug bytes `04 86` (`0x0486`) to
+  `/var/opt/firewall/switch`, restored the original setuid-root
+  `debug_mode_manager` binary, rebooted, and root SSH returned under the stock
+  manager with no reboot loop. Exact bytes, offsets, raw logs, the switch
+  ownership/mode and the UDS recipe are not yet available to this project. See
   [evfs-debug-patch-assessment.md](docs/evfs-debug-patch-assessment.md).
   This would bypass F028/L5, HFS+, KISU and the USB dongle, but requires
   firmware-write/programming access and a bench restore path.

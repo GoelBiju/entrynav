@@ -93,10 +93,12 @@ offset on the daily car.
   `usbDLink0`. Test whether the ordinary OBD/ENET path exposes SSH without
   TRACE=01 or a USB dongle. Read the current HU address with the reported
   read-only DID `0x172A` rather than assuming an IP. Use an isolated network.
-- [ ] **F-09 Persistence mechanism.** Determine whether persistence comes from
-  the patched EVFS, the debug value written to `/var/opt/firewall/switch`, or
-  both. Identify the persistent storage and what a stock-EVFS restore or
-  factory update would do. Do not leave debug mode enabled on the daily car.
+- [ ] **F-09 Persistence mechanism.** The second report says the stock debug
+  manager restored on the patched-EVFS boot reads `/var/opt/firewall/switch`
+  = raw bytes `04 86` (`0x0486` = 617·1 + 541) and enters debug mode after
+  reboot. Verify the exact storage, byte order/format, permissions and boot
+  reader. Determine what a stock-EVFS restore or factory update would do. Do
+  not leave debug mode enabled on the daily car.
 - [ ] **F-10 Verify login and reduce exposure.** After a port-22 listener is
   proven, test the known EN1 credential without printing it. The reported
   daemon is OpenSSH 5.2, requiring legacy host-key/KEX options. On the bench,
@@ -117,6 +119,31 @@ offset on the daily car.
   exact patch artifacts, credentials and unpublished report out of Git and
   public issues. Publish only sanitized method, identifiers and verified
   results after consent and independent validation.
+- [ ] **F-15 Replicate the stable transition on the bench.** Only during the
+  controlled root window, write the two raw bytes `04 86` to the exact switch
+  path, restore the original debug manager with its owner/group/mode and any
+  xattrs intact, verify with `cmp`/hash, reboot, and prove root SSH returns
+  under the stock binary. Record no reboot loop and stable uptime. This still
+  requires the initial patched-EVFS flash.
+- [ ] **F-16 Test real persistence.** Determine the `/var` filesystem/mount and
+  whether `/var/opt/firewall/switch` is in NAND, eMMC or an overlay. Test a
+  full ignition-off/power-loss cycle or Bus Ruhe, not only a warm reboot.
+  Check whether a KISU or dealer update clears or replaces the file.
+- [ ] **F-17 Separate FIS from SWE container integrity.** Confirm FIS file
+  hashes/modes after restoring the original manager (the report says FIS is
+  untouched/valid). Separately check whether the EVFS image/SWE descriptor
+  still fails `CheckMemory`. If safe on a spare, test reflashing stock EVFS
+  while retaining the persistent `/var` switch; do not assume that works.
+- [ ] **F-18 Request the stable-phase artifacts.** Ask for the sanitized
+  `root_window_actions.py` (or equivalent), raw `cmp`/mode output, post-reboot
+  `id`/`uname`/SSH banner/uptime, switch ownership/mode and FIS status. Keep
+  exact scripts and outputs private until sharing terms and independent
+  verification.
+- [ ] **F-19 Manage the exposure if it becomes operational.** Persistent debug
+  mode with OpenSSH 5.2 and a known root credential is a bench/research state,
+  not a safe daily-driver configuration. Replace/rotate the credential or add
+  a controlled key on the isolated bench, keep port 22 off public networks,
+  and plan to revert the switch/restore stock behavior after research.
 
 ## Track H: HFS+ / CVE-2012-2319
 

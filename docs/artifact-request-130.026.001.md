@@ -7,8 +7,10 @@ CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS `00002466`, APPKERN
 
 **New first priority:** the private modified-EVFS report makes EVFS `00002465`
 the most urgent package. We specifically need its `debug_mode_manager`
-binary/version and, separately, the sanitized EVFS UDS flash sequence and how
-programming-session authorization was obtained. See
+binary/version, its `/var/opt/firewall/switch` handling and, separately, the
+sanitized EVFS UDS flash sequence and how programming-session authorization was
+obtained. The second report says the original manager was restored and only the
+switch value `0x0486` remained. See
 [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md). Exact
 credentials, keys and unpublished exploit artifacts are not requested here.
 
@@ -186,6 +188,13 @@ modified image. Please share only if legally permitted and sanitized:
   a `CheckMemory` mismatch, plus FIS/DTC output if available.
 - The firewall rule/profile that allowed TCP 22 on `eth0`, and whether SSH was
   reachable over the ordinary ENET connection without a USB dongle.
+- The reported stable-phase transition: `/var/opt/firewall/switch` initial
+  content, exact two-byte format, owner/group/mode, filesystem/mount and
+  persistence across cold power loss; how the original debug manager was
+  restored with setuid-root mode intact; and whether stock EVFS was later
+  reflashed or still has a `CheckMemory` mismatch.
+- The sanitized `root_window_actions.py` (or equivalent action list) and raw
+  post-reboot `cmp`, mode, `id`, `uname`, SSH banner, uptime and FIS status.
 
 Do not send private signing keys, root passwords, VINs, raw dumps or
 proprietary firmware into public issues.

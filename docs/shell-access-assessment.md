@@ -10,7 +10,7 @@ Version-specific conclusions below still name the branch they came from.
 
 ## Bottom line
 
-There is **no public, independently verified shell or root exploit for EntryNav1** in the material reviewed. The strongest current claim is a **private, second-hand EVFS-patch report** received on 2026-12-29: it describes modifying `debug_mode_manager` in EVFS `00002465`, flashing the modified EVFS through a captured UDS sequence, booting with a stock SWE descriptor/`CheckMemory` mismatch, and obtaining persistent root SSH on ENET. Its details are consistent with the public 130.x analysis, but no raw transcript, hashes or image have been reviewed here, and the reported unit's exact build is unknown. See [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md). If reproducible, this supersedes the earlier network- and parser-first plan; it still requires programming-session/flash authorization and a spare-unit restore path.
+There is **no public, independently verified shell or root exploit for EntryNav1** in the material reviewed. The strongest current claim is a **private, second-hand EVFS-patch report** received on 2026-12-29: it describes modifying `debug_mode_manager` in EVFS `00002465`, flashing the modified EVFS through a captured UDS sequence, booting with a stock SWE descriptor/`CheckMemory` mismatch, and obtaining persistent root SSH on ENET. A second screenshot reports the stable phase: the original manager was restored, the two raw debug bytes `04 86` (`0x0486`) were written to `/var/opt/firewall/switch`, and root SSH returned after reboot under stock code. Its details are consistent with the public 130.x analysis, but no raw transcript, hashes or image have been reviewed here, and the reported unit's exact build is unknown. See [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md). If reproducible, this supersedes the earlier network- and parser-first plan; it still requires programming-session/flash authorization, an initial modified-EVFS flash and a spare-unit restore path.
 
 If the EVFS result does not reproduce, the direct USB-Ethernet test remains useful for DLT/UDS observation: code `TRACE=01`, attach the matching DUB-E100 to the armrest USB port, and measure what binds on `192.168.0.2`. That is a recon test, not an expected shell: firmware disassembly says `TRACE=01` enables the hybrid firewall and DLT, not `sshd`. The most credible software attack surface in that case is the **KISU update/recovery staging path**, not F028 and not a generic NBT exploit. The official 110-branch `post_inst.scr` has a concrete root-level file-selection pattern; whether an attacker can place a file in the staging directory on a stock signed unit is still unknown.
 
@@ -103,7 +103,7 @@ The 110-branch HMI license file lists GENIVI `dlt-daemon`, `dlt-system` and DLT 
 
 | Route | What is known | Decisive next test | Verdict |
 |---|---|---|---|
-| Modified EVFS direct flash + debug-manager patch | Private bench report claims modified EVFS boots with stock SWE descriptor and `CheckMemory` mismatch; debug path enables `sshd`/firewall; root SSH observed on ENET and persists | Obtain sanitized transcript/recipe, exact build identifiers and hashes; extract our EVFS; reproduce offline and on a spare | **Leading reported route; highest impact, validation blocked on flash prerequisites** |
+| Modified EVFS direct flash + debug-manager patch | Private bench report claims modified EVFS boots with stock SWE descriptor and `CheckMemory` mismatch; debug path enables `sshd`/firewall; root SSH observed on ENET. Second report restores original manager and persists via `/var` switch `0x0486` with stock code | Obtain sanitized transcript/recipe, exact build identifiers and hashes; verify switch format and persistence; extract our EVFS; reproduce offline and on a spare | **Leading reported route; highest impact, validation blocked on flash prerequisites** |
 | Enable F028 to get debug/`sshd` | Correct gate is session 0x60 + L5 RSA signing, not ordinary coding; no offline key | Only genuine online ISTA/AOS could test backend authorisation | Closed for an owner with offline tools |
 | Find a CAFD debug flag | Only TRACE=01 -> hybrid; no DEBUG_/SSH/Linux function exists in CAFD 00000DED | None; do not search further in CAFD | Closed |
 | Code TRACE=01, plug DUB-E100, use direct Ethernet | Firewall profiles and ASIX rules are static; binds unknown | Tomorrow: scan 192.168.0.2, capture DLT, identify 3804/3806/48925 | Best immediate experiment; expect recon, not shell |
@@ -122,7 +122,7 @@ CISA rated CVE-2020-36244 9.8 and described it as remotely exploitable. The orig
 - `3490` is excellent for leaking internal logs and fingerprinting; obtaining an unauthenticated `GET_SOFTWARE_VERSION` is safe and useful.
 - Do not fire public CVE payloads or fuzz the daemon on the car. First identify the exact version and model the trigger against a local build.
 
-## 5. Tomorrow's live test
+## 5. Direct-Ethernet fallback test (if the EVFS route is unavailable)
 
 ### Preconditions
 
@@ -190,7 +190,7 @@ Useful public extraction references already found by other researchers: [entryna
 
 1. **Validate the EVFS-patch report.** Obtain the sanitized UDS/SSH evidence, exact unit versions and the programming-session authorization path. Without the flash recipe and write access, PSdZData alone does not make this route usable.
 2. **Get the exact PSdZData/SWFL set for your car.** Extract EVFS `00002465` `130.026.001`, verify `debug_mode_manager`, and reproduce the rebuild offline. Wait for verified evidence before risking hardware.
-3. **Do the EVFS experiment only on a spare with a restore path.** The reporter's unit was modified persistently and a check mismatch was accepted. Do not treat the daily car as a test bench.
+3. **Do the EVFS experiment only on a spare with a restore path.** The initial flash is still boot-critical and accepted a check mismatch. After the first root window, verify the reported stock-binary-plus-switch transition, including cold-power persistence and FIS/SWE integrity differences. Do not treat the daily car as a test bench.
 4. **If the flash route is unavailable, run the TRACE=01 direct-Ethernet recon** and resume the KISU/HFS+ firmware work. Neither route has been demonstrated here.
 5. **Keep credentials and exact unpublished exploit artifacts private until a real login is independently confirmed.** Then verify the password against the exact target shadow and reduce SSH exposure on the bench.
 

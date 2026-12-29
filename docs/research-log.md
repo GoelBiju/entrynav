@@ -440,3 +440,33 @@ operational.
   [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md), added
   Track F to the register, and updated the route assessments. Exact patch
   bytes and addresses remain out of the public repository at this stage.
+
+## 2026-12-29 — Follow-up: reported stable stock-manager + switch persistence
+
+- A second private screenshot reports the stable phase. From the patched-EVFS
+  root boot the reporter wrote `/var/opt/firewall/switch` as two raw bytes
+  `04 86`, restored the original 29,052-byte `/bin/debug_mode_manager-3.9.0`
+  (`cmp` equal; setuid-root mode preserved), rebooted, and obtained root SSH
+  again under the stock binary. Reported uptime advanced from 64.59 s to
+  110.85 s on the same boot with no reboot loop.
+- `0x0486` = 1158 = 617·1 + 541 and `1158 mod 617 = 541 = 0x21D`, matching the
+  independently documented debug-switch arithmetic. This is strong
+  corroboration of the reported semantics, though still not a raw capture.
+- The reporter describes FIS as untouched and valid because the manager binary
+  is original and the only intentional persistent difference is the `/var`
+  switch. This needs one careful distinction: FIS file integrity may be clean
+  while the flashed EVFS SWE container/CheckMemory value still differs. Those
+  are separate layers; the latter may matter for future programming/dealer
+  updates even if boot is unaffected.
+- Remaining checks: exact `/var` mount/ownership/mode and raw-byte parser,
+  persistence across a full power loss/Bus Ruhe rather than only warm reboot,
+  whether an update clears `/var`, whether stock-EVFS reflash can remove the
+  SWE mismatch while retaining the switch, and raw post-reboot evidence. The
+  initial modified-EVFS flash and its programming-session authorization remain
+  the prerequisite gate.
+- Security note: the stable state keeps a debug firewall, legacy OpenSSH 5.2
+  and a known root credential. This is a bench-only configuration; rotate the
+  credential and restrict the interface if it is kept, then revert debug mode.
+- Updated the public assessment, README, attack vectors, route scorecard,
+  artifact request and Track F (F-15 through F-19). Both screenshots and exact
+  details remain in ignored `reports/private/`.
