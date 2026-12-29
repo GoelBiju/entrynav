@@ -15,7 +15,7 @@ next step differs for each.
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
 | Crafted HFS+ image → kernel bug | Upstream Linux 3.1.10 has unchecked HFS+ catalog record lengths (CVE-2012-2319); EntryNav reports kernel 3.1.10-WR3.0.2ax | Whether the vendor kernel backported the 2012 fix; whether HFS+ auto-mounts and enumerates reliably; exploit development on ARM32 | **Highest known-CVE candidate** |
-| KISU recovery/update staging | Official 110-branch `post_inst.scr` copies named files from `/aufs/kisu/install_area/` into system paths as root | How attacker files enter staging; what recovery executes and what is signed | **Highest design-flaw candidate; bench only** |
+| KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest concrete design-flaw lead; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
 | MP3/MP4/TagLib/GStreamer/image parsing | Old TagLib, Tracker extractor and GStreamer 0.10 components; EN1 `vmostMMP` has cover-art extraction/selection code and HMI links `libDevIL`. An EN2 lab report claims crafted PNG cover art reached the HMI decoder and gave QEMU-only root | Whether the EN2 bug exists in EN1's different HMI/decoder; automatic trigger; privileges; no public PoC or root cause | Focused cover-art/image-decoder track, unverified |
@@ -225,6 +225,13 @@ interface at `192.168.0.2/24`. The permitted TCP targets include 3490, 3804 and
 3806, plus interface-agnostic chains such as speech 48925. Binding is unverified
 until the DUB-E100 test.
 
+The latest public 130.x static analysis also describes hybrid rules as applying
+to **both `eth0` and `usbDLink0`**, unlike earlier comments that emphasised only
+`usbDLink0`. That has not been measured on a car. If true, after coding
+`TRACE=01` the existing OBD/ENET `eth0` path may already expose DLT, 3804/3806
+and the speech port without the USB dongle. The experiment should therefore
+probe both interfaces, while treating this as a static claim until measured.
+
 ### DLT on 3490
 
 The 110-branch license metadata includes GENIVI DLT daemon and DLT system
@@ -248,18 +255,82 @@ or closest public version under ASan against TCP control-message input.
 
 ### 3804, 3806 and 48925
 
-`3804` and `3806` have no public identity yet. `48925` was associated with the
-speech-input chain and Harman/DSI-style component code. The presence of DSI
-symbols, a TCP export helper or `CHBJobExecutor::execute` in the binary stack is
-not evidence that an unauthenticated request can reach `system()`. First prove
-the port is bound, then identify the owning process and protocol from exact
-rootfs. If a root service accepts structured requests, this may be more
-worthwhile than DLT.
+`3804` and `3806` have no public identity yet. `48925` is associated with the
+speech-input chain. The latest public static analysis identifies the voice
+service as running as root with `CAP_DAC_OVERRIDE` and `CAP_SYS_PTRACE`, using
+Harman DSI through `servicebroker` (TCP 3746) and firewall-opened port 48925.
+It reports only one in-binary command-execution sink, a `system()` call for a
+`cp -f` backup routine, and explicitly says whether any network-reachable DSI
+method feeds it attacker-controlled strings is unknown. First prove the port is
+bound, then recover the DSI interface definitions/method table before probing.
 
 ## 4. KISU update/recovery: modified USB container hypothesis
 
 This remains the highest-payoff non-hardware lead that could bypass signing
 entirely if a trust-boundary mistake exists.
+
+### New public static findings — 130.x, not yet on-car
+
+The update added to the EntryNav repository on 2026-12-29 reports the following
+from offline 130.x disassembly. They come from the issue owner's analysis, not
+from our own binary inspection and not from execution:
+
+- **Normal install path:** SWUP is hash- and signature-verified before
+  extraction to `/aufs/kisu/install_area`; pre/post-install scripts then run via
+  `/bin/sh`. The naive “feed it an unsigned update” idea is closed on that path.
+- **Second control-command path:** a chain extracts to
+  `/tmp/kisu/control_command_chk/` with no signature-verify call visible. The
+  libarchive disk-write options (`0xE7`) omit secure no-dotdot/no-absolute/
+  symlink restrictions, and the destination is described as
+  `prefix + "/" + raw-tar-entry-name` without `..` filtering. This is the same
+  path-traversal class as the NBT `apnnavc` overflow's file-write primitive,
+  but here it is an archive extraction path. The author calls it observed in
+  disassembly, not exercised. The trigger, caller privileges, archive format,
+  whether an attacker controls the tar, and whether a traversal can escape the
+  fixed `/tmp` prefix into a privileged location are all still to be verified.
+- **`SIGNVERIFYOPTION`:** `kisuconf.ini` reportedly contains mode `1` (full
+  SHA-256) in the reference image, while a BMW comment says mode `2` (SHA-1)
+  bypasses SWUP signature verification. The setting is read once at startup,
+  is not FIS-monitored, but sits on a read-only filesystem. Changing it would
+  require an existing filesystem-write primitive or NAND rewrite; it is not a
+  standalone USB bypass.
+- **FIS is a detector, not an enforcer:** the Marelli integrity database stores
+  hashes/modes/ownership for many rootfs files, but the analysis says a
+  mismatch does not gate boot or execution; the worst observed consequence is
+  a DTC. It does not cover `/system/bin/*` (including `kisuswagnt`) or
+  `/opt/system/etc/*` (including KISU/firewall configuration). This makes FIS a
+  weak obstacle to persistence after a write primitive, but does not provide
+  the write primitive and does not disable signed-update verification.
+
+### NBT Evo public-key replacement / debug flash is not an EN1 route
+
+The repository [vandelayautollc/nbt-evo-reversing](https://github.com/vandelayautollc/nbt-evo-reversing)
+describes NBT Evo work and is explicitly largely superseded by its toolkit
+successor. Its two ideas do not transfer directly:
+
+1. **Replacing the on-device FSC verification public key** is for NBT Evo's FSC
+   certificate store used to validate feature/map codes. It does not replace
+   the firmware-update signing key. The described workflow copies a replacement
+   modulus over SSH *after* already obtaining root/debug access, so it is not an
+   initial foothold. Even on EN1, forging an FSC would affect feature/map
+   activation, not Linux debug mode or `sshd`.
+2. **Flashing a config change to enable debug** relies on NBT Evo-specific
+   bootloader/UDS behavior. The public script targets NBT Evo 007.xxx
+   (`BTLD 00001FFD`), uses an owner-local L3 flash-auth key and unsigned
+   “WOODOO” file-copy containers written live to
+   `/fs/sda0/opt/sys/etc/starter.cfg`, changing an `OPT_DEBUG` option to enable
+   `sshd`/`telnetd`/`qconn`. EntryNav1 has a different processor/OS, KISU
+   update format, partition layout, bootloader/security levels and no known
+   `starter.cfg`/`OPT_DEBUG` equivalent. The NBT Evo key, addresses and
+   containers are not applicable; trying this on EN1 would at best be ignored
+   and at worst brick the unit.
+
+The transferable *concept* is that a small configuration change can enable
+debug access if a writable path exists. EN1's equivalent configuration is the
+root-owned `/var/opt/firewall/switch` and `debug_mode_manager`, not an NBT Evo
+flash option. A root helper or post-install/file-write primitive should change
+that state or invoke the manager directly. The new KISU control-command path is
+a more relevant EN1-specific analogue to pursue than porting NBT Evo flashing.
 
 ### Two transports must not be conflated
 

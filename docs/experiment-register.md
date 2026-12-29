@@ -160,6 +160,16 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   whether any path reaches a privileged executor. Do not assume from symbols.
 - [ ] **N-07** Do not expect 22/65200/8888 in field-hybrid mode. Plain-field
   Ethernet firewall rules and the `usbDLink0` hybrid profile are different.
+- [ ] **N-08 Hybrid on `eth0` as well as `usbDLink0`.** New public 130.x static
+  analysis says the hybrid rules open DLT/UDS/speech ports on both `eth0` and
+  `usbDLink0`. After `TRACE=01` and reboot, scan the existing OBD/ENET `eth0`
+  path first as well as the dongle interface; do not assume the DUB-E100 is
+  required for the services to be reachable. Treat as static until measured.
+- [ ] **N-09 Speech/DSI protocol recovery.** If 48925 is bound, recover the
+  Harman DSI method/interface definitions and `servicebroker` relationship.
+  The public static analysis reports root UID, DAC-override/ptrace caps and a
+  single `system()` used for a `cp -f` backup routine, but no proven
+  attacker-controlled path into it. Do not send malformed DSI to the car.
 
 ## Track K: KISU, SWUP/SWIP and recovery
 
@@ -182,6 +192,26 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   signature/hash gates. Keep this distinct from HFS+.
 - [ ] **K-08** Only after an offline PoC, validate on a restorable unit. A
   failed write on the daily car is the highest software brick risk.
+- [ ] **K-09 Control-command trigger and privilege.** The latest public 130.x
+  analysis reports a second extraction path to
+  `/tmp/kisu/control_command_chk/` with no visible signature verification.
+  Identify the control command/UDS request or on-device trigger, its caller
+  UID, accepted archive format, and whether an attacker-controlled tar is
+  possible. Do not test it on the car.
+- [ ] **K-10 Archive traversal potential.** Verify the reported libarchive
+  options (`0xE7`) and `prefix + "/" + name` construction. Test `..`,
+  absolute paths and symlink/hardlink entries only in an isolated replica.
+  Determine whether writes can escape `/tmp/kisu/control_command_chk` into a
+  path later trusted by root or into `/var/opt/firewall/switch`.
+- [ ] **K-11 `SIGNVERIFYOPTION` reality check.** Confirm from the exact
+  `kisuswagnt` and `kisuconf.ini` which values map to full SHA-256 versus the
+  SHA-1/“signature bypassed” branch, when it is read and whether the file is
+  writable. It is on a read-only filesystem, so this is useful only after a
+  write primitive or NAND access; do not treat it as a standalone USB bypass.
+- [ ] **K-12 FIS enforcement boundary.** Confirm the public claim that Marelli
+  FIS is only an integrity detector producing a DTC, not a boot/execution gate,
+  and which paths it omits. This affects persistence after a write primitive,
+  not whether signed updates are verified.
 
 ## Track M: MP3/MP4 and media stack
 

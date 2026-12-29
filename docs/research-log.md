@@ -241,3 +241,41 @@ operational.
 - No change to the HFS+ vs KISU priority: HFS+ CVE-2012-2319 remains the
   strongest known-CVE candidate, pending exact APPKERN verification; modified
   USB packaging remains the highest-payoff design-flaw/unverified-claim lead.
+
+## 2026-12-29 — public progress update and NBT Evo comparison
+
+### New public 130.x static findings (issue #1 comment 8183720256 / README head)
+
+- **FIS** is reported as an integrity detector, not an execution/boot gate;
+  mismatch can yield a DTC. It does not cover `kisuswagnt` or the KISU config.
+- **KISU normal path** verifies SWUP hash/signature before extraction.
+  A second **control-command path** is reported to extract with no visible
+  signature-verify call and unsafe libarchive/path handling into
+  `/tmp/kisu/control_command_chk/`. This is a concrete path-traversal hypothesis,
+  observed statically only and not tested. Added K-09 through K-12.
+- **`SIGNVERIFYOPTION`** mode 2 is documented in a BMW comment as bypassing
+  SWUP signature verification, but the config is read-only and read once at
+  startup; flipping it needs an existing write primitive/NAND access.
+- **Hybrid firewall** is now described as opening DLT/UDS plus the root speech
+  data port on both `eth0` and `usbDLink0`; SSH 22 stays closed. This revises
+  earlier emphasis on `usbDLink0` only. Must be measured on-car; added N-08.
+- **Speech service** details: root UID, DAC-override/ptrace caps, DSI through
+  servicebroker TCP 3746, exposed data port 48925. Reported single `system()`
+  is a `cp -f` backup routine; attacker control of its arguments is unproven.
+
+### NBT Evo repository assessment
+
+- `vandelayautollc/nbt-evo-reversing` at `e967503` targets NBT Evo 007.xxx
+  (`BTLD 00001FFD`), not EntryNav1. Its debug-enable script uses NBT-Evo-specific
+  HSFZ/UDS flashing, an owner-local L3 key and unsigned WOODOO file-copy
+  containers to modify `/fs/sda0/opt/sys/etc/starter.cfg` (`OPT_DEBUG`) live.
+  None of those formats, paths, keys or binaries applies to EN1, and brick risk
+  is high. The repository says it is mostly superseded by nbt-evo-toolkit.
+- Its FSC public-key replacement method allows self-signed FSC feature/map codes
+  only after overwriting the on-device verification modulus, which the README
+  does over SSH after debug access. It is not an initial foothold and does not
+  replace firmware-update signing keys.
+- Only the concept transfers: one config change can enable debug. EN1's
+  equivalent is `/var/opt/firewall/switch` / `debug_mode_manager`, which needs
+  a root write or existing root/helper primitive; the KISU control-command
+  extraction path is a more relevant EN1-specific lead than porting NBT Evo.
