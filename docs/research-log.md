@@ -182,6 +182,31 @@ The detailed reasoning and discriminating experiments are recorded in
   GStreamer plugin inventory tasks to Track M. No new EN1 vulnerability is
   claimed.
 
+## 2026-12-29 — owner's pre-ENET navigation readout
+
+Owner reports the navigation software-information screen shows:
+
+```text
+Europa
+BMW Group
+101143.3.412
+Road Map EUROPE Route
+2015-2A
+RL_EntryNav_Nav_I16293A
+```
+
+This identifies a navigation-capable EntryNav1 using the Route map family.
+`101143.3.412` is the 2015-2A map-data part; `RL_EntryNav_Nav_I16293A` is a
+navigation application/build identifier that appears on multiple public
+EntryNav1 navigation units and map releases. The same string is reported on a
+public F30 navigation unit with BTLD 130.020.001, on 130.026.001 units and on
+other 2015-era cars, so it does not establish our HWEL, BTLD, CAFD or I-Step.
+
+The factory-era map does not prove the head unit firmware was never updated.
+ENET F101/SVK remains the first branch-determining measurement; the screen is
+useful only to confirm the navigation variant and that the unit is powered and
+operational.
+
 ## 2026-12-29 — community sync and the two-transport USB chain
 
 ### New information incorporated
