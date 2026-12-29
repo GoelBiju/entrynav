@@ -91,6 +91,59 @@ the fix is branch-specific and must be checked in the exact module/binary.
 restore is known for the field cars described in this project. Prefer a
 restorable bench.
 
+## Track D: enable debug mode without the F028/L5 signature
+
+F028 is one caller of the debug-mode machinery, not the machinery itself. The
+goal is either to invoke `debug_mode_manager start` via another trusted path or
+to change the state that `debug_mode_manager` reads at boot. Retrying the same
+F028 request with `0x01` and a lower-level coding key is not a new experiment:
+the static gate requires session `0x60` plus SecurityAccess level `0x15`.
+
+- [ ] **D-01 Call-site inventory.** Search the exact EVFS/AppFS/rootfs and all
+  systemd units, udev rules, D-Bus services and scripts for every reference to
+  `debug_mode_manager` and `/var/opt/firewall/switch`. Confirm whether any
+  caller other than the diagnostic routine and the automatic boot path exists.
+- [ ] **D-02 Orphan-unit investigation.** Determine whether
+  `fw-debug-mode.service` can be started indirectly through systemd/D-Bus,
+  dependencies or sockets, despite having no `[Install]` section. Static
+  absence from `*.wants/` is not proof that no runtime path can start it.
+- [ ] **D-03 `vmostcdcfb` reference.** Reverse the one non-diagnostic binary
+  said to reference the debug manager. Determine whether vehicle/MOST events,
+  D-Bus messages, files or environment values can make it invoke the manager.
+  A string reference alone is not a trigger.
+- [ ] **D-04 Setuid contract.** Inspect `debug_mode_manager` file mode,
+  ownership/group, argument handling, caller checks, inherited environment and
+  the exact `start` operation. Determine whether any unprivileged process can
+  legally invoke it, whether only group 2002 may, and what it requires from
+  the caller. If any local code execution is obtained, this decides whether it
+  can be escalated to debug mode.
+- [ ] **D-05 Switch semantics.** Reverse the two-byte
+  `/var/opt/firewall/switch` parser: accepted debug/field values, read timing,
+  reboot requirement and file permissions. Determine whether any existing
+  writable interface, update transaction or recovery path can set it without
+  full root.
+- [ ] **D-06 Other diagnostic jobs.** Enumerate the other EntryNav routines and
+  SGBD jobs reachable from Default/Extended without SecurityAccess. Check
+  whether any indirectly writes the switch, calls the manager, or passes a
+  string to a privileged shell/executor. Require static evidence before any
+  fuzzing; do not assume names such as “factory” or “GPIO” are safe.
+- [ ] **D-07 Alternative privilege paths.** Look for D-Bus/Polkit/systemd
+  methods, writable service configuration, or setuid/symlink/TOCTOU issues
+  that cross from an unprivileged service user to root or group 2002.
+- [ ] **D-08 Already-root convergence.** If HFS+, KISU staging, a network
+  service or a media parser yields code execution as root or as a caller
+  allowed to run the manager, invoke the runtime-only debug/SSH path and test
+  the known root password over the DUB-E100. This is not an L5 bypass; it is a
+  different route to the capability F028 would provide.
+- [ ] **D-09 Normal coding and CAFD.** Keep this closed unless contradictory
+  evidence appears: the only relevant CAFD function is TRACE (`00/01/02`), and
+  `01` selects hybrid rather than debug. `TRACE=02` was treated as field in
+  the reference binaries.
+- [ ] **D-10 Signing bypass only with evidence.** Do not pursue raw F028 replay
+  or key guessing without a concrete verifier flaw. Static review found RSA
+  shared-prime/ROCA/small-factor/perfect-power/padding checks negative; L5
+  remains the strong boundary.
+
 ## Track N: TRACE=01 and direct USB-Ethernet
 
 - [ ] **N-01** Read original TRACE; back up NCD. If 00, consider normal NCD

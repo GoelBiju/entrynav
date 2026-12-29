@@ -135,6 +135,20 @@ The detailed reasoning and discriminating experiments are recorded in
   HFS+ paths, public EntryNav SGBD lists KISU signature/hash failures, and our
   public-update inspection found the `post_inst.scr` staging logic.
 
+## 2026-12-29 — debug-manager access without an L5 signature
+
+- Reframed the debug objective: F028 is one entry point to the capability, not
+  the only possible route. Candidate alternatives are another caller of
+  `debug_mode_manager start`, an indirect systemd/D-Bus/`vmostcdcfb` path, a
+  setuid contract that permits some unprivileged local caller, or any write
+  primitive that can set `/var/opt/firewall/switch` to a debug value.
+- Added Track D to [experiment-register.md](experiment-register.md), with
+  static call-site, orphan-unit, setuid, switch-semantics, alternative-job and
+  already-root convergence tests.
+- No gate-free F028 path is known. The key discriminator is whether a
+  non-F028 trigger exists in the exact rootfs; this is now a firmware
+  reverse-engineering priority rather than a reason to retry F028.
+
 ## 2026-12-29 — community sync and the two-transport USB chain
 
 ### New information incorporated
