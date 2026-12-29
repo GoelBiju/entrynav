@@ -156,7 +156,10 @@ The live-state log and scripts confirm:
 ## Remaining prerequisites for our car
 
 1. **L3 key:** derive the BTLD `00001ABA` key from our own PSdZData and verify
-   the captured-response self-test. Do not publish it.
+   the captured-response self-test. Do not publish it. A public extractor
+   ([l3-extractor-gui](https://github.com/anauv/l3-extractor-gui)) describes
+   reading `psdzdata/security/` and writing an `l3_<BTLD>.py` file; review it
+   before use and confirm the output matches our captured self-test.
 2. **Exact EVFS match:** obtain our `swfl_00002465.bin.130_026_001` and confirm
    its SHA-256 is
    `6ED24C4891B730DE4E983C248D303C4372E6995E2AFB43524F2F000CAE233EB7`;
