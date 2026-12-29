@@ -175,6 +175,31 @@ as. A memory-safety bug in that path could be a direct userspace route to code
 execution if the decoder is privileged. The EN2 result remains an unverified
 lab lead until its root cause is disclosed or independently found in EN1.
 
+### Adjacent EN1 components worth checking
+
+FLIC/container-format fuzzing and the cover-art path are not equivalent. If
+other researchers have already exhausted FLIC, repeating that format has low
+expected value. The more useful question is which *other shared components*
+can be reached automatically, process attacker-controlled data in privileged
+code, and have not already been covered.
+
+| Component / path | Why it is interesting | Trigger and caveat |
+|---|---|---|
+| HMI image decoder (`HmiMain3D` + `libDevIL`, possibly libpng/libjpeg) | Concrete EN1 dependency; the EN2 lab lead reached an HMI image decoder. A flaw there could be reused through multiple carriers | Cover art (possibly automatic) or user-opened photos. Need exact DevIL/libpng/libjpeg version, call path and HMI UID; EN2 PoC not transferable without root cause |
+| TagLib → Tracker → UI metadata path | `vmostMMP` calls `extractTaglibMetadata`; `libextract-mp3.so` parses ID3/APIC, and old TagLib had memory-safety bugs | Automatic on media indexing. Long/Unicode/compressed tags may corrupt storage or the HMI even without an image-decoder bug; determine process boundary |
+| Album-art carriers beyond PNG | If the HMI image decoder is vulnerable, ID3 APIC, FLAC PICTURE, MP4 `covr` and standalone image files may reach it by different code paths | More carriers do not create a new vulnerability; useful once a decoder defect exists |
+| GStreamer 0.10 demuxers/decoders other than FLIC | The stack is obsolete and the public update includes typefind, decodebin, audio parsers and FLAC/OMX components | Mostly playback/thumbnail-triggered, not necessarily automatic. Map the exact installed plugins before fuzzing; `vmostMMP` may statically include more |
+| `ceconn` USB plugins (`libMtp_plugin`, `libApple_plugin`, `libMassStorage_plugin`, `libAndroid_plugin`) | A malicious USB peripheral can supply more than files: MTP/PTP or accessory descriptors and metadata are parsed by privileged host-side code | Potential automatic enumeration from the armrest port. Requires emulating a USB device (for example a small Linux board) and knowing the daemon UID/version; no bug identified |
+| File parsers outside media: HFS+, other mountable filesystems | Kernel filesystem bugs bypass userspace privilege boundaries and are reached by insertion | Already covered as the leading HFS+ track; do not mix with decoder fuzzing |
+| Network-facing IPC parsers (DLT, speech/DSI, navigation) | If field-hybrid binds them, malformed protocol messages may reach root services | Conditional on the unbinding test; separate from USB media |
+
+The best adjacent non-FLIC candidates are therefore the **image-decoder cover
+path**, the **metadata-to-UI path**, and **malicious USB peripheral parsing in
+`ceconn`**, in that order. Before spending more fuzzing effort, obtain the
+coverage map of what other researchers already tried (which parser, library,
+format, process UID, crash behavior, harness). A negative FLIC result says
+nothing about those components.
+
 ### ZGW model and auxiliary tools are not an exploit
 
 The same repository's `zgw_lab.py` is explicitly a **synthetic TCP forwarder on
@@ -366,5 +391,7 @@ among the software paths.
 5. Map EN1's cover-art path first: TagLib/Tracker extraction, `vmostMMP` raw
    image handling, the HMI image decoder and its UID. Then fuzz image decoders
    and metadata parsers in local ARM/emulated builds once exact versions and
-   privileges are known.
+   privileges are known. Do not repeat exhausted FLIC work; compare fuzzing
+   coverage for the image decoder, metadata-to-UI path and privileged
+   `ceconn` USB plugins.
 6. Leave card-edge UART/RCM as the invasive fallback.

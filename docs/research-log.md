@@ -171,6 +171,17 @@ The detailed reasoning and discriminating experiments are recorded in
 - Added optional read-only DID `0x172A` check; it is only diagnostic recon and
   its IP layout is unverified for EntryEvo and EN1.
 
+### Adjacent media and peripheral targets
+
+- FLIC is treated as exhausted unless new crash evidence appears; negative
+  results are parser-specific and do not cover other shared components.
+- Prioritized adjacent targets: HMI image decoder reached by cover art, the
+  TagLib/Tracker metadata-to-UI path, and privileged `ceconn` USB plugins
+  parsing a malicious MTP/accessory peripheral.
+- Added coverage reconciliation, metadata-path, malicious-USB and exact
+  GStreamer plugin inventory tasks to Track M. No new EN1 vulnerability is
+  claimed.
+
 ## 2026-12-29 — community sync and the two-transport USB chain
 
 ### New information incorporated

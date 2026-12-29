@@ -213,6 +213,23 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   and record positive/negative response; do not assume the EntryEvo layout.
 - [ ] **M-08** Keep media-content tests separate from filesystem tests and from
   unrelated display/service watchdog failures.
+- [ ] **M-09 Coverage reconciliation.** Before new fuzzing, collect which
+  formats/parsers other researchers already exhausted (including FLIC), which
+  libraries and UIDs were involved, and whether crashes were memory-corruption
+  or ordinary errors. Do not duplicate completed FLIC work.
+- [ ] **M-10 Metadata-to-UI path.** Trace ID3v2/ID3 unsync, UTF-16, APIC, MP4
+  atoms, FLAC/APE/Vorbis comments through TagLib and Tracker into
+  `vmostMMP`/HMI text handling. Test long, malformed and inconsistent lengths
+  in local builds; a decoder bug is not required for a metadata-path bug.
+- [ ] **M-11 Malicious USB peripheral / `ceconn`.** Determine whether MTP,
+  Apple accessory, Android or mass-storage plugin parsing occurs automatically
+  from the armrest port and as which UID. If privileged, evaluate emulating a
+  minimal MTP/accessory device on a dedicated test board and fuzz host-side
+  enumeration metadata locally. Do not connect untrusted devices to the car.
+- [ ] **M-12 Exact GStreamer plugin inventory.** The public update names core,
+  typefind, decodebin, audioparsers, FLAC and OMX components; `vmostMMP` may
+  contain more. Enumerate loaded plugins from rootfs before choosing targets.
+  Exclude FLIC unless new evidence changes its status.
 
 ## Track W: hardware fallback
 
