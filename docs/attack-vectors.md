@@ -20,6 +20,24 @@ next step differs for each.
 | Card-edge UART + cracked password | Tegra UART/USB0/JTAG cross the daughterboard edge; password may match a login | No public pinout; exact branch/password must match | Hardware fallback |
 | F028/L5 or a hidden CAFD debug switch | No offline signing key; no CAFD debug flag | Only genuine BMW online authority could test residual F028 path | Not a productive owner route |
 
+## How the community progress maps onto this assessment
+
+The public [issue #1](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering/issues/1)
+and the merged [PR #3 cross-check](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering/pull/3)
+are reflected here as follows. Several early hypotheses were explicitly
+superseded; the corrected versions are the ones used in this repository.
+
+| Topic | Earlier stage in the thread | Current state used here |
+|---|---|---|
+| F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. |
+| `fw-debug-mode.service` / coding flag | Initial hope that a CAFD debug flag would enable `sshd` through `debug_mode_manager` | CAFD typo `000009C8` corrected to `00000DED`. The only debug-shaped CAFD name is unrelated Bluetooth tracing. `TRACE=01` gives hybrid/DLT, not debug. The systemd unit is an orphan with no `[Install]`; debug mode is selected by `/var/opt/firewall/switch` or `debug_mode_manager start`. |
+| Root password | Unbroken DES hash; a distributed cracking effort was requested | Solved and verified by multiple people against 130.016/130.026 shadows. It is a post-entry credential, not a route. The older 010 image uses a different MD5-crypt hash. |
+| SoC / RCM | T30/Fusee Gelee was considered a promising physical route | Production 130.x evidence points to T20. The classic public Fusee Gelee path should not be assumed for T20; the 110.x chip still needs direct inspection. Reclassified as an uncertain hardware project. |
+| SWFL readability | Unknown whether SWFL containers were encrypted and unreadable | SWE metadata blocks are signed, not encrypted. EVFS/AFS/kernel containers are readable offline for inspected 130.x versions. Exact matching versions still matter. |
+| TRACE coding | Initially only reference images showed `TRACE=01` | A live 130.026 car shipped at `00` and was coded to `01` with normal NCD (`10 41`, level `0x01`), clean readback and reboot. Hybrid/DLT can therefore be enabled by the owner. |
+| Direct USB-Ethernet network | Firmware-derived only | Whether 3490/3804/3806/48925 actually bind on `usbDLink0` is still unmeasured on a car. This is the first live network experiment. |
+| USB-stick exploit | @cemck reported an exploit and emulator/UI hooks; a bench owner offered to test | Mechanism and PoC are not public in the thread. Treat as an unverified claim; the specific questions that would make it evaluable are listed under KISU below. |
+
 ## 1. HFS+ filesystem bug: the strongest known-CVE candidate
 
 ### What is verified
@@ -156,10 +174,79 @@ the port is bound, then identify the owning process and protocol from exact
 rootfs. If a root service accepts structured requests, this may be more
 worthwhile than DLT.
 
-## 4. KISU update/recovery: design-flaw hypothesis
+## 4. KISU update/recovery: modified USB container hypothesis
 
 This remains the highest-payoff non-hardware lead that could bypass signing
 entirely if a trust-boundary mistake exists.
+
+### Two transports must not be conflated
+
+New community notes from someone working on a USB-stick exploit describe a
+two-stage chain:
+
+1. **Payload delivery:** the HU's official update path reads a modified
+   container from a **FAT-formatted USB mass-storage stick** (described in the
+   note as an `updXXXXX.bin`-style / "SWPC" container).
+2. **Post-exploitation network:** only after the payload has obtained code
+   execution and enabled `sshd` is the DUB-E100 used as the network link to the
+   now-open SSH service. The USB-Ethernet adapter **does not feed the KISU
+   update parser** and is not the exploit entry path.
+
+That distinction is correct in principle and is now adopted here. The DUB-E100
+is an independent, read-only reconnaissance surface in `TRACE=01`; it is not a
+delivery mechanism for a modified update package. Conversely, a successful USB
+update payload need not depend on the hybrid network at all.
+
+The container terminology still needs confirmation. The public
+[EntryNav SGBD documentation](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/entrynav/)
+uses **SWUP** (Software Update Package), **SWIP** (software index
+XML) and process classes such as `0xC0` software update package and `0xC1` SWUP
+index package; it contains no `SWPC` token. The claimed sample's real filename,
+magic, layout and branch should be obtained before equating "SWPC" with a SWUP
+or SWIP container.
+
+### What the public SGBD error model says about signature gates
+
+The public [`entrynav.prg` documentation](https://emdzej.github.io/ediabasx-docs-sgbd/sgbd/entrynav/)
+lists distinct KISU failure codes:
+
+- `0x40` KISU SWIP signature verification failed;
+- `0x41` KISU SWIP XML corrupt;
+- `0x42` KISU SWUP hash validation failed;
+- `0x43` KISU SWUP corrupt or unexpected format;
+- `0x44` KISU SWUP signature verification failed;
+- `0x24` pre-installation script error and `0x25` post-installation script error.
+
+This is the expected guardrail, not proof that every implementation is
+bug-free. It means a modified container on a stock signed unit needs one of:
+
+- a parser memory-corruption or logic bug reached **before** those checks;
+- a signature/hash verification bypass, confusion between the SWIP and SWUP
+  checks, or a downgrade/replay weakness;
+- the separate recovery path executing staged content that does not pass
+  through the normal signed-update checks;
+- a payload that already carries a valid signature under a key the attacker
+  does not legitimately own.
+
+If a claimed modified container simply fails with `0x40`, `0x42` or `0x44`, it
+is not a stock exploit. A screenshot of a working UI on an emulator or on a
+pre-relaxed test rootfs is not proof that the signed retail unit accepts it.
+
+### Questions for the USB-stick claimant
+
+1. What is the exact input filename, container magic/format and on-disk layout?
+2. Which binary parses it first, and what happens on a stock signed unit?
+3. Does the SWIP signature remain valid? Does the SWUP hash and signature
+   verify? If not, which check is bypassed and why?
+4. Which branch/versions were used: 110.x, 130.x, or only a modified/emulated
+   image?
+5. Does the update require the owner to select Software Update in iDrive, or
+   does USB insertion trigger it automatically?
+6. Is a user-space hook/UI patch part of the chain? If so, it is not an
+   unassisted stock exploit.
+7. What restore path was verified for the donor unit?
+
+### Concrete staging and recovery hypotheses
 
 Concrete observation from the official 110-branch boot-config package:
 `post_inst.scr` selects files with
@@ -181,10 +268,17 @@ Attack hypotheses to test against the exact update binaries:
   separately from the manifest?
 
 A public commenter claimed an exploit over USB and an emulator with UI hooks,
-but did not publish the mechanism. It is an unverified lead. The 110-branch
+but did not publish the mechanism or answer the entry-point questions. It is an
+unverified lead. The 110-branch
 `earlystarter` analysed here contains a dormant USB-recovery helper that would
 launch `sshd -D`, but that helper has no caller in this build. Do not base a
 plan on a latent routine being reachable.
+
+The SGBD's `TAB_RECOVERY_STEPS` values describe recovery actions such as
+restarting the process/system, clearing KISU updates, resetting to the last
+I-Step, clearing persistence and activating subsystem mode. They do not by
+themselves show a shell path, but they confirm that recovery/rollback is a
+distinct code path worth inspecting for how staged/active areas are selected.
 
 This route must be developed offline and tested on a spare unit or after a
 proven full restore. A failed update on the daily car is the largest brick risk

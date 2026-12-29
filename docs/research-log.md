@@ -118,3 +118,38 @@ were measured on-car or derived statically.
 
 The detailed reasoning and discriminating experiments are recorded in
 [attack-vectors.md](attack-vectors.md).
+
+## 2026-12-29 — community sync and the two-transport USB chain
+
+### New information incorporated
+
+- Re-read issue #1 through the latest available comments. No reply from the
+  USB-stick claimant or newer bind-test result was present at this checkpoint.
+- The latest issue corrections match the repository: F028 is session `0x60` +
+  L5; TRACE=01 is hybrid rather than debug; the `fw-debug-mode` unit is an
+  orphan; the root hash is solved; production 130.x evidence points to T20;
+  SWFL containers are readable offline.
+- A collaborator's USB exploit notes describe payload delivery through the
+  official update path from a FAT USB mass-storage stick, using a modified
+  container described as "SWPC"/`updXXXXX.bin`-style. The DUB-E100 is used only
+  after that payload enables `sshd`, as the network link to reach SSH. It is not
+  itself an update-parser entry path.
+- Public `entrynav.prg` documentation uses SWUP/SWIP terminology and reports
+  separate errors for SWIP signature failure, SWUP hash failure and SWUP
+  signature failure. There is no `SWPC` token in that public SGBD text, so the
+  claimed container name/layout still needs to be obtained and verified.
+- The same SGBD lists pre/post-install script errors and recovery actions
+  (restart, clear KISU updates, reset to last I-Step, clear persistence,
+  activate subsystem mode). This supports treating update, recovery and
+  post-install staging as distinct trust-boundary paths.
+
+### Assessment update
+
+- Attack-vectors document now distinguishes the **USB update delivery
+  transport** from the **post-exploitation USB-Ethernet network transport**.
+- A modified container on a stock signed unit still has to explain how the
+  SWIP signature, SWUP hash and SWUP signature gates are passed or bypassed.
+  An emulator/UI-hook demonstration does not establish that.
+- No change to the HFS+ vs KISU priority: HFS+ CVE-2012-2319 remains the
+  strongest known-CVE candidate, pending exact APPKERN verification; modified
+  USB packaging remains the highest-payoff design-flaw/unverified-claim lead.
