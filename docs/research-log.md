@@ -312,3 +312,23 @@ operational.
   set the debug switch and reboot. Enabling `sshd.service` at boot is an
   alternative but more invasive and offers no advantage over the debug switch.
 - Added D-11 through D-13 to the experiment register.
+
+## 2026-12-29 — on-car ENET read: branch confirmed as 130.026.001
+
+- USB-C Ethernet adapter enumerated on the Mac as `AX88179B` (`en14`), link up
+  at 100baseTX full duplex with self-assigned `169.254.115.1/16`.
+- Read-only HSFZ discovery found the ENET gateway at `169.254.114.63:6801`.
+  No DoIP. The head unit answered UDS address `0x63`.
+- F101 SVK decoded 24 records. HWEL `00001703` `004.002.001`; BTLD
+  `00001ABA` `130.026.001`; CAFD `00000DED` `003.015.041`; FLSL `0000246E`,
+  IBAD `0000246A`, 0000246D/2465/2466 and the SWFL set all at `130.026.001`.
+- This matches the public 130.026.001 reference branch, so the newer FIS/KISU/
+  debug-mode-manager/firewall static analysis is directly branch-relevant.
+  It does **not** match the private 130.008.003 HFS+ exploit report; those
+  addresses/images cannot be used. A 130.026.001 kernel chain needs its own
+  extracted vmlinux/module and symbol work.
+- Supported identifiers were sparse and matched published EntryNav1 behaviour;
+  SecurityAccess 27 01 returned 0x7F. No coding/write/routine/key attempt was
+  made.
+- Raw F101 output includes VIN/serial and remains in ignored reports/private/.
+  Only the sanitized baseline is tracked in docs/owner-unit-baseline.md.

@@ -5,7 +5,12 @@ Owner-authorised, evidence-led research into the first-generation BMW
 BMW 318d. The immediate objective is to find a reproducible route to a shell;
 no shell or root exploit has been achieved yet.
 
-## Status — 2026-12-29
+## Status — 2026-12-29 (on-car SVK confirmed)
+
+- **Owner unit baseline:** read-only ENET F101 identified HWEL `00001703`
+  `004.002.001`, BTLD `00001ABA` **130.026.001**, CAFD `00000DED` `003.015.041`
+  and 24 SVK records across the 130.026.001 software branch. See
+  [owner-unit-baseline.md](docs/owner-unit-baseline.md).
 
 - No public, verified EntryNav1 shell/root exploit was found in the reviewed
   sources.
@@ -26,19 +31,22 @@ no shell or root exploit has been achieved yet.
 1. [Identifying your unit](docs/identifying-your-unit.md) — read the installed
    HWEL, BTLD, CAFD and SWFL inventory with a read-only ENET connection, and
    understand which tools are optional.
-2. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
+2. [Owner unit baseline](docs/owner-unit-baseline.md) — confirmed SVK and what
+   the 130.026.001 branch means for the active research.
+3. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
    route scorecard, DLT caveat, and the direct-interface test runbook.
-3. [Attack-vector assessment](docs/attack-vectors.md) — current hypotheses for
+4. [Attack-vector assessment](docs/attack-vectors.md) — current hypotheses for
    HFS+, media parsers, DLT/network services, KISU update/recovery and hardware.
-4. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
+5. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
    grades, success signals and stop conditions.
-5. [Research log](docs/research-log.md) — dated work record and open questions.
+6. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
 ```text
 docs/
   identifying-your-unit.md
+  owner-unit-baseline.md
   shell-access-assessment.md
   attack-vectors.md
   experiment-register.md
