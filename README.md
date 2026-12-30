@@ -86,6 +86,9 @@ optional stock-EVFS reflash and a second-unit reproduction.
 
 ### The active EVFS route
 
+- [EVFS exploit-chain overview](docs/evfs-exploit-chain.md) — a six-stage
+  visual and plain-language explanation of the temporary patch and the lasting
+  `/var` switch.
 - [EVFS debug-patch report assessment](docs/evfs-debug-patch-assessment.md) —
   the original modified-EVFS direct-flash claim, with its evidence gaps and
   safety prerequisites.
@@ -122,6 +125,7 @@ docs/
   experiment-register.md
   evfs-debug-patch-assessment.md
   evfs-evidence-assessment-2026-12-30.md
+  evfs-exploit-chain.md       # plus .png and .svg artwork
   evfs-reproduction-information-request.md
   psdzdata-verification-2026-12-30.md
   external-carplay-lab-assessment.md
@@ -130,6 +134,7 @@ docs/
 tools/
   evfs_patch_builder.py
   hu_direct_probe.py
+  render_evfs_chain.py
 tests/
   test_hu_direct_probe.py
 third_party/
@@ -142,6 +147,9 @@ reports/
 
 None of the scripts here flashes a unit or writes coding. The EVFS builder only
 creates an offline candidate file.
+
+The [EVFS exploit-chain diagram](docs/evfs-exploit-chain.png) is regenerated
+with `python3 tools/render_evfs_chain.py` (requires matplotlib).
 
 The read-only inventory helper is the vendored, MIT-licensed
 [entrynav1-recon](third_party/entrynav1-recon/README.md) script:
