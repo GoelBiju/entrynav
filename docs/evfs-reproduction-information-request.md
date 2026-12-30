@@ -9,10 +9,18 @@ hashes—not credentials, signing keys or proprietary firmware.
 **2026-12-30 update — most questions answered.** The developer supplied a
 report and manifest-verified evidence archive. E-Sys was not required for
 version alignment or authorisation; it captured the EVFS flash sequence and
-later repaired CAFD/SVK after manual experiments. The patched EVFS was written
+later repaired CAFD/SVK; the later second-car handoff showed the raw EVFS
+flash itself overwrites vehicle-specific `/coding` and SVK. The patched EVFS was written
 with raw HSFZ/UDS. The successful unit already had the exact 130.026.001
 inventory, and our car's relevant baseline matches. See
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+
+**Later second-car handoff:** a separate developer reports the same flash and
+finalize succeeding on another F31 316d. That run read its own F15A from F101,
+restored vehicle-specific coding and fixed a dark display by clearing residual
+flash/CommunicationControl state. The corrected builder reproduces that car's
+hardware-tested image. See
+[evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 
 Remaining questions are narrower:
 
@@ -24,12 +32,17 @@ Remaining questions are narrower:
   `debug_mode_manager` matches `85D9...`, and the patch bytes reproduce the
   patched-manager hash. See
   [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md);
-- whether the replayed F15A fingerprint works on another unit, or how to
-  generate/use our own current value;
+- **answered:** the second-car client reads each car's own 13-byte F15A from
+  F101 and refuses to continue unless it is accepted. Do not reuse another
+  unit's value;
+- **new requirement:** take an NCD/CPS and `/coding` backup for our exact car
+  before flashing and restore it afterwards;
 - whether a stock-EVFS reflash while retaining the `/var` switch preserves
   debug mode and clears CheckMemory;
 - whether the `/var` switch survives a real cold power loss and future updates;
-- an independent second-unit reproduction.
+- **answered:** a second developer reports success on a second car with a
+  different SVK/F15A composition. Raw logs referenced by the handoff were not
+  included, and our own car remains untested.
 
 The detailed questions and short message below are retained as the original
 2026-12-29 request. Do not resend the old E-Sys-first message; use the

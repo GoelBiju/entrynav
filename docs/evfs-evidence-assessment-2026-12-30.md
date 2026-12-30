@@ -8,10 +8,20 @@ the archive copy and the standalone copy. No firmware, VIN, root password or
 L3 private key was included. IP addresses, host-key fingerprints and developer
 paths are present in the raw pack and remain private.
 
-**Status:** one bench unit reproduced by the developer. We have not reproduced
-it on our car or reviewed the proprietary source images. One bench unit plus
-logs/scripts is stronger evidence than the earlier summaries, but is still not
-independent reproduction.
+**Second-car update:** a later private developer handoff reports a successful
+EVFS flash and finalization on a second F31 316d. That run also showed that the
+raw flash overwrites vehicle-specific `/coding` and SVK, and that a dark display
+after the flash was caused by residual CommunicationControl state and cleared by
+cleanup. The corrected public builder reproduces that car's hardware-tested
+image (`2e575f98…`). See
+[evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
+The original assessment below remains the first-unit evidence record.
+
+**Status:** two developer units (one bench unit in this pack and one car in the
+later handoff) are now reported successful. We have not reproduced the chain
+on our own car. One of the first-unit's open points—whether a replayed F15A
+would work on another unit—was addressed by the second car reading and using
+its own fingerprint.
 
 **Later PSdZData check:** the owner's F30 EntryNav1 PSdZData v4.63.11 subset
 has now been checked. The stock EVFS/manager hashes, FIS record and patch bytes
@@ -30,7 +40,9 @@ The 2026-12-30 report resolves the E-Sys question:
 - **E-Sys was not required for version alignment or programming
   authorisation.** The bench unit already had the exact 130.026.001 inventory.
 - E-Sys was used to observe the EVFS flash PDU sequence and later to repair
-  CAFD/SVK state left incomplete by earlier manual experiments.
+  CAFD/SVK state. The second-car handoff established that the raw EVFS flash
+  itself overwrites `/coding` and SVK and restored them from a pre-flash
+  backup.
 - The patched EVFS was written with a custom raw HSFZ/UDS client, using
   Programming session 02 and L3 SecurityAccess from the BTLD `00001ABA` key.
 - The E-Sys run did not change any SWFL/HWEL/BTLD/CAFD version. It removed four
@@ -42,9 +54,10 @@ The 2026-12-30 report resolves the E-Sys question:
 
 For our car, the EVFS SWFL and `debug_mode_manager` hashes were later verified
 from PSdZData v4.63.11, and the owner supplied the L3 key privately; it passed
-the captured-response self-test. The remaining technical checks are
-confirmation that the replayed F15A fingerprint works on another unit and bench
-validation. The initial modified-EVFS flash remains bench-only.
+the captured-response self-test. The second car used its own F15A from F101
+successfully. Our remaining checks are the car's own coding backup, a spare
+bench, the full cleanup/restore flow, brick recovery and the residual F101
+`TYPE_46` placeholder.
 
 ## What the evidence confirms
 
@@ -180,34 +193,39 @@ The remaining list is therefore:
    The key is kept only in ignored private storage and is not published.
    Extracting it from scratch would still require the two logo images from an
    E-Sys `resource.jar`, but that is no longer needed here.
-2. **F15A:** determine whether our current F101 fingerprint can be used, or
-   whether a fresh valid fingerprint must be generated. Confirm on a spare.
-3. **Bench and restore:** a spare identical EN1, stable power, a stock EVFS
-   image and a recovery method before the first modified flash. E-Sys is not
-   needed for the patch, but having an E-Sys/PSdZData recovery path would help
-   if CAFD/SVK state is damaged.
-4. **Candidate boot validation:** our independently rebuilt SWFL is structurally
-   valid but has different UBI/UBIFS/SWFL hashes from the developer's reported
-   rebuild and has not been booted. Treat it as a bench candidate only.
-5. **Tools:** the supplied scripts are Windows/PuTTY-oriented and contain
-   environment-specific paths/IPs. Adapt them only after review; do not commit
-   the unpublished scripts or raw evidence without permission.
+2. **F15A — procedure resolved for another car:** the second-car client read
+   that car's own 13-byte value from F101 and it was accepted. Never reuse
+   another unit's value; our car's own preflight still has to be done.
+3. **Coding/SVK backup and restore — mandatory:** the raw flash overwrites the
+   car's `/coding` and SVK. The second car restored both from its own pre-flash
+   backup. Generic factory coding is not a substitute. See the
+   [second-car assessment](evfs-second-car-handoff-2026-12-30.md).
+4. **Bench and restore:** a spare identical EN1, stable power, a stock EVFS
+   image and a recovery method before our first modified flash. The
+   second-car stock-restore path was prepared but not executed, so brick
+   recovery remains unproven.
+5. **Image validation:** our earlier rebuilt candidate was missing the active
+   TNC index-branch update and used an incorrect LZMA form. The corrected
+   builder, using [lzma1_noeos.c](../tools/lzma1_noeos.c), reproduces the
+   second car's hardware-validated SWFL exactly.
 
 ## Reproduction outline
 
-1. Verify the stock EVFS/manager hashes against our exact PSdZData.
-2. Rebuild the modified EVFS from our own stock container with the reported
-   8-byte return-zero patch at `check_debug_mode`, preserving the original SWE
-   descriptor and stream length.
-3. On a bench unit, use the captured preconditions, Programming session 02,
-   L3 auth, F15A fingerprint, EVFS erase, three download segments, reset.
-4. After boot, write raw `04 86` to `/var/opt/firewall/switch`, `sync`, restore
-   the original manager in place to preserve its owner/group/setuid mode,
-   `sync`, verify `cmp` and mode, then reboot.
-5. Confirm stock-code debug status, SSH, FIS state, switch persistence and the
-   current HU IP via the read-only DID `0x172A`.
-6. Only then consider testing a stock-EVFS reflash while retaining the switch,
-   and a cold power-loss test.
+1. Verify the stock EVFS/manager hashes and read the car's own F15A.
+2. Take a pre-flash NCD/CPS and `/coding` backup for that car, or do not flash.
+3. Rebuild with the corrected builder and check for SWFL SHA-256 `2e575f98…`.
+4. On a bench unit, use the captured preconditions, Programming session 02,
+   L3 auth, the car's own F15A, EVFS erase, three download segments, reset.
+5. Clear residual flash/CommunicationControl modes; confirm the display and
+   HMI return. A dark display is not a reason to reflash or edit the HMI.
+6. After root is available, write raw `04 86` to `/var/opt/firewall/switch`,
+   restore the original manager in place to preserve its owner/group/setuid
+   mode, then reboot.
+7. Restore the car's NCD/CPS and `/coding`; confirm CAFD, NCD signature, full
+   menu, stock-code debug status, SSH and FIS state. Expect the F101
+   `SWFL_00002465` `TYPE_46` placeholder to remain open.
+8. Only then test a stock-EVFS reflash while retaining the switch, re-check
+   CheckMemory, and run a cold power-loss test.
 
 ## Safety
 

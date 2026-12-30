@@ -663,3 +663,43 @@ operational.
   test F15A portability, prove cold-power persistence, test the optional
   stock-EVFS reflash, and obtain a second-unit reproduction. No vehicle writes
   were performed during this audit.
+
+## 2026-12-30 — Second-car handoff; image builder corrected; coding/display findings
+
+- Received a private developer handoff for a second F31 316d at
+  `130.026.001`. The archive, English companion and sources companion were
+  extracted only under ignored `reports/private/`. The archive manifest
+  matched **77/77** files and the package manifest **69/69**; the companion
+  documents matched the archive copies. The package includes private keys, a
+  root credential, VIN and vehicle-specific coding and must not be published.
+- The report describes a successful EVFS flash using the car's own F15A read
+  from F101: 7,403 blocks in 1,546.8 s, CheckMemory mismatch, reset, temporary
+  root SSH, finalize to stock manager plus switch `04 86`, and a later reboot
+  with SSH active. It says the stock recovery path was prepared but not run.
+  Raw flash/live logs are referenced in the package but were not included.
+- **Dark display explained:** residual flash and CommunicationControl state
+  (`28 01 01`) left the HMI running while the display/backlight stayed off.
+  Clearing flash mode, `28 00`, `85 01` and returning to Default restored the
+  display immediately. The updated client performs this cleanup automatically.
+- **Coding/SVK overwritten:** the raw EVFS write replaced vehicle-specific
+  `/coding` and damaged the SVK (CAFD missing, NCD signature invalid). Restoring
+  the car's own NCD/CPS backup and six `/coding` files from NCD groups brought
+  back the full iDrive menu. Generic factory coding is not a substitute. The
+  F101 `SWFL_00002465` entry still shows a `TYPE_46` placeholder and needs
+  E-Sys/SVKManager or equivalent repair.
+- **Builder correction:** the handoff's hardware-tested SWFL is
+  `2e575f98…eaf2` (patched UBI `4ca5737b…89bc`). Our previous builder omitted
+  the active TNC index-branch length/CRC update and used Python's
+  EOS-emitting LZMA path; its `7cb624db…` candidate is superseded. A private
+  local rebuild with the handoff algorithm first reproduced `2e575f98…`
+  exactly. The public builder was corrected with our own
+  [lzma1_noeos.c](../tools/lzma1_noeos.c) helper and synthetic index-node
+  tests. It now reproduces the hardware-tested image byte-for-byte. The
+  handoff L3 key values match the earlier supplied key; only file formatting
+  differs.
+- The second-car handoff also says CarPlay is **not installed**, no Apple video
+  test ran after the display was restored, and EntryNav1 HMI/video integration
+  remains unsolved. Those points do not change the EVFS root evaluation.
+- Updated README, attack-vector, shell, evidence, second-car, builder,
+  experiment-register and exploit-chain documentation. Our own car remains
+  untouched; no vehicle writes were performed.

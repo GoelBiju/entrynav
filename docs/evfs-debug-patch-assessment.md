@@ -6,7 +6,8 @@ supplied by the owner, followed by a second screenshot reporting the stable
 phase. A developer report, flash/live logs and scripts followed on 2026-12-30.
 The proprietary firmware image was not included. The L3 key was supplied
 privately later and validated; it is not in the repository. The result has
-**not** been independently reproduced by this project or a second team.
+**not** been reproduced by this project. A second developer later reported
+success on a second car.
 
 **2026-12-30 update:** the developer supplied a report, flash/live logs and
 scripts, plus a 12-file manifest-verified evidence archive. That resolves the
@@ -14,7 +15,16 @@ E-Sys question: E-Sys was not a prerequisite for the successful unit. Sections
 below that describe the E-Sys-first uncertainty are superseded by
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 The L3 key has since been supplied privately and validated, and the exact EVFS
-hash match has been verified. Bench validation remains.
+hash match has been verified. Our own bench validation remains.
+
+**Second-car update:** a separate developer handoff reports the full flash,
+finalization and coding restore succeeding on a second F31 316d. The handoff
+shows the raw EVFS flash overwrites the car's `/coding` and SVK, and that a
+dark display was caused by residual flash/CommunicationControl state and
+cleared by cleanup. The corrected image builder reproduces that car's
+hardware-tested SWFL. See
+[evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
+This page remains the original first-unit report assessment.
 
 ## Verdict
 
@@ -116,8 +126,9 @@ report relied on a captured E-Sys flash recipe. It is not yet clear:
 The developer's 2026-12-30 evidence answers this: **E-Sys was not required for
 version alignment or authorisation.** The successful unit already had the
 exact 130.026.001 inventory. E-Sys was used to capture the EVFS flash PDU
-sequence and later to repair CAFD/SVK state left incomplete by earlier manual
-experiments. The patched EVFS itself was written with a custom raw HSFZ/UDS
+sequence and later to repair CAFD/SVK state. The second-car handoff showed that
+the raw EVFS flash itself overwrites vehicle-specific `/coding` and SVK and
+restored them from a pre-flash backup. The patched EVFS itself was written with a custom raw HSFZ/UDS
 client using Programming session 02 and L3 SecurityAccess from the BTLD
 `00001ABA` key extracted from PSdZData. Our car's relevant 130.026.001
 inventory matches the successful unit; the L3 key was later supplied privately
@@ -261,15 +272,16 @@ not evidence that this EN1 function or direct-flash flaw exists there.
    in ignored private storage. A fresh derivation via the public extractor
    would still need the two E-Sys `resource.jar` logo images, but that is no
    longer necessary.
-2. **PSdZData verification complete:** EVFS `00002465 130.026.001`, the stock
-   manager, FIS record and the check_debug_mode patch bytes/hashes have been
-   independently verified. An offline candidate UBI/UBIFS/SWFL has been built;
-   its hashes differ from the developer's rebuild and it has not been booted.
-   See [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
-3. **Bench:** test the independently rebuilt EVFS on a spare, then verify the
-   switch file location/raw bytes/mode/mount and boot-time reader. Reproduce the
-   stable transition—write `04 86`, restore the original manager with its mode
-   intact, reboot, verify stock-code SSH and uptime stability.
-4. **Persistence:** test a full cold power cycle and a stock-EVFS reflash cycle
-   before relying on `/var` persistence or claiming the SWE-integrity mismatch
-   is gone. Do not test on the daily car.
+2. **PSdZData and image verification complete:** EVFS `00002465 130.026.001`,
+   the stock manager and the patch bytes have been verified. The corrected
+   builder now reproduces the second car's hardware-tested SWFL (`2e575f98…`)
+   exactly; the earlier `7cb624db…` candidate is superseded. See
+   [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
+3. **Our own bench:** first take the car's NCD/CPS and `/coding` backup, read its
+   own F15A, and use a reviewed client with voltage gating and post-flash
+   cleanup. After the flash, restore the same car's coding and confirm the full
+   menu, stock-code SSH and uptime stability.
+4. **Remaining checks:** test a full cold power cycle, re-check CheckMemory
+   after the manager/coding restore, test a stock-EVFS reflash while retaining
+   `/var`, and resolve the F101 `SWFL_00002465` `TYPE_46` placeholder. Do not
+   test these on the daily car.

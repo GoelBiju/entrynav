@@ -85,31 +85,32 @@ def main() -> int:
     )
     ax.text(
         3.45, 92.4,
-        "Before: no shell over ENET.  After: root SSH from a temporary patched EVFS, then stock-code debug mode using a two-byte /var switch.",
+        "Before: no shell over ENET.  After: root SSH via a temporary EVFS patch, then stock-code debug mode. The flash also overwrites coding/SVK.",
         color=HEADER_MUTED, fontsize=12.2, va="top", ha="left", zorder=2,
     )
     rounded_box(ax, 82.2, 92.2, 14.4, 4.1, fc="#D97706", ec="none", r=1.0, z=2)
-    ax.text(89.4, 94.25, "BENCH ONLY", color=WHITE, fontsize=11.2, fontweight="bold",
+    ax.text(89.4, 94.25, "RESEARCH ONLY", color=WHITE, fontsize=10.5, fontweight="bold",
             ha="center", va="center", zorder=3)
 
     # Prerequisites
     ax.text(3.4, 84.2, "PREREQUISITES  ·  WHAT HAS TO BE TRUE FIRST", color=MUTED,
             fontsize=9.7, fontweight="bold", va="top", ha="left")
     prereqs = [
-        "Exact EVFS 00002465 match",
+        "Exact EVFS match",
         "ENET gateway + raw UDS",
         "BTLD 00001ABA L3 key",
-        "Bench unit + stable power",
+        "Bench + stable power",
         "Stock EVFS backup",
+        "Own coding backup",
     ]
     chip_x = 3.4
-    chip_gap = 1.35
-    chip_w = (93.2 - chip_gap * 4) / 5
+    chip_gap = 1.0
+    chip_w = (93.2 - chip_gap * 5) / 6
     for label in prereqs:
         rounded_box(
             ax, chip_x, 77.1, chip_w, 4.6, fc=WHITE, ec="#CCD9E8", lw=0.9, r=1.1, z=2,
         )
-        ax.text(chip_x + chip_w / 2, 79.4, label, color=INK, fontsize=9.45,
+        ax.text(chip_x + chip_w / 2, 79.4, label, color=INK, fontsize=8.9,
                 ha="center", va="center", zorder=3)
         chip_x += chip_w + chip_gap
 
@@ -130,13 +131,14 @@ def main() -> int:
     steps = [
         {
             "color": "blue",
-            "title": "MATCH TARGET",
+            "title": "MATCH + BACK UP",
             "lines": [
                 "• EVFS 00002465",
                 "  130.026.001",
                 "• debug_mode_manager",
                 "  -3.9.0",
-                "• Record current F15A",
+                "• Read this car's F15A",
+                "• Back up NCD/CPS + /coding",
                 "• Bench + stock backup",
             ],
         },
@@ -180,26 +182,27 @@ def main() -> int:
         },
         {
             "color": "green",
-            "title": "MAKE IT PERSIST",
+            "title": "FINALIZE + CLEANUP",
             "lines": [
-                "• In the root shell, write",
-                "  /var/opt/firewall/switch",
-                "• Two raw bytes: 04 86",
+                "• Write 04 86 to /var switch",
                 "• Restore original manager",
-                "  (setuid-root mode kept)",
                 "• Reboot",
+                "• Clear residual flash +",
+                "  CommunicationControl modes",
+                "• Display returns (observed)",
             ],
         },
         {
             "color": "green",
-            "title": "STOCK-CODE SSH",
+            "title": "RESTORE + STABLE",
             "lines": [
+                "• Restore own NCD/CPS",
+                "• Restore /coding files",
+                "• Full iDrive menu returns",
                 "• Stock manager reads /var",
-                "  switch and selects debug",
-                "• SSHD + firewall return",
+                "  and starts SSHD/firewall",
                 "• SSH survives reboot",
-                "• EVFS container still patched",
-                "• Final CheckMemory not re-run",
+                "• F101 SWFL placeholder",
             ],
         },
     ]
@@ -207,7 +210,7 @@ def main() -> int:
     phase_labels = [
         (0, 2, "1  ·  OBTAIN PROGRAMMING ACCESS", BLUE),
         (2, 4, "2  ·  TEMPORARY ROOT WINDOW", ORANGE),
-        (4, 6, "3  ·  PERSISTENCE UNDER STOCK CODE", GREEN),
+        (4, 6, "3  ·  FINALIZE, CLEAN & RESTORE", GREEN),
     ]
     for start, end, label, color in phase_labels:
         x1 = card_x0 + start * (card_w + card_gap)
@@ -278,7 +281,8 @@ def main() -> int:
             temp_x, temp_w, "TEMPORARY  ·  EVFS IMAGE", ORANGE_FILL, ORANGE_EDGE, ORANGE,
             [
                 "• Patched EVFS written via UDS",
-                "• Debug manager restored in place",
+                "• Overwrites /coding + SVK",
+                "• Original manager restored",
                 "• Stock SWE descriptor kept",
                 "• CheckMemory = 01 at flash time",
                 "• Not re-run after file restore",
@@ -292,7 +296,8 @@ def main() -> int:
                 "• Separate ext4 /var mount",
                 "• Original manager reads it",
                 "• SSH returns after reboot",
-                "• EVFS container still patched",
+                "• NCD/CPS + /coding restored",
+                "• Full iDrive menu returns",
             ],
         ),
     ]:
@@ -316,7 +321,8 @@ def main() -> int:
         "• Keeps the stock SWE descriptor — no re-signing.",
         "• No F028/L5 approval and no E-Sys required.",
         "• Boot proceeds even though CheckMemory = 01.",
-        "• Only EVFS is written; BTLD is untouched.",
+        "• EVFS is the only partition written; BTLD survives.",
+        "• But the write erases /coding + SVK — restore them.",
         "• Raw HSFZ/UDS over ENET; root SSH on port 22.",
     ]
     for j, line in enumerate(why):
@@ -332,20 +338,26 @@ def main() -> int:
                 ec="#D5DEE9", lw=0.8, r=0.9, z=2)
     ax.text(
         footer_x + 1.0, footer_y + 3.55,
-        "EVIDENCE  One developer bench unit (report + flash/live logs + manifest-verified hashes). "
-        "Our offline checks: stock image, patch, rebuild extraction and L3 self-test.",
+        "EVIDENCE  Two developer units report success (bench + F31 car). Corrected offline "
+        "rebuild matches the hardware-tested SWFL; first pack's 12 hashes matched.",
         color=MUTED, fontsize=8.55, va="top", ha="left", zorder=3,
     )
     ax.text(
         footer_x + 1.0, footer_y + 1.65,
-        "OPEN  Independent reproduction  ·  tested stock-EVFS restore  ·  F15A portability  ·  "
-        "cold-power persistence  ·  optional stock reflash.  No vehicle writes by this project.",
+        "OPEN  Our own car  ·  tested stock-EVFS restore  ·  cold power  ·  final CheckMemory  ·  "
+        "F101 placeholder.  No vehicle writes by this project.",
         color=MUTED, fontsize=8.55, va="top", ha="left", zorder=3,
     )
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT_DIR / f"{STEM}.png", dpi=200, facecolor=BG)
-    fig.savefig(OUT_DIR / f"{STEM}.svg", facecolor=BG)
+    svg_path = OUT_DIR / f"{STEM}.svg"
+    fig.savefig(svg_path, facecolor=BG)
+    # Matplotlib's SVG path output leaves trailing spaces on wrapped path lines.
+    # They are not significant; normalize them so git diff --check stays clean.
+    svg_path.write_text(
+        "\n".join(line.rstrip() for line in svg_path.read_text().splitlines()) + "\n"
+    )
     plt.close(fig)
     print(f"wrote {OUT_DIR / (STEM + '.png')}")
     print(f"wrote {OUT_DIR / (STEM + '.svg')}")

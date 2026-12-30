@@ -7,11 +7,15 @@ the owner's 2015 BMW 318d. It is a research plan, not a promise that any route
 will work. Destructive or persistent payloads belong on a restorable bench
 unit, not the daily driver.
 
-**Current stage:** matching PSdZData, the stock EVFS/debug-manager binaries, the
-patch bytes, and the BTLD `00001ABA` L3 key have all been verified offline. The
-independently rebuilt EVFS candidate has not been booted. Reaching a first
-bench root window and proving a stock-EVFS restore path are the next steps; all
-other tracks are secondary unless that route fails.
+**Current stage:** two developer units (the original bench unit and a second
+F31 car) now report a successful EVFS flash, finalization and debug SSH. The
+second run also showed that the raw flash overwrites `/coding` and the SVK and
+that residual flash/CommunicationControl state can keep the display dark until
+cleanup. The second-car hardware-tested image (`2e575f98…`) has been reproduced
+byte-for-byte by our corrected offline builder. Our own car remains untested.
+The next safe step is a preflight NCD/CPS and `/coding` backup, followed by a
+spare-unit run with a proven stock-EVFS restore and the full cleanup/restore
+sequence. All other tracks are secondary unless that route fails.
 
 Some private correspondence received during this project is intentionally not
 summarized in this public repository. Any unverified claim from that material
@@ -33,9 +37,10 @@ must be handled separately and only published with its owner's consent.
   debug mode and produces and persists root SSH on ENET. The report, live/flash
   logs, scripts and manifest-verified hashes are now available and reviewed;
   the stock image, manager, patch bytes and L3 key have been independently
-  checked. It remains one developer bench unit, not a reproduction by this
-  project or a second team. Handle the hardware result as a bench lead until
-  reproduced on a spare unit.
+  checked. Two developer units (a bench unit and a second F31 car) are now
+  reported successful; the raw 26-car logs are not included, and this project
+  has not reproduced the chain. Treat the hardware evidence as developer
+  reports pending our own verified bench run.
 
 ## Gate zero: establish our own unit
 
@@ -43,7 +48,9 @@ must be handled separately and only published with its owner's consent.
   APPKERN, IBAD, FLSL, every SWFL version and I-Step.
   (Completed on the owner car; see owner-unit-baseline.md.)
 - [ ] **G-02** Back up NCD and read original TRACE. A coding backup is not a
-  firmware or NAND restore.
+  firmware or NAND restore. *(2026-12-30: the second-car handoff supplies a
+  helper that backs up NCD/CPS and all `/coding` files, but our own car has not
+  yet been backed up. The raw EVFS flash is now known to overwrite them.)*
 - [ ] **G-03** Complete matching PSdZData extraction for the later tracks.
   Obtain EVFS 00002465, AppFS 00002466, APPKERN 0000246D and HMI packages as
   needed.
@@ -72,6 +79,18 @@ and proprietary firmware were not in the archive; the owner subsequently
 supplied the L3 key privately and it passed the captured-response self-test
 (not committed). See
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+
+**Second-car handoff (2026-12-30):** a separate developer reports a successful
+EVFS flash and finalize on another 130.026.001 vehicle. The raw flash overwrote
+the vehicle's `/coding` and SVK; both were restored from that car's own
+pre-flash backup, after which the full menu returned. The dark display was
+caused by residual flash/CommunicationControl state and was cleared by
+cleanup; the updated client does this automatically. An F101
+`SWFL_00002465` `TYPE_46` placeholder remains after coding restore. The
+corrected public builder reproduces the second car's hardware-tested SWFL
+(`2e575f98…`) byte-for-byte. Our own car, a brick-recovery run and cold-power
+testing remain open. See
+[evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 
 - [x] **F-01 Evidence and provenance.** Obtain the sanitized raw flash and SSH
   transcript, original/patched hashes, exact HWEL/BTLD/CAFD/SWFL versions and
@@ -116,11 +135,12 @@ supplied the L3 key privately and it passed the captured-response self-test
   (`0xffffffff`) or must change. Preserve the SWE descriptor and wrapper
   metadata for the first test; recompress the UBI, preserve the expected
   length/header, and verify the final SWFL decompresses byte-for-byte to the
-  intended UBI before any flash. *(2026-12-30: offline candidate built with
-  [evfs_patch_builder.py](../tools/evfs_patch_builder.py); UBI/UBIFS extraction
-  yields the exact patched manager. Intermediate hashes differ from the
-  developer's rebuild and hardware boot is untested. This completes the
-  offline rebuild only; bench validation remains open.)*
+  intended UBI before any flash. *(2026-12-30 corrected: the first public
+  builder omitted the active TNC index-branch length/CRC update and used an
+  EOS-emitting LZMA stream. The corrected builder with
+  [lzma1_noeos.c](../tools/lzma1_noeos.c) reproduces the hardware-tested
+  second-car image `2e575f98…` exactly. Bench validation is still required for
+  our own flash.)*
 - [ ] **F-07 Determine what actually accepts the modified image.** Establish
   why the reported `CheckMemory` mismatch did not block boot. Separate
   client-side E-Sys checks from ECU-side verification, and verify whether
@@ -147,6 +167,9 @@ supplied the L3 key privately and it passed the captured-response self-test
   verified stock-EVFS restore or physical recovery path before the first
   modified flash. Preserve the original SWFL and full image hashes. A failed
   boot, bad CRC or interrupted multi-minute transfer can brick the daily car.
+  *(2026-12-30: the second car's stock-recovery path was prepared but not
+  executed. Its coding backup/restore worked, but that is not a brick-recovery
+  test. This gate remains open for our unit.)*
 - [ ] **F-12 Check the claimed USB alternative separately.** The reported
   modified/signed USB update did not open SSH and is not the chain above.
   Obtain its mechanism only if public and lawful; do not assume SWE signing
@@ -203,7 +226,8 @@ supplied the L3 key privately and it passed the captured-response self-test
   PSdZData/E-Sys source. Keep the daily car out of any exploratory full-vehicle
   flash.
   *(2026-12-30 resolved: no E-Sys flash is needed for the EVFS patch on our
-  matching 130.026.001 unit. E-Sys remains an optional recovery/coding tool.)*
+  matching 130.026.001 unit. E-Sys/SVKManager remains the tool named for the
+  open F101 `SWFL_00002465` `TYPE_46` placeholder.)*
 - [x] **F-22 Derive and validate our L3 key.** From our own authorised Full
   PSdZData, derive the BTLD `00001ABA` L3 key in the `l3_00001ABA.py` format
   (`L3_N`, `L3_D`, `L3_E`, `L3_MODLEN`) and match the captured signature
@@ -219,25 +243,47 @@ supplied the L3 key privately and it passed the captured-response self-test
   *(2026-12-30: exact matches; FIS record confirms uid 0, gid 2002, mode
   104750 octal, setuid-root. See
   [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).)*
-- [ ] **F-24 Verify F15A portability.** Compare our F101 SVK's 13-byte F15A
+- [x] **F-24 Verify F15A portability.** Compare our F101 SVK's 13-byte F15A
   field with the successful unit's. Determine whether our own current
   fingerprint can be written, or whether the developer's captured value can be
   reused safely. Test only on the bench; record the write response and post-boot
   SVK/F101.
+  *(2026-12-30 resolved method: the second-car client reads each car's 13-byte
+  F15A from F101 and aborts unless `2E F15A` is accepted. The second car had a
+  different value and SVK composition and succeeded. Do not reuse a captured
+  value; our car's own preflight still has to be done.)*
 - [ ] **F-25 Adapt and review the raw-UDS client.** The supplied scripts are
   Windows/PuTTY-oriented and use developer paths/IPs. Review the protocol and
   preconditions, parameterise the gateway discovery, and implement/adapt a
   macOS-capable client without committing any L3 key, password, raw firmware
   or unpublished developer code. Exercise only against a bench unit.
+  *(2026-12-30: a tested macOS/Linux client is in the private second-car
+  handoff, with explicit gateway/local IP, F15A auto, voltage gate and automatic
+  post-flash cleanup. It has not been reviewed or integrated into this public
+  repository.)*
 - [ ] **F-26 Test the optional clean final state.** After writing the persistent
   switch and restoring the manager, test whether reflashing the stock EVFS
   preserves `/var` and SSH while making CheckMemory/SWE integrity correct.
   Also test a full cold power-loss/Bus-Ruhe cycle and a later coding/update
   cycle.
-- [ ] **F-27 Obtain an independent bench reproduction.** One developer bench
-  unit is not independent verification. Seek a second unit/owner reproduction
-  and reconcile the E-Sys scope discrepancy (scope summary says 13 SWFLs;
-  report says 18).
+  *(2026-12-30: the second car's restore fixed CAFD/NCD and `/coding`, but did
+  not include a stock-EVFS reflash or a cold-power test. CheckMemory was not
+  rechecked after the manager restore. Still open.)*
+- [x] **F-27 Obtain an independent second-unit reproduction.** One developer
+  bench unit was not independent verification. Seek a second unit/owner
+  reproduction. *(2026-12-30: a second developer reports success on another
+  130.026.001 car with different SVK/F15A composition. Raw logs referenced by
+  the handoff are not included in the archive; this project has not reproduced
+  it on hardware. Our own-car work is tracked by F-11 and F-26.)*
+- [ ] **F-28 Resolve the F101 SWFL placeholder after coding restore.** After
+  NCD/CPS and `/coding` restore, F101 still showed `SWFL_00002465` as
+  `TYPE_46_46464646_070_070_070`. Repair it with E-Sys/SVKManager or an
+  equivalent authoritative tool; do not reflash the EVFS for it. Verify the
+  inventory, CAFD and NCD after repair on a bench unit.
+- [ ] **F-29 Reconcile the first-run E-Sys scope count.** The scope summary
+  names 13 SWFLs while the report says 18. Decide whether this is a summary
+  filter or a different count; keep it as an evidence-provenance caveat, not a
+  reason to reflash.
 
 ## Track H: HFS+ / CVE-2012-2319
 
@@ -551,18 +597,19 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
 
 ## Convergent next strategy
 
-1. The gate-zero inventory and matching EVFS/APPKERN/rootfs sources are now
-   available, and the BTLD `00001ABA` L3 key has passed the captured-response
-   self-test. All offline cryptographic inputs for the EVFS route are ready.
-2. Review and adapt the raw HSFZ/UDS client for our Mac and ENET gateway. Test
-   on a spare unit with a stock EVFS backup and verified restore path before
-   any daily-car action. Validate our independently rebuilt candidate; do not
-   assume it is byte-identical to the developer's image.
-3. If the temporary patch boots, verify the `/var/opt/firewall/switch` raw-byte
-   transition and restore the original `debug_mode_manager` in place. Then
-   test F15A acceptance, cold-power-loss persistence and the optional
-   stock-EVFS reflash that would retain `/var` while restoring container
-   integrity.
+1. The gate-zero inventory, matching EVFS/APPKERN/rootfs sources, corrected
+   image builder, BTLD L3 key and F15A auto-read method are all demonstrated or
+   verified. The corrected builder reproduces the second-car hardware-tested
+   SWFL (`2e575f98…`) byte-for-byte.
+2. For our car, read its own F15A and take a pre-flight NCD/CPS plus `/coding`
+   backup before any flash. Review the supplied raw-UDS client, test on a spare
+   unit with a verified stock-EVFS restore, and keep the daily car out of the
+   first run.
+3. After the flash, clear residual flash/CommunicationControl modes and confirm
+   the display. Restore the original `debug_mode_manager`, write `/var` switch
+   `04 86`, restore the same car's coding and verify the full menu. Then test
+   stock-EVFS reflash, final CheckMemory, cold-power persistence and the F101
+   `TYPE_46` placeholder via E-Sys/SVKManager.
 4. If the EVFS bench path stalls, return to HFS+/CVE-2012-2319 using our exact
    kernel and `hfsplus.ko`, and to KISU/recovery, DLT/speech and media parsing
    as independent secondary tracks. None should be made a prerequisite for the

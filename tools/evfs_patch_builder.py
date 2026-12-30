@@ -1,44 +1,63 @@
 #!/usr/bin/env python3
-"""Build the EntryNav1 EVFS debug-manager patch offline.
+"""Build the EntryNav1 EVFS debug-manager bootstrapping image offline.
 
 This is an OFFLINE image builder only. It does not contact a vehicle, derive
 SecurityAccess keys, or perform the flash. It requires the exact stock
-swfl_00002465.bin.130_026_001 (EVFS, version 130.026.001) and python-lzo.
+swfl_00002465.bin.130_026_001 (EVFS, version 130.026.001), python-lzo and a
+locally built ``lzma1_noeos`` helper (source in ``tools/lzma1_noeos.c``).
 
-The result is a candidate image for bench validation. It is not the developer's
-byte-identical reconstruction: the developer's exact intermediate/final hashes
-differ from this independent rebuild, so the image must be boot-tested on a
-spare before it is trusted or flashed.
+The builder updates both the LZO-compressed UBIFS data node containing
+debug_mode_manager-3.9.0 and the active TNC index branch that records that
+node's length. It then writes the stock-style known-size LZMA1 stream without
+an end-of-payload marker. With the expected liblzma and python-lzo output this
+reproduces the second-car hardware-validated SWFL at SHA-256
+2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2.
+
+Build the helper once:
+    cc -O2 -o tools/lzma1_noeos tools/lzma1_noeos.c -llzma
+    # macOS with Homebrew liblzma:
+    cc -O2 -I/opt/homebrew/include -L/opt/homebrew/lib \
+        -o tools/lzma1_noeos tools/lzma1_noeos.c -llzma
 
 Usage:
-    python tools/evfs_patch_builder.py \
+    python3 tools/evfs_patch_builder.py \
         --stock-swfl /path/to/swfl_00002465.bin.130_026_001 \
         --output /path/to/swfl_00002465.patched.bin
+
+The printed SHA-256 must be checked before any flash. Do not use this on the
+daily car; it belongs on a spare with a verified restore path.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import lzma
+import os
 import struct
+import subprocess
 import sys
+import tempfile
 import zlib
 from pathlib import Path
-
-try:
-    import lzo
-except ImportError:  # pragma: no cover - dependency check
-    print("ERROR: install python-lzo first (pip install python-lzo)", file=sys.stderr)
-    raise SystemExit(2)
 
 STOCK_SIZE = 30_223_722
 STREAM_LEN = 0x01CD2BD6
 DESC_LEN = 396
+INDEX_NODE_PEB = 370
+INDEX_NODE_OFFSET_IN_LEB = 38400
+INDEX_NODE_LEN = 188
+INDEX_BRANCH_SIZE = 20
+UBIFS_COMMON_HDR_SIZE = 24
+UBIFS_IDX_HDR_SIZE = 4
+TARGET_LEB = 361
+TARGET_LEB_OFFSET = 8712
 
 STOCK_SWFL_SHA256 = "6ed24c4891b730de4e983c248d303c4372e6995e2afb43524f2f000cae233eb7"
 STOCK_UBI_SHA256 = "ea4edd7074745562469c4f5cd01464978afb049da6b68a18be80f865a11dc30b"
 STOCK_MANAGER_SHA256 = "85d94a165fa624a454a3de3e322c904ba3724e4cfba3a977825c4035ba609fc4"
 PATCHED_MANAGER_SHA256 = "0ed3d47b0b122ec6f271d3d07132130d5f6bb914bc630bcd943b6fc14b33a8c0"
+PATCHED_UBI_SHA256 = "4ca5737b7bf913d0e171063ad4bcc33260137965f9cd5c25b0cae78158bf89bc"
+PATCHED_SWFL_SHA256 = "2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2"
 
 UBI_SIZE = 48_758_784
 PEB = 363
@@ -57,11 +76,102 @@ class BuildError(RuntimeError):
     pass
 
 
+def load_lzo():
+    try:
+        import lzo
+    except ImportError as exc:  # pragma: no cover - dependency guard
+        raise BuildError(
+            "python-lzo is required (install it with: pip install python-lzo)"
+        ) from exc
+    return lzo
+
+
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def build(stock_path: Path) -> bytes:
+def patch_index_node(index_node: bytes, old_len: int, new_len: int) -> bytes:
+    """Update the TNC branch that records the target data node's length."""
+    if len(index_node) != INDEX_NODE_LEN:
+        raise BuildError("unexpected UBIFS index-node length")
+    magic, crc, _sqnum, node_len, node_type, _group, _padding = struct.unpack_from(
+        "<IIQIBBH", index_node, 0
+    )
+    if magic != 0x06101831 or node_type != 9 or node_len != INDEX_NODE_LEN:
+        raise BuildError("unexpected UBIFS index-node header")
+    if (crc ^ 0xFFFFFFFF) & 0xFFFFFFFF != zlib.crc32(index_node[8:node_len], 0):
+        raise BuildError("stock UBIFS index-node CRC does not verify")
+
+    child_count, _level = struct.unpack_from(
+        "<HH", index_node, UBIFS_COMMON_HDR_SIZE
+    )
+    branches_start = UBIFS_COMMON_HDR_SIZE + UBIFS_IDX_HDR_SIZE
+    matches = []
+    for branch in range(child_count):
+        branch_offset = branches_start + branch * INDEX_BRANCH_SIZE
+        lnum, offs, branch_len = struct.unpack_from(
+            "<III", index_node, branch_offset
+        )
+        if lnum == TARGET_LEB and offs == TARGET_LEB_OFFSET:
+            matches.append((branch_offset, branch_len))
+    if len(matches) != 1:
+        raise BuildError(
+            "expected one active TNC index branch for the target node, found %d"
+            % len(matches)
+        )
+    branch_offset, branch_len = matches[0]
+    if branch_len != old_len:
+        raise BuildError(
+            "TNC branch length %d does not match the data-node length %d"
+            % (branch_len, old_len)
+        )
+
+    patched = bytearray(index_node)
+    struct.pack_into("<I", patched, branch_offset + 8, new_len)
+    new_crc = (~zlib.crc32(bytes(patched[8:node_len]), 0)) & 0xFFFFFFFF
+    struct.pack_into("<I", patched, 4, new_crc)
+    return bytes(patched)
+
+
+def compress_known_size(ubi: bytes, preset: int, tool: Path) -> bytes:
+    """Encode the stock-style known-size LZMA1 stream without an EOPM."""
+    if not tool.is_file() or not os.access(tool, os.X_OK):
+        raise BuildError(
+            "lzma1_noeos helper not found or not executable: %s\n"
+            "compile it from tools/lzma1_noeos.c first" % tool
+        )
+    with tempfile.TemporaryDirectory(prefix="evfs-lzma-") as temp_dir:
+        source = Path(temp_dir) / "input.ubi"
+        destination = Path(temp_dir) / "output.lzma"
+        source.write_bytes(ubi)
+        try:
+            result = subprocess.run(
+                [str(tool), str(source), str(destination), str(preset)],
+                capture_output=True,
+                text=True,
+                timeout=600,
+            )
+        except OSError as exc:
+            raise BuildError("could not execute %s: %s" % (tool, exc)) from exc
+        if result.returncode != 0:
+            raise BuildError(
+                "lzma1_noeos failed: %s"
+                % (result.stderr.strip() or result.stdout.strip())
+            )
+        encoded = destination.read_bytes()
+
+    expected_header = (
+        bytes([0x5D])
+        + (8 << 20).to_bytes(4, "little")
+        + len(ubi).to_bytes(8, "little")
+    )
+    if len(encoded) < 13 or encoded[:13] != expected_header:
+        raise BuildError("lzma1_noeos returned an unexpected .lzma header")
+    return encoded
+
+
+def build(stock_path: Path, lzma_tool: Path) -> bytes:
+    lzo = load_lzo()
     raw = stock_path.read_bytes()
     if len(raw) != STOCK_SIZE:
         raise BuildError("unexpected stock SWFL size: %d" % len(raw))
@@ -135,23 +245,27 @@ def build(stock_path: Path) -> bytes:
     patched_ubi = bytearray(ubi)
     patched_ubi[ubi_offset:ubi_offset + 2048] = patched_node
 
-    # Compression settings match the stock header. The stock stream had a known
-    # uncompressed size and no EOS padding; liblzma writes an EOS marker and its
-    # stream is shorter, so zero-fill the fixed slot as the developer did. A
-    # streaming decoder stops at the EOS marker; the target bootloader's handling
-    # of the padding must be confirmed on a bench.
-    filters = [{
-        "id": lzma.FILTER_LZMA1,
-        "preset": 6,
-        "dict_size": 0x800000,
-        "lc": 3,
-        "lp": 0,
-        "pb": 2,
-    }]
-    encoded = lzma.compress(bytes(patched_ubi), format=lzma.FORMAT_ALONE, filters=filters)
-    header = bytearray(encoded[:13])
-    header[5:13] = struct.pack("<Q", UBI_SIZE)
-    encoded = bytes(header) + encoded[13:]
+    # The TNC index branch records the data node's length and is part of the
+    # active index tree. Updating the data node alone leaves UBIFS rejecting
+    # the node at mount time.
+    index_offset = (
+        INDEX_NODE_PEB * PEB_SIZE + DATA_OFFSET + INDEX_NODE_OFFSET_IN_LEB
+    )
+    index_node = bytes(
+        patched_ubi[index_offset:index_offset + INDEX_NODE_LEN]
+    )
+    patched_index_node = patch_index_node(index_node, old_len, new_len)
+    patched_ubi[index_offset:index_offset + INDEX_NODE_LEN] = patched_index_node
+    if sha256(bytes(patched_ubi)) == PATCHED_UBI_SHA256:
+        print("patched UBI matches the hardware-validated build")
+    else:
+        print(
+            "NOTE: patched UBI hash differs from the hardware-validated build; "
+            "verify extracted contents before flashing"
+        )
+
+    # The stock boot image uses a known-size LZMA1 stream with no EOPM.
+    encoded = compress_known_size(bytes(patched_ubi), 6, lzma_tool)
     if len(encoded) > STREAM_LEN:
         raise BuildError("rebuilt LZMA stream exceeds the fixed 8-byte/stream/descriptor layout")
     padded = encoded + b"\x00" * (STREAM_LEN - len(encoded))
@@ -167,25 +281,43 @@ def build(stock_path: Path) -> bytes:
 
     output = b"48758784" + padded + descriptor
 
-    # This builder verifies the node-level patch but does not implement a full
-    # UBIFS extractor. Validate the produced image with ubireader and check the
-    # extracted manager against PATCHED_MANAGER_SHA256 before any bench flash.
+    if sha256(output) == PATCHED_SWFL_SHA256:
+        print("patched SWFL matches the hardware-validated build")
+    else:
+        print(
+            "NOTE: patched SWFL hash differs from the hardware-validated build; "
+            "treat it as a new candidate and validate on a bench"
+        )
+
+    # This builder verifies the data node, index branch, LZO round-trip and
+    # known-size LZMA stream. It does not implement a full UBIFS extractor.
+    # Validate the produced image with ubireader and check the extracted
+    # manager against PATCHED_MANAGER_SHA256 before any bench flash.
     print("Expected patched debug_mode_manager SHA-256 after extraction: %s" % PATCHED_MANAGER_SHA256)
     return output
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--stock-swfl", required=True, type=Path,
                         help="exact stock swfl_00002465.bin.130_026_001")
     parser.add_argument("--output", required=True, type=Path,
                         help="output path for the candidate patched SWFL")
+    parser.add_argument(
+        "--lzma-tool",
+        type=Path,
+        default=Path(os.environ.get(
+            "LZMA1_NOEOS_TOOL",
+            str(Path(__file__).with_name("lzma1_noeos")),
+        )),
+        help="lzma1_noeos helper (default: tools/lzma1_noeos)",
+    )
     args = parser.parse_args()
     if args.output.resolve() == args.stock_swfl.resolve():
         print("ERROR: --output must not overwrite the stock SWFL", file=sys.stderr)
         return 2
     try:
-        image = build(args.stock_swfl)
+        image = build(args.stock_swfl, args.lzma_tool)
     except Exception as exc:
         print("ERROR: %s" % exc, file=sys.stderr)
         return 1
@@ -193,8 +325,11 @@ def main() -> int:
     print("wrote %s" % args.output)
     print("size %d" % len(image))
     print("sha256 %s" % sha256(image))
-    print("BENCH ONLY: this is an independently rebuilt candidate, not the developer's")
-    print("byte-identical image. Do not flash the daily car before a successful bench boot.")
+    print("BENCH ONLY: do not flash the daily car before a successful bench boot")
+    if sha256(image) == PATCHED_SWFL_SHA256:
+        print("This matches the second-car hardware-validated SWFL.")
+    else:
+        print("WARNING: this is not the hardware-validated SWFL; treat it as an untested candidate.")
     return 0
 
 

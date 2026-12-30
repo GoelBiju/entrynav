@@ -57,32 +57,37 @@ padding to the same 2,048-byte stride. `ubireader_extract_files` on the
 resulting UBI extracts `debug_mode_manager-3.9.0` with SHA-256
 `0ed3d47b…3a8c0`. That is the main functional validation of the file patch.
 
-Our patched **UBIFS** SHA-256 is
-`80638f9724246c6370f7c592d98f9c5521ea3576a5b5af069b4823904d81bbcc`;
-our patched **UBI** SHA-256 is
-`4f1099351874c37cb7e9dddf4052f024be9e9b1c00123d90658d9fe5d6d19f87`.
-These do not match the developer's reported patched-UBIFS (`e47321dd…`) and
-patched-UBI (`7c9bf5c6…`) hashes. The cause is not yet established; it may be a
-different LZO compressor build, byte layout or rebuild pass. The resulting
-image extracts the exact expected patched binary, but the developer's
-intermediate hashes should not be treated as independently reproduced.
+Changing the data node also requires updating the active TNC index branch that
+records its length. In this exact stock image the branch is branch 2 of the
+188-byte index node at PEB 370, intra-LEB offset 38,400 (raw UBI file offset
+48,539,136). Its entry for LEB 361 / offset 8,712 changes from 2,043 to 2,046,
+and the index-node CRC is recomputed. The first public builder omitted that
+index update and used Python's EOS-emitting LZMA path; its `7cb624db…` output
+is superseded and must not be used.
 
-A candidate full SWFL was also built at the original 30,223,722-byte size by
-recompressing the patched UBI with LZMA-only preset 6 (same properties and
-dictionary), setting the known uncompressed size, zero-padding the fixed
-stream slot by 472 bytes and preserving the original 396-byte SWE descriptor.
-The streaming LZMA decoder reaches end-of-stream and reports the padded bytes
-as unused; the decoded bytes equal our patched UBI. Its SHA-256 is
-`7cb624db985a0416e5e2f663893ef8df793beda9be0b4366e5415f1980c6bad9`,
-which differs from the developer's reported patched-SWFL hash (`a44b39fb…`).
-The final image has **not** been booted on hardware. Treat it as an independent
-bench candidate, not as the developer's byte-identical image.
+The stock container uses a known-size LZMA1 stream **without** an
+end-of-payload marker. The helper [lzma1_noeos.c](../tools/lzma1_noeos.c) uses
+liblzma's `LZMA1EXT` filter to reproduce that shape. With that helper and
+`python-lzo`, the corrected builder produces:
+
+- patched UBI SHA-256
+  `4ca5737b7bf913d0e171063ad4bcc33260137965f9cd5c25b0cae78158bf89bc`;
+- patched manager SHA-256
+  `0ed3d47b0b122ec6f271d3d07132130d5f6bb914bc630bcd943b6fc14b33a8c0`;
+- final SWFL SHA-256
+  `2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2`.
+
+That final file is byte-identical to the image reported as flashed on the
+second car in the
+[second-car handoff assessment](evfs-second-car-handoff-2026-12-30.md). The
+reproduction was performed locally against our verified stock image with the
+compiled helper; the handoff's flash client was not executed here.
 
 The builder is [tools/evfs_patch_builder.py](../tools/evfs_patch_builder.py).
-It refuses a stock SWFL whose size/hash differ, verifies the stock node and
-patch location, and prints the expected extracted-manager hash. It needs
-`python-lzo`; the rebuild was tested against this exact stock SWFL. The
-resulting hashes are recorded above.
+It refuses a stock SWFL whose size/hash differ, verifies both UBIFS nodes and
+their CRCs, checks the LZO round-trip and the known-size LZMA stream, and prints
+the expected extracted-manager hash. It needs `python-lzo` and a built
+`tools/lzma1_noeos` helper.
 
 ## L3 key extraction and validation
 
@@ -145,9 +150,14 @@ E-Sys `resource.jar` would provide that path.
 
 ## What remains
 
-1. Bench-test the independent EVFS candidate (or rebuild with a validated
-   toolchain) on a spare unit with a stock-image restore path.
-2. Decide whether to reflash the stock EVFS after the stable switch phase to
-   restore SWE/CheckMemory container integrity while retaining `/var`.
-3. Confirm cold-power-loss persistence and F15A acceptance on our own unit.
-4. Do not flash the daily car until the bench boot and restore are proven.
+1. Reproduce the complete flow on our own bench unit or car: its own F15A,
+   pre-flash NCD/CPS and `/coding` backup, flash, cleanup and restore.
+2. Test stock-EVFS reflashing after the stable switch phase to restore
+   SWE/CheckMemory container integrity while retaining `/var`. The second-car
+   handoff prepared a recovery command but did not execute the recovery path.
+3. Confirm cold-power-loss persistence and re-check CheckMemory after the final
+   manager/coding restore.
+4. Resolve the remaining F101 `SWFL_00002465` `TYPE_46` placeholder via
+   E-Sys/SVKManager; do not reflash for it.
+5. Do not flash the daily car until the bench boot, coding restore and
+   brick-recovery paths are proven.

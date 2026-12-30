@@ -6,7 +6,9 @@ EntryNav1 PSdZData v4.63.11 subset is now available and verified, and the L3
 key was supplied privately and validated. This document is retained as a record
 of what was originally requested; current status is in
 [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md)
-and [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+and [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md);
+latest findings are in
+[evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 
 **Owner unit:** HWEL `00001703` `004.002.001`, BTLD `00001ABA` `130.026.001`,
 CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS `00002466`, APPKERN
@@ -15,7 +17,9 @@ CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS `00002466`, APPKERN
 **2026-12-30 update:** the developer evidence and logs answer the E-Sys
 question: **no E-Sys flash was required for the patch**, and the successful unit
 already had the same 130.026.001 inventory. E-Sys was used to capture the EVFS
-PDU sequence and later to repair CAFD/SVK after manual experiments. The raw-UDS
+PDU sequence and later to repair CAFD/SVK. The later second-car handoff showed
+that the raw EVFS flash itself overwrites vehicle-specific `/coding` and SVK,
+which must be backed up and restored. The raw-UDS
 method and stable `/var` switch state are documented in
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 

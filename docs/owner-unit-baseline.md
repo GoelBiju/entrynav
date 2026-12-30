@@ -82,16 +82,20 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
    verification/extraction, `debug_mode_manager`, firewall profiles and the new
    KISU control-command extraction path. Those results are far more applicable
    than 110.x or 130.008.x assumptions, subject to static-vs-dynamic proof.
-   A developer report and manifest-verified logs now document a matching
-   130.026.001 bench unit: flash a temporarily patched EVFS `00002465`, restore
-   the original manager, and persist debug mode solely through a two-byte
-   `/var` switch value. E-Sys was not required for the patch. Our relevant
-   HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL versions match; our `00001DDF`
-   navigation metadata version differs and our car has no extra old TYPE_C0
-   entries. The developer result is not yet independently reproduced. PSdZData
-   v4.63.11 now matches the exact stock EVFS/manager hashes and patch bytes;
-   the BTLD L3 key was supplied privately and passed the captured-response
-   self-test. The next stage is bench validation. See
+   A developer report and manifest-verified logs document a matching
+   130.026.001 bench unit. A second developer now reports the same EVFS flash
+   and finalize succeeding on another 130.026.001 car. The second run showed
+   that the raw flash overwrites the car's `/coding` and SVK and leaves
+   residual flash/CommunicationControl state that can keep the display dark
+   until cleanup; both were handled using the car's own backup and a cleanup
+   sequence. E-Sys was not required for the patch. Our relevant
+   HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL versions match the reference
+   unit; our `00001DDF` navigation metadata version differs and our car has no
+   extra old TYPE_C0 entries. Our own car remains untested. PSdZData v4.63.11
+   matches the stock EVFS/manager hashes, the corrected builder reproduces the
+   second-car hardware-tested image, and the supplied L3 key passed the
+   captured-response self-test. See the
+   [second-car assessment](evfs-second-car-handoff-2026-12-30.md) and
    [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
 2. **The private HFS+ exploit report's addresses/images are not applicable.**
    That report was for 130.008.003. A kernel chain for this car must be built
@@ -105,9 +109,11 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
    the developer's hashes. The BTLD L3 key was supplied privately and
    validated; all cryptographic inputs for the raw-UDS path are now available.
    Other rootfs files can be extracted from the available SWFLs as needed.
-5. **Coding values still unknown.** F101 gives software/hardware inventory, not
-   the active NCD. Original TRACE `0x30040B` still needs a read-only BimmerCode
-   E-Sys or NCD dump.
+5. **Coding backup and values still outstanding.** F101 gives software/hardware
+   inventory, not the active NCD. Original TRACE `0x30040B` still needs a
+   read-only BimmerCode/E-Sys or NCD dump. Before any EVFS flash, take an
+   NCD/CPS and `/coding` backup of this exact car: the raw flash is now known
+   to overwrite both, and the F15A value is read from this car's own F101.
 
 The raw JSON and execution log are kept in ignored `reports/private/`. The
 sanitized copy with VIN/serial/gateway addresses removed is also private until

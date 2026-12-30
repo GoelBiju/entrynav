@@ -31,6 +31,9 @@ l3_*.py
 *.tgz
 *.bin
 
+# Locally compiled helper (source is tracked; build produces this binary)
+/tools/lzma1_noeos
+
 # Editors
 .idea/
 .vscode/
