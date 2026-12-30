@@ -308,6 +308,12 @@ testing remain open. See
   mode. Repeat a cold boot and compare F101/SVK with the pre-flash snapshot.
   Follow the [stock-restore method](evfs-stock-restore-2026-12-30.md); do not
   run this on the daily car before the bench result.
+- [ ] **F-32 Establish an E-Sys/SVKManager recovery route.** If relying on
+  E-Sys for coding or F101 SVK repair, obtain a licensed, tested installation
+  with the correct PSdZData/I-Step and prove it on a responsive bench unit.
+  E-Sys is not installed in this workspace. It does not recover an
+  unresponsive BTLD and is not a substitute for the car-specific backup when
+  exact `/coding` bytes are required.
 - [ ] **F-29 Reconcile the first-run E-Sys scope count.** The scope summary
   names 13 SWFLs while the report says 18. Decide whether this is a summary
   filter or a different count; keep it as an evidence-provenance caveat, not a

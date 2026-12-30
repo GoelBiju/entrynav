@@ -805,3 +805,27 @@ operational.
 - Separated the TRACE/HUTR coding test from the EVFS run. TRACE=01 selects
   hybrid/DLT, not debug SSH; the EVFS flash does not need a coding write. A
   coding write test belongs on the bench after the restore path is proven.
+
+## 2026-12-30 — EVFS toolchain audit and scope
+
+- Verified the latest private second-car handoff manifest: 77/77 files OK.
+  The stock and patched EVFS images, stock debug manager, flash client,
+  finalize/cleanup helpers, coding backup/restore helper, corrected builder,
+  private L3 key and coding keys are all present.
+- Offline checks: the stock and patched images are recognised; the public
+  builder reproduces the hardware-tested `2e575f98…` image from the exact
+  stock SWFL; and the L3 key passes its direct self-test in the private
+  environment. The flash client's `--dry-run` does not itself run that key
+  self-test even though its message says image and key are valid; the actual
+  flash and read-only identification paths do validate the key.
+- Current tooling is deliberately pinned to `130.026.001`. The local PSdZData
+  contains `010.006.019`, `130.016.001` and `130.026.001` EVFS builds, but
+  full flash/coding-restore profiles exist only for `130.026.001`. Version
+  generalisation is deferred until the current profile is validated end to
+  end. The reusable part is the workflow; each firmware needs its own
+  manager, geometry, flash, BTLD/key, coding and recovery profile.
+- E-Sys is not installed. It is not required for the raw flash or, once root
+  SSH is available, the project's NCD/CPS and `/coding` restore. It is the
+  named repair route for the F101 SVK placeholder and a possible coding
+  fallback for a responsive unit, but it cannot reach a dead BTLD/UDS or
+  replace the vehicle-specific backup.

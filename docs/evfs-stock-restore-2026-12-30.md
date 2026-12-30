@@ -225,6 +225,33 @@ A restore is not complete until all of these are recorded:
 If the F101 entry still differs, label the result as **coding restored, SVK
 entry open** rather than fully restored.
 
+## Where E-Sys fits in recovery
+
+E-Sys is useful, but it is not a single substitute for the stock image,
+vehicle-specific coding backup and a bootloader that still answers.
+
+- **Stock EVFS reflash:** E-Sys is not required if the unit still answers
+  diagnostics. The private raw-UDS client accepts the exact stock image. That
+  stock-recovery route is still unexecuted. If BTLD/UDS no longer answers,
+  E-Sys cannot reach the unit either.
+- **Coding restore:** after a successful stock reflash, keep the debug switch
+  so root SSH returns, then restore NCD/CPS and `/coding` with the private
+  coding helper. This does not need E-Sys. If root cannot be obtained but the
+  unit still answers diagnostics, E-Sys coding is a plausible repair route.
+  It is not a drop-in reader for this project's custom backup, and the
+  `/coding` upload still needs root SSH. A fresh E-Sys coding session must be
+  tested rather than assumed to reproduce the saved files.
+- **SVK/F101:** E-Sys or SVKManager is the named repair route for the
+  `SWFL_00002465` `TYPE_46` placeholder. E-Sys is not installed in this
+  workspace, and this repair has not been validated on our car.
+- **A true brick:** if the bootloader no longer answers, neither E-Sys nor the
+  raw client can recover the unit. UART/JTAG or direct storage access would be
+  required.
+
+So E-Sys is valuable insurance for coding and SVK repair on a responsive
+head unit, but it does not make the first EVFS flash safe or replace a
+recoverable bench.
+
 ## Brick recovery limits
 
 The private client can flash the stock image through the captured raw-UDS
