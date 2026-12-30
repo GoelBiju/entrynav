@@ -84,6 +84,15 @@ reproduced from this checkout alone, and the project is paused.
   iAP2 framing, authentication handling and failure-state tests if a supported
   execution route is ever obtained. GPL-3.0 terms and upstream notices apply.
 
+## Related Apple-authentication finding (2026-12-30)
+
+Separately from this MINI lab, Xander issue #2 reports that `HasAppleAuth` is an
+AFS variant property true for the actual EntryNAV/EntryMED variants, and that
+`API_APPLE_AUTH_CHIP_ON_OFF` is a readable/codable telematics item that was
+active in a live 130.008 coding read. Neither establishes that the physical
+authentication chip is fitted or that CarPlay can be projected. See the
+[Apple-auth findings](apple-auth-variant-2026-12-30.md).
+
 ## Conclusion
 
 Treat this as a welcome but preliminary EntryNav1 CarPlay lab release: real

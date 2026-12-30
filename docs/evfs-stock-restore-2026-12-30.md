@@ -4,7 +4,9 @@
 **Status:** restore method and offline kit checker. No stock-EVFS reflash or
 end-to-end restore has been executed. Both the first developer's public
 restore command and the second developer's private stock fallback exist, but
-neither path has been bench-validated end to end.
+neither path has been bench-validated end to end. The first developer's public
+implementation is now v1.0.0 and builds three EVFS versions, but only
+130.026.001 has a reported boot.
 
 ## Bottom line
 
@@ -134,21 +136,25 @@ verification, and it does not flash or write anything.
 ## Public and private client differences
 
 The first developer's [public repository](https://github.com/BimmerSLO/entrynav1)
+is now [v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0) and
 contains an MIT-licensed CLI with `build`, `preflight`, `unlock`,
-`root-window` and `restore` commands. Its README says the underlying manual
-steps were bench-verified, but the packaged CLI has not been rerun end to end.
+`root-window` and `restore` commands, a GUI, a three-version builder and an SSH
+Exploiter. Its README says the 130.026.001 manual steps were bench-verified,
+but the packaged live CLI/GUI paths were not rerun end to end before release.
 Its documented workflow targets Windows with PuTTY; it is not a native macOS
-implementation.
-For recovery, its `restore` command has four important limits:
+implementation. For recovery, its v1.0.0 `restore` command still has important
+limits:
 
-- it runs preflight first and requires F101 to still report BTLD `00001ABA` and
-  EVFS `SWFL_00002465_130_026_001`; it has no assume-BTLD fallback;
+- it reads F101 and needs a responsive UDS path. Its preflight no longer
+  requires the exact supported BTLD/EVFS and only warns on a version mismatch,
+  but there is no assume-BTLD fallback and it cannot recover a unit that no
+  longer answers UDS;
 - `--f15a` defaults to the reference unit's 13-byte value, so this car's own
   fingerprint must be supplied;
 - it has no charger-voltage gate and no automatic post-flash cleanup; and
 - it does not clear `/var/opt/firewall/switch`. After it flashes stock EVFS,
   an existing `04 86` switch still selects debug mode. Its printed “normal
-  field mode” message is therefore not a complete field-mode restore. It also
+  field mode" message is therefore not a complete field-mode restore. It also
   does not restore NCD/CPS, `/coding` or the F101 SVK entry.
 
 The second developer's private client adds automatic reading of each car's F15A,
@@ -163,10 +169,14 @@ Do not mix the two patch-image variants or their paired tools:
 - the second developer's builder, and this repository's builder, produce
   `2e575f98…`.
 
-Both are bench-tested on their respective 130.026.001 units. The exact reason
+The first developer's v1.0.0 builder also has offline-built images for
+`010_006_019` and `130_016_001`, with a plain data-node CRC, unchanged TNC index
+node and EOS-form LZMA. Neither new image has been flashed. Only the two
+130.026.001 images are bench-tested, each on its own unit. The exact reason
 UBIFS tolerates the index/CRC differences in the first image is unresolved;
 this project uses the second image because it matches the second-car flashing
-and restore workflow.
+and restore workflow. See the
+[public upstream update](public-upstream-update-2026-12-30.md).
 
 ## Restore order
 
@@ -299,8 +309,9 @@ The second-car private client can flash the stock image through the captured
 raw-UDS sequence, including a prepared fallback that assumes BTLD `00001ABA`
 and uses a saved explicit F15A. That fallback was prepared but **not executed**
 on the second car. The first developer's public CLI has a `restore` command,
-but its preflight requires the unit to still report the expected BTLD and EVFS
-inventory, so it is not a fallback for that situation.
+but even its more permissive v1.0.0 preflight still needs a responsive UDS/F101
+path and has no assume-BTLD fallback, so it is not a recovery for a unit that no
+longer answers.
 
 There is still no verified blind recovery for a dead BTLD or storage failure,
 and no UART console available on this unit. A spare with a full backup and a
@@ -309,11 +320,12 @@ describe the stock image as an unconditional brick-recovery guarantee.
 
 ## Automation and verification status
 
-The first developer's public repository now includes automated `unlock` and
-`restore` commands. Its README states that the underlying steps were executed
-manually and that the complete CLI has not been rerun end to end. Its
-preflight-dependent restore does not cover a unit that can no longer report
-the expected inventory, and it does not restore field mode, coding or SVK.
+The first developer's public v1.0.0 repository includes automated `unlock` and
+`restore` commands. Its README states that the underlying 130.026.001 steps
+were executed manually and that the complete live CLI has not been rerun end to
+end. Its restore needs a responsive UDS path, has no assume-BTLD fallback, and
+does not restore field mode, coding or SVK. Its two additional EVFS images are
+offline-built only.
 
 The second developer's private client has the stronger per-car safety checks
 and a prepared but unexecuted assume-BTLD stock path. The coding restore wrapper

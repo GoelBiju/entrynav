@@ -222,18 +222,22 @@ The remaining list is therefore:
 
 The first developer's public repository,
 [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1), is available at
-initial release commit `70788f5` under the MIT licence. It packages an
-end-to-end CLI (`build`, `preflight`, `unlock`, `root-window`, `restore`), the
-UDS transport and a builder. Its README states that the underlying manual
-steps were bench-verified but that the packaged CLI has not been rerun end to
-end.
+[v1.0.0, commit `caa2486`](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0)
+under the MIT licence. It packages an end-to-end CLI (`build`, `preflight`,
+`unlock`, `root-window`, `restore`), a Tkinter GUI, the UDS transport, a
+three-version EVFS builder and a PSdZData-driven SSH Exploiter. Its README
+states that the 130.026.001 manual steps were bench-verified but that the
+packaged live CLI/GUI paths were not rerun end to end before the release was
+prepared.
 
 The second developer's named EVFS tooling repository
 `lerngaertenforchheim/carplay-f31-entrynav` is private and returned GitHub
 not-found during this review; the second side here is verified against the
-supplied private handoff package. The second developer's accessible public
-repository is a hardware teardown of a different 110.x/T30 unit, not the EVFS
-tooling for the 130.026.001 car.
+supplied private handoff package. The public hardware teardown is
+XanderSDK33's; the second developer's public repository is a fork of it and its
+contribution branch was merged as PR #3. It is not the EVFS tooling for the
+130.026.001 car. Xander's latest README says the teardown's 110.x unit is most
+likely T20 but unresolved until an RCM PID read.
 
 The two patch images are both bench-tested but differ:
 
@@ -264,13 +268,26 @@ internally consistent image because it matches the second-car tooling and
 recovery workflow. Our earlier, distinct `7cb624db…` candidate remains
 superseded.
 
-The first developer's public `restore` command has recovery limits: preflight
-requires F101 to still report BTLD and EVFS `00002465`; `--f15a` defaults to the
-reference car; there is no voltage gate or automatic post-flash cleanup; it does
-not clear `/var/opt/firewall/switch`; and it does not restore NCD/CPS,
-`/coding` or the F101 SVK. It restores the stock EVFS image but not normal
-field mode. The second handoff client adds per-car F15A, voltage gating, image
-allow-listing and cleanup, with an unexecuted assume-BTLD stock fallback.
+At v1.0.0 the builder covers all three local EVFS versions. The new
+`010_006_019` (`f18c8bb9…`) and `130_016_001` (`bcdc06fb…`) images reproduce
+their published hashes, but neither has been flashed. Our decompressed
+comparison shows that all three first-developer images still store a plain
+rather than inverted data-node CRC, leave the TNC index node unchanged and use
+EOS-form LZMA with the known-size header rewritten. Only `130_026_001` has a
+reported boot. The new SSH Exploiter automates L3/L4 derivation from local
+PSdZData security files and E-Sys logo resources and verifies the root crypt
+hash before flashing; it is not L5 and does not sign a SWFL. See the
+[public upstream update](public-upstream-update-2026-12-30.md) for the full
+version table and validation status.
+
+At v1.0.0 the public `restore` is more permissive: it no longer requires F101
+to report the exact supported BTLD and EVFS and only warns on a version
+mismatch. It still needs a responsive UDS path, defaults F15A to the reference
+car, has no voltage gate or automatic post-flash cleanup, does not clear
+`/var/opt/firewall/switch`, and does not restore NCD/CPS, `/coding` or the F101
+SVK. It restores the stock EVFS image but not a complete normal field mode. The
+second handoff client adds per-car F15A, voltage gating, image allow-listing,
+automatic cleanup and an unexecuted assume-BTLD stock fallback.
 
 ## Reproduction outline
 

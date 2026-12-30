@@ -11,8 +11,10 @@ spare bench unit rather than the daily car.
 > vehicle-specific `/coding` and SVK, and it leaves diagnostic state that can
 > keep the display dark until cleaned up. This project has verified the
 > corrected image build offline but has not flashed its own car and does not
-> yet have a tested brick-recovery path. This project has performed no vehicle
-> writes.
+> yet have a tested brick-recovery path. BimmerSLO/entrynav1 now publishes this
+> 130.026.001 path as v1.0.0, alongside offline-built EVFS images for
+> `010.006.019` and `130.016.001`; only `130.026.001` has a reported bench boot.
+> This project has performed no vehicle writes.
 
 ## Attack vectors at a glance
 
@@ -21,12 +23,12 @@ not ready-to-run exploits. The table is ordered by current priority.
 
 | Route | Plain-English idea | Where it stands | Next step |
 |---|---|---|---|
-| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** Reported successful on two developer units. The flash overwrites `/coding` and the SVK record, so the car's own NCD/CPS and `/coding` backups are mandatory; the F101 SVK entry remains open. The two developers have different bench-tested 130.026.001 images (`a44b39…` and `2e575f98…`); our builder reproduces the second. Our own car is untested. | Back up the car's coding, clear residual flash modes, restore coding, and prove the full flow on a spare. |
+| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** Reported successful on two developer units and publicly packaged in [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0). The new release also has offline-built images for `010.006.019` and `130.016.001`; neither has been flashed. The flash overwrites `/coding` and the SVK record, so the car's own NCD/CPS and `/coding` backups are mandatory; the F101 SVK entry remains open. The two developers have different bench-tested 130.026.001 images (`a44b39…` and `2e575f98…`); our builder reproduces the second. Our own car is untested. | Back up the car's coding, clear residual flash modes, restore coding, and prove the full flow on a spare. |
 | **HFS+ USB image (CVE-2012-2319)** | Insert a crafted HFS+ filesystem that triggers an old Linux kernel memory bug. | **Strongest known-CVE lead; confirmed offline and parked.** The exact `hfsplus.ko` lacks the bounds checks and the kernel has no stack protector or KASLR. Stock `ceconn` auto-loads HFS+ and mounts it read-only. There is no exploit, and malformed testing needs a kernel trace that this unit cannot currently provide. | Use a UART-equipped spare bench or an emulated ARM32 test kernel; TRACE=1 and OBD diagnostics are not kernel-console substitutes. |
 | **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strongest userspace candidate, not yet proven.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` with libarchive 0xE7 and prefix-plus-raw-path construction, omitting secure traversal and symlink flags. Signature verification is separate; the name filter and trigger are unresolved. | Validate the entry filter and pre-verification order in an isolated bench replica before any package touches a vehicle. |
-| **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance.** We have not measured which services bind. `TRACE=01` does not start SSH, and no remote exploit is proven. | If EVFS stalls, measure what binds and fingerprint DLT on TCP 3490. |
+| **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance; not an SSH prerequisite.** `TRACE=01` does not start SSH and no remote exploit is proven. A community ESP32 emulation of the supported ASIX/D-Link USB adapters did not bring up the interface in field or hybrid mode; a test with the physical dongles remains unexecuted. | If revisiting the USB path, use the physical adapters and measure what binds on both interfaces. |
 | **Media and image parsing** | Malformed MP3, MP4 or cover art is parsed by old TagLib, GStreamer or image libraries. | **Unverified.** The public EntryNav2 cover-art result has not been shown to apply to EntryNav1. | Identify exact libraries, trigger paths and process privileges; fuzz only in a lab. |
-| **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y` (Tegra 2 family). The second developer's public 110.x teardown reports a Tegra 3/T30 unit, found no async UART on its baseboard and places RCM USB0 on the hidden card-edge. Hardware differs by branch; no public 130.x card-edge pinout is known. | Work on a spare module; confirm the branch's SoC and RCM access before using T30-specific physical results. |
+| **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y` (Tegra 2 family). XanderSDK33's public 110.x teardown found no async UART on its baseboard and places RCM USB0 on the hidden card-edge; its latest README now calls that unit most likely T20 but unresolved until an RCM PID read. No public card-edge pinout is known. | Work on a spare module; confirm that unit's SoC and RCM PID before using any physical result. |
 | **F028 / L5 debug activation** | Use BMW's official debug-enable workflow. | **Closed for offline owner tools.** It needs online backend authority and an L5 key that is not in the available offline data. | None unless genuine online access is available. |
 
 **Operational warning:** the raw EVFS flash replaces the vehicle-specific
@@ -41,6 +43,9 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 **These are not entry routes by themselves:**
 
 - The **root password** only helps after a shell or login prompt is reachable.
+- **Apple authentication coding** (`HasAppleAuth` / `API_APPLE_AUTH_CHIP_ON_OFF`)
+  is a variant and iAP2 question, not a root route or CarPlay projection. See
+  the [Apple-auth findings](docs/apple-auth-variant-2026-12-30.md).
 - **Coding a debug flag in CAFD** does not work; `TRACE=01` enables diagnostic
   mode, not SSH.
 - **Re-signing a SWFL** (a modified firmware container) remains an unverified
@@ -62,18 +67,22 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2026-12-30 | **Second-car EVFS builder reproduced.** The second developer's corrected builder reproduces the second-car hardware-tested SWFL (`2e575f98…`), including the UBIFS index-branch update and no-end-marker LZMA1 stream. | Our earlier `7cb624db…` candidate is superseded and must not be used. Our own car and brick recovery are still untested. |
 | 2026-12-30 | **Public first-developer code reviewed.** [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) now publishes an MIT CLI (initial release `70788f5`) with build, preflight, unlock, root-window and stock-restore commands. Its builder reproduces the bench-tested `a44b39…` image; the second developer's builder produces the different `2e575f98…` image. The public CLI's complete flow has not been rerun end to end, and the second developer's EVFS tooling repository is private. | There are two hardware-tested 130.026.001 tool/image variants; use each tool with its matching image. See the [EVFS evidence assessment](docs/evfs-evidence-assessment-2026-12-30.md). |
 | 2026-12-30 | **L3 programming key validated.** The owner supplied it privately; it passed the developer client's captured-response self-test and an independent calculation. | Removes the cryptographic blocker. The key is not published, and this is not the L5 debug key. |
-| 2026-12-30 | **Public repositories rechecked.** Xander's repository and issue #1 were unchanged. Newer cited work covers emulation, HMI package mapping and CarPlay research. | No new EntryNav1 shell/root vector appeared; the current priorities still hold. |
+| 2026-12-30 | **Public upstream update reviewed.** BimmerSLO published v1.0.0 with the 130.026.001 method, offline patches for two further EVFS versions, a GUI and a PSdZData-driven SSH Exploiter. We rebuilt all three published image hashes locally; only 130.026.001 has been booted. Xander's issue #1 now links the working public SSH method, and the 130.x root credential was posted there. A community ESP32 test of the supported USB-Ethernet adapters was negative in field and hybrid mode. | The EVFS route is now public, but the two new images are untested and the USB-Ethernet fallback has one negative emulation result. Per-car F15A, voltage gating and cleanup still come from the second developer's handoff. See the [upstream update](docs/public-upstream-update-2026-12-30.md). |
+| 2026-12-30 | **Apple-authentication variant findings.** Issue #2 reports `HasAppleAuth` as an AFS variant property and `API_APPLE_AUTH_CHIP_ON_OFF` as a readable/codable telematics item; a live 130.008 read shows it active. Physical chip population remains unmeasured. | A useful read-only CarPlay/iAP2 question, but not a shell, code-execution or projection result. See the [Apple-auth findings](docs/apple-auth-variant-2026-12-30.md). |
 | 2026-12-30 | **HFS+ path assessed and parked.** The exact kernel and `hfsplus.ko` confirm CVE-2012-2319 with no stack protector or KASLR, but the read-only mount limits the reachable copy and no kernel console or persistent crash trace is available. | Static analysis is complete, but an exploit or harmless trigger cannot be validated on this unit. See the [HFS+ feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md). |
 | 2026-12-30 | **KISU extraction path identified.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` using libarchive 2.8.4 with unsafe path and symlink handling. Signature verification sits outside that scan chain, but the entry filter, ordering and trigger are unproven. | A credible userspace root-write candidate that needs no kernel exploit or UART. See the [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md). |
 | 2026-12-30 | **EVFS stock-restore method and checker added.** The stock image, NCD/CPS, six `/coding` files and F15A can be preserved and checked offline. Returning to field mode also requires restoring the original `/var` switch after coding repair. The stock reflash is unexecuted and the F101 SVK entry remains open. | Separates restorable coding from the unresolved SVK record and records the restore order for a bench test. See the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md). |
 
 **Bottom line:** the EVFS route now has successful reports from two developer
-units, not just one bench proof. For our car, the next safe step is still
-careful: back up its coding, validate the full flash → cleanup → coding restore
-→ stock restore sequence on a spare, and resolve the residual F101
-`TYPE_46` entry. Brick recovery, cold-power persistence and the post-restore
-CheckMemory value remain unproven. Capture the original `/var` switch before
-finalizing so the return to field mode is exact.
+units and a public v1.0.0 implementation for 130.026.001, but only that version
+has boot evidence. For our car, the next safe step is still careful: back up its
+coding, validate the full flash → cleanup → coding restore → stock restore
+sequence on a spare, and resolve the residual F101 `TYPE_46` entry. Brick
+recovery, cold-power persistence and the post-restore CheckMemory value remain
+unproven. Capture the original `/var` switch before finalizing so the return to
+field mode is exact. The public flow still defaults to a captured F15A and lacks
+the second developer's charger-voltage gate and automatic cleanup; those
+per-car safeguards remain mandatory in our own procedure.
 
 ## Key terms
 
@@ -269,6 +278,8 @@ order and the still-open SVK repair.
 | Contribution | Credit |
 |---|---|
 | EVFS direct-flash research, `debug_mode_manager` patch, raw-UDS client and EVFS builder for EntryNav1 `130.026.001` | [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) (MIT) |
+| Public 110.x hardware teardown, FIS/firewall/CAFD analysis, issue-thread findings and the 130.x cross-check | [XanderSDK33](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering) and contributors |
+| Second-car EVFS workflow, corrected `2e575f98…` builder, per-car F15A, voltage gate, residual-mode cleanup, finalize and coding backup/restore | [lerngaertenforchheim](https://github.com/lerngaertenforchheim), used with permission |
 
 ## Data handling
 
@@ -286,6 +297,9 @@ that alone: check the diff before every commit.
 The second-car handoff archive also contains private keys, a root credential,
 vehicle identifiers and vehicle-specific coding. Its extracted copy is only
 under ignored `reports/private/`; do not publish the archive or raw contents.
+The 130.x root credential was later posted openly in Xander's issue #1; this
+repository still does not reproduce it, because it is not needed to document
+the method and would be copied into every clone.
 
 The project is unaffiliated with BMW, Magneti Marelli, NVIDIA or the authors of
 the third-party research linked from the assessment.

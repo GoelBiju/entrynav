@@ -13,7 +13,9 @@ second run also showed that the raw flash overwrites `/coding` and the SVK and
 that residual flash/CommunicationControl state can keep the display dark until
 cleanup. The second-car hardware-tested image (`2e575f98…`) has been reproduced
 byte-for-byte by our builder. The first developer's public builder produces a
-different, independently bench-tested `a44b39…` image. Our own car remains untested.
+different, independently bench-tested `a44b39…` image. BimmerSLO published this
+work as v1.0.0 on 2026-12-30, with offline-built images for `010_006_019` and
+`130_016_001`; only 130.026.001 has a reported hardware boot. Our own car remains untested.
 The next safe step is a preflight NCD/CPS and `/coding` backup, followed by a
 spare-unit run with a proven stock-EVFS restore and the full cleanup/restore
 sequence. The [stock-restore method](evfs-stock-restore-2026-12-30.md) and
@@ -21,14 +23,18 @@ offline kit checker now define that unwind, but the stock reflash is still
 unexecuted and the F101 SVK entry remains open. All other tracks are secondary
 unless that route fails.
 
-The first developer's public CLI at
-<https://github.com/BimmerSLO/entrynav1> implements the manual unlock flow and
-a stock `restore` command, but its complete CLI has not been rerun end to end.
-Its restore requires F101 to report the expected inventory, defaults F15A to the
-reference unit, does not clear the `/var` debug switch, and does not restore
-coding or SVK. The second developer's
-car-tooling repository is private; the supplied handoff package is the
-comparison source for that side.
+The first developer's public implementation at
+<https://github.com/BimmerSLO/entrynav1> is now v1.0.0 (`caa2486`). It includes
+the manual unlock flow, a Tkinter GUI, a three-version EVFS builder and an SSH
+Exploiter that derives L3/L4 keys in memory and checks the root crypt hash. The
+130.026.001 manual path is bench-verified; the new CLI/GUI live paths were not
+rerun end to end before release and the two other EVFS images have not been
+flashed. The public restore needs a responsive UDS path, defaults F15A to the
+reference unit, has no charger-voltage gate or automatic cleanup, does not
+clear the `/var` debug switch, and does not restore coding or SVK. The second
+developer's car-tooling repository is private; the supplied handoff package is
+the comparison source for its per-car F15A, voltage gate, cleanup and coding
+tooling. See the [public upstream update](public-upstream-update-2026-12-30.md).
 
 Some private correspondence received during this project is intentionally not
 summarized in this public repository. Any unverified claim from that material
@@ -42,7 +48,9 @@ must be handled separately and only published with its owner's consent.
   inspection found `post_inst.scr` staging copies and a dormant
   `Startusbrecovery` helper in a public update.
 - **B — on-car or static community evidence:** F028 L5 gate; TRACE=01 selects
-  hybrid/DLT; live TRACE coding; no CAFD debug switch.
+  hybrid/DLT; live TRACE coding; no CAFD debug switch; BimmerSLO v1.0.0's
+  reported 130.026.001 bench result and its three published offline EVFS build
+  hashes. Only 130.026.001 has the reported boot.
 - **C — proposed:** a modified update container directly enabling `sshd`, a
   complete USB-to-shell package, and any branch-specific chain not yet
   independently verified here.
@@ -112,6 +120,17 @@ public builder reproduces its own bench-tested `a44b39…` image, which differs 
 its UBIFS index branch and LZMA form. Our own car, a brick-recovery run and
 cold-power testing remain open. See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
+
+**Public release (2026-12-30):**
+[BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0)
+now packages the 130.026.001 unlock and adds EVFS profiles for `010_006_019` and
+`130_016_001`. We rebuilt all three published patched hashes locally. The new
+two have not been flashed, and the first-developer images still use a plain
+data-node CRC, an unchanged TNC index and EOS-form LZMA rather than the second
+developer's stock-consistent construction. The new SSH Exploiter derives
+L3/L4 in memory and checks the root crypt hash before flashing; it does not
+change the L5/F028 or SWE-signing conclusions. See
+[public-upstream-update-2026-12-30.md](public-upstream-update-2026-12-30.md).
 
 - [x] **F-01 Evidence and provenance.** Obtain the sanitized raw flash and SSH
   transcript, original/patched hashes, exact HWEL/BTLD/CAFD/SWFL versions and
@@ -508,10 +527,22 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
 
 ## Track N: TRACE=01 and direct USB-Ethernet
 
+**Community emulation result (2026-12-30):** an ESP32 USB gadget emulated the
+supported ASIX AX88772B and D-Link DUB-E100 identities in plain field and
+hybrid `TRACE=01` modes. Both mounted but produced no ASIX driver requests; no
+interface, ARP or listeners appeared. Of 27 emulated profiles, only SMSC
+LAN9512, PL2303 and CDC-ACM elicited driver requests. This is negative
+emulation evidence, not a physical-dongle test; it also did not test hybrid
+listeners on the existing `eth0`. The physical adapter test remains
+unexecuted. See the
+[upstream update](public-upstream-update-2026-12-30.md).
+
 - [ ] **N-01** Read original TRACE; back up NCD. If 00, consider normal NCD
   coding to 01 with readback and reboot. If 02, stop.
 - [ ] **N-02** Insert supported DUB-E100/AX88772B into armrest USB; configure
-  host 192.168.0.1/24 and verify enumeration.
+  host 192.168.0.1/24 and verify enumeration. *(2026-12-30: not reached with
+  physical hardware; the community ESP32 emulation of both IDs failed to bind
+  `asix.ko`.)*
 - [ ] **N-03** Probe 192.168.0.2 for 3490, 3804, 3806, 48925, navigation and
   conn-static chains, and 22.
 - [ ] **N-04** If 3490 is open, capture DLT and query GET_SOFTWARE_VERSION.
@@ -616,7 +647,12 @@ through `do_mount_overlay`. Full details and hashes are in the
 - [ ] **K-12 FIS enforcement boundary.** Confirm the public claim that Marelli
   FIS is only an integrity detector producing a DTC, not a boot/execution gate,
   and which paths it omits. This affects persistence after a write primitive,
-  not whether signed updates are verified.
+  not whether signed updates are verified. *(2026-12-30: BimmerSLO's v1.0.0
+  technical notes still attribute an earlier reboot loop to leaving the
+  modified debug manager active, while Xander's static analysis describes
+  detector-only FIS. The observations may coexist; causality is not established.
+  Do not rely on detector-only while testing and restore the original manager
+  before reboot.)*
 - [ ] **K-13 Rootfs provenance for rules/configuration.** The udev rule,
   `startNET.sh`, module files and `debug_mode_manager` come from the HU
   application/system SWFL containers (for example 00002466 AppFS and
@@ -718,8 +754,10 @@ through `do_mount_overlay`. Full details and hashes are in the
   documented pinout; use the cracked root password only at a real login prompt.
 - [ ] **W-02** Confirm SoC and RCM PID before considering physical recovery;
   the exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`, while the
-  second developer's public 110.x teardown reports Tegra 3/T30 and no baseboard
-  UART. Do not transfer T30 or T20 RCM details across branches.
+  XanderSDK33 110.x teardown reports no baseboard UART and now says that unit is
+  most likely T20 but unresolved until an RCM PID read. Earlier T30
+  identification should not be relied on. Do not transfer RCM details without
+  matching the hardware.
 - [ ] **W-03** Full NAND/eMMC dump is a recovery prerequisite, not an entry
   route.
 

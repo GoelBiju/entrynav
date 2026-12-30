@@ -855,11 +855,93 @@ operational.
   the expected BTLD/EVFS), defaults F15A to the reference car, has no voltage
   gate or automatic cleanup, leaves the `/var` switch untouched and does not
   restore coding or SVK. The second private client adds the per-car F15A,
-  safety gates, cleanup and an unexecuted assume-BTLD stock fallback.
+  safety gates, cleanup and an unexecuted assume-BTLD stock fallback. *(This is
+  the initial-release review; the v1.0.0 update is recorded below.)*
 - The named second-car tooling repository,
   `lerngaertenforchheim/carplay-f31-entrynav`, is private and returned
-  not-found. The accessible public repository under the same account is a
-  hardware teardown of a separate 110.x unit. That teardown reports Tegra
-  3/T30 and no async UART on its baseboard, whereas our exact 130.026.001
-  kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`; its physical findings must not
-  be transferred to our branch without matching the hardware.
+  not-found. The accessible public repository under the same account is a fork
+  of XanderSDK33's hardware teardown of a separate 110.x unit. At that date it
+  reported Tegra 3/T30 and no async UART on its baseboard; Xander's later
+  upstream README revised the SoC to T20 most likely but unresolved. Our exact
+  130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`; its physical
+  findings must not be transferred to our branch without matching the hardware.
+
+## 2026-12-30 — Public upstream update: BimmerSLO v1.0.0 and Xander issue threads
+
+- Reviewed [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) at
+  `caa2486` and release
+  [v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0). Five
+  commits since `70788f5` add multi-version EVFS patches, INI configuration, a
+  Tkinter GUI, a windowed EXE build, the PSdZData-driven SSH Exploiter and an
+  instruction to update the HU to the latest I-Step/PSdZData first. The release
+  says the 130.026.001 manual path was bench-verified, while the packaged live
+  CLI/GUI paths were not rerun end to end and the bench unit was offline for
+  final packaging.
+- Rebuilt all three first-developer EVFS profiles from our stock files with the
+  private Python environment. The outputs match the published hashes:
+  `010_006_019` -> `f18c8bb9…`, `130_016_001` -> `bcdc06fb…`, `130_026_001` ->
+  `a44b39…`. The first two are offline-only; only 130.026.001 has a reported
+  bench boot. Upstream's builder tests also passed.
+- Decompressed all three first-developer outputs and compared them with stock.
+  In each, the UBI is byte-identical outside the target data node's slot; the
+  builder does not patch the TNC index node. It writes the plain CRC32 of the
+  node body while stock stores the inverted CRC, uses `ff` padding where there
+  is space, and emits EOS-form LZMA with the known-size header rewritten. The
+  010 profile fills its 2,040-byte slot; the two 130 profiles use `ff ff`
+  padding. The unresolved consistency question therefore applies to the new
+  versions too, and they separately lack boot evidence. Our builder continues
+  to target the second developer's stock-consistent `2e575f98…` image for
+  130.026.001.
+- The new SSH Exploiter reads the HU inventory, compares BTLD/SWFL versions and
+  stock-SWFL hashes, derives L3/L4 RSA keys in memory from the PSdZData
+  security files plus the E-Sys logo passphrase, and checks the entered root
+  password against the stock EVFS crypt hash (DES crypt on 130.x, MD5-crypt on
+  010) before enabling the patch. This automates the documented L3/L4
+  extraction path; it does not provide L5/F028 and does not sign a SWFL. The
+  earlier SWE Creator re-signing claim remains unverified.
+- At v1.0.0 the public CLI and SSH Exploiter still use the captured
+  `F15A_DEFAULT` (or an INI override), and there is still no charger-voltage
+  gate or automatic post-flash cleanup. The public `restore` is now more
+  permissive about an unsupported/mismatched F101 but still needs a responsive
+  UDS path, has no assume-BTLD fallback, and does not clear the debug switch or
+  restore coding/SVK. The second developer's handoff remains the source for
+  those per-car safeguards and the stock fallback.
+- Checked the XanderSDK33 repositories again. The repository files remain at
+  `8aafe66`; issue #1 now has 49 comments (was 44) and issue #2 has two
+  comments. The latest Xander README corrects the 110.x SoC discussion:
+  Tegra 2/T20 is now considered most likely from UART-boot zImage strings, but
+  T20-versus-T30 is unresolved until an RCM PID read (`0955:7820` versus
+  `0955:70xx/73xx`). The public 110.x teardown is Xander's work; the second
+  developer's repository is a fork whose contribution branch was merged as
+  PR #3. Current documents were corrected to stop attributing that teardown to
+  the second developer and to stop presenting T30 as settled for that unit.
+- The plaintext 130.x root credential was posted publicly in issue #1 on
+  2026-12-29 by a commenter and corroborated in subsequent comments. We
+  confirmed the value matches the private-handoff credential without printing
+  it. The public BimmerSLO source files we scanned do not embed the plaintext,
+  and our current public files do not either. The disclosure makes the login
+  publicly known once debug/SSH is enabled; it remains a post-entry credential,
+  not an entry route.
+- Reviewed the community ESP32 USB-gadget test posted to issue #1 on
+  2026-12-30. It emulated the supported ASIX AX88772B and D-Link DUB-E100 IDs
+  in field and hybrid `TRACE=01` modes; both mounted but `asix.ko` did not bind
+  and no link or listeners appeared. Only SMSC LAN9512, PL2303 and CDC-ACM
+  elicited driver requests. This is negative emulation evidence, not a test of
+  the physical adapters, did not reach full debug/F028, and did not test the
+  claimed hybrid listeners on `eth0`. Track N and the direct-Ethernet
+  assessment were updated accordingly; the EVFS route does not depend on it.
+- Issue #2's Apple-authentication findings were added separately. `HasAppleAuth`
+  is reported as an AFS variant property, and
+  `API_APPLE_AUTH_CHIP_ON_OFF` as a readable/codable telematics item that was
+  active in a live 130.008 read. Physical chip population is still unmeasured.
+  This is a read-only CarPlay/iAP2 question, not a shell or projection result.
+  See [apple-auth-variant-2026-12-30.md](apple-auth-variant-2026-12-30.md).
+- BimmerSLO's v1.0.0 technical notes still attribute an earlier reboot loop to
+  leaving the modified debug manager active. Xander's static analysis describes
+  FIS as a detector, not a boot gate, and our extraction confirmed the FIS
+  record rather than enforcement. The public material does not establish FIS as
+  the cause of that loop. The safe procedure remains to restore the original
+  manager before reboot; do not leave the temporary patch in place. See
+  [public-upstream-update-2026-12-30.md](public-upstream-update-2026-12-30.md).
+- No vehicle writes were performed. The owner's car and the project's own bench
+  validation remain outstanding.

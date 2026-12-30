@@ -105,6 +105,16 @@ validation and clarity on sharing terms.
 - FIS is reported by public analysis to be a detector, not a boot gate. This
   route does not use the normal KISU update verifier at all.
 
+**2026-12-30 FIS conflict:** BimmerSLO's
+[v1.0.0 technical notes](https://github.com/BimmerSLO/entrynav1/blob/caa2486/docs/TECHNICAL.md)
+still say that leaving the modified debug manager active triggers FIS and that
+earlier testing produced a reboot loop, while Xander's static analysis describes
+FIS as a detector whose worst observed effect is a DTC. Our extraction confirmed
+the FIS database record but not the enforcement behaviour. The observations may
+coexist; the public material does not establish FIS as the cause of the loop.
+The safe procedure restores the original manager before reboot. See the
+[public upstream update](public-upstream-update-2026-12-30.md).
+
 ## What this changes
 
 ### A different gate from signing or L5
