@@ -53,7 +53,9 @@ offset on the daily car.
 archive (flash/live logs, scripts, hashes) was received and reviewed. It
 confirms the method on one matching 130.026.001 bench unit and establishes that
 E-Sys was not a prerequisite. Our car has not been reproduced. L3 key material
-and the proprietary firmware are not in the archive. See
+and proprietary firmware were not in the archive; the owner subsequently
+supplied the L3 key privately and it passed the captured-response self-test
+(not committed). See
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 
 - [x] **F-01 Evidence and provenance.** Obtain the sanitized raw flash and SSH
@@ -62,15 +64,16 @@ and the proprietary firmware are not in the archive. See
   stock before the experiment and whether any prior debug enablement, root,
   L5 or bootloader modification existed. Keep exact artifacts private until
   sharing terms are clear. *(2026-12-30: report/logs/scripts received; firmware,
-  L3 key and full E-Sys log were not included.)*
+  L3 key and full E-Sys log were not included; the L3 key was later supplied
+  privately and validated.)*
 - [x] **F-02 Programming-session authorization.** Establish how the unit was
   put into the programming/flash state, which SecurityAccess level or token
   was used, whether E-Sys or another tool held the session, and whether the
   writer handled erase/RequestDownload itself. PSdZData alone is not a flash
   recipe. Do not assume the reporter's authorization is available to us.
   *(2026-12-30: developer used Programming session 02 with L3 SecurityAccess;
-  the L3 key came from BTLD 00001ABA/PSdZData but was not included. We still
-  need to derive our own key.)*
+  the L3 key came from BTLD 00001ABA/PSdZData but was not included. The owner
+  later supplied it privately; it passed the captured-response self-test.)*
 - [x] **F-03 Capture the UDS recipe.** Obtain or independently capture the full
   sanitized request/response sequence for EVFS: session setup, erase target,
   RequestDownload addresses/lengths, transfer units, CheckMemory and reset.
@@ -185,13 +188,14 @@ and the proprietary firmware are not in the archive. See
   flash.
   *(2026-12-30 resolved: no E-Sys flash is needed for the EVFS patch on our
   matching 130.026.001 unit. E-Sys remains an optional recovery/coding tool.)*
-- [ ] **F-22 Derive and validate our L3 key.** From our own authorised Full
+- [x] **F-22 Derive and validate our L3 key.** From our own authorised Full
   PSdZData, derive the BTLD `00001ABA` L3 key in the `l3_00001ABA.py` format
   (`L3_N`, `L3_D`, `L3_E`, `L3_MODLEN`) and match the captured signature
   self-test in the developer client. Keep the key private; it is not the L5
-  key and the developer archive did not include it. *(2026-12-30: security
-  files found, but the E-Sys `resource.jar` logo images needed by the public
-  extractor are absent; blocked until those or a derived key are obtained.)*
+  key and the developer archive did not include it. *(2026-12-30: the owner
+  supplied the derived key privately. Developer-client self-test and an
+  independent calculation both match the captured response; RSA-1024/e=3,
+  128-byte modulus. Stored only in ignored private storage.)*
 - [x] **F-23 Verify exact binary/container hashes.** Obtain our stock
   `swfl_00002465.bin.130_026_001` and check for SHA-256 `6ED2...`; extract
   `debug_mode_manager-3.9.0` and check for 29,052 bytes and SHA-256 `85D9...`.

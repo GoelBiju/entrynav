@@ -4,7 +4,8 @@
 **Source:** a private screenshot summarising an AI-assisted bench session,
 supplied by the owner, followed by a second screenshot reporting the stable
 phase. A developer report, flash/live logs and scripts followed on 2026-12-30.
-The proprietary firmware image and L3 key are not included. The result has
+The proprietary firmware image was not included. The L3 key was supplied
+privately later and validated; it is not in the repository. The result has
 **not** been independently reproduced by this project or a second team.
 
 **2026-12-30 update:** the developer supplied a report, flash/live logs and
@@ -12,7 +13,8 @@ scripts, plus a 12-file manifest-verified evidence archive. That resolves the
 E-Sys question: E-Sys was not a prerequisite for the successful unit. Sections
 below that describe the E-Sys-first uncertainty are superseded by
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
-The L3 key and our exact EVFS hash match are still required.
+The L3 key has since been supplied privately and validated, and the exact EVFS
+hash match has been verified. Bench validation remains.
 
 ## Verdict
 
@@ -118,8 +120,9 @@ sequence and later to repair CAFD/SVK state left incomplete by earlier manual
 experiments. The patched EVFS itself was written with a custom raw HSFZ/UDS
 client using Programming session 02 and L3 SecurityAccess from the BTLD
 `00001ABA` key extracted from PSdZData. Our car's relevant 130.026.001
-inventory matches the successful unit; the L3 key file and our exact EVFS
-hash check remain outstanding. See
+inventory matches the successful unit; the L3 key was later supplied privately
+and validated, and our exact EVFS hashes have been verified. Bench validation
+remains. See
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 
 ### SSH may no longer require the USB dongle
@@ -253,10 +256,11 @@ not evidence that this EN1 function or direct-flash flaw exists there.
 
 ## Immediate next actions
 
-1. **L3 key:** obtain the two E-Sys `resource.jar` logo images (or a lawful
-   derived BTLD `00001ABA` L3 key), run the extraction, and validate the
-   captured-response self-test. The PSdZData security files are present; the
-   logo images are not. The archive's developer report and logs are now supplied.
+1. **L3 key — resolved:** the owner supplied the derived BTLD `00001ABA` L3
+   key privately. It passed the captured-response self-test and is stored only
+   in ignored private storage. A fresh derivation via the public extractor
+   would still need the two E-Sys `resource.jar` logo images, but that is no
+   longer necessary.
 2. **PSdZData verification complete:** EVFS `00002465 130.026.001`, the stock
    manager, FIS record and the check_debug_mode patch bytes/hashes have been
    independently verified. An offline candidate UBI/UBIFS/SWFL has been built;

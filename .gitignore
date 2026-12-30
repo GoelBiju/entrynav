@@ -19,6 +19,10 @@ reports/private/*
 .env
 credentials.*
 
+# SecurityAccess L3 key material must never enter Git
+/l3keys/
+l3_*.py
+
 # Downloaded BMW update packages, extracted proprietary firmware and local clones
 /sample/
 /extracted/

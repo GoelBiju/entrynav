@@ -16,9 +16,10 @@ inventory, and our car's relevant baseline matches. See
 
 Remaining questions are narrower:
 
-- how to obtain the two E-Sys `resource.jar` logo images needed to derive the
-  BTLD `00001ABA` L3 key from our PSdZData, or a privately supplied derived key;
-  the PSdZData security files themselves are present;
+- **answered:** the BTLD `00001ABA` L3 key was supplied privately after this
+  request and passed the captured-response self-test. The PSdZData security
+  files are present; the E-Sys `resource.jar` logos would only be needed to
+  derive the key from scratch;
 - **answered:** the owner's stock EVFS SWFL matches SHA-256 `6ED2...`, the
   `debug_mode_manager` matches `85D9...`, and the patch bytes reproduce the
   patched-manager hash. See

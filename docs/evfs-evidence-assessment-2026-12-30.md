@@ -18,8 +18,10 @@ has now been checked. The stock EVFS/manager hashes, FIS record and patch bytes
 match this evidence; an offline rebuilt UBI extracts the expected patched
 manager. See
 [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
-The owner's PSdZData tree does not include the E-Sys `resource.jar` logo images
-needed to derive the L3 key.
+The owner subsequently supplied the derived L3 key privately; it passed the
+captured-response self-test. The PSdZData tree itself still does not include
+the E-Sys `resource.jar` logo images that would be needed for a fresh
+derivation.
 
 ## Bottom line
 
@@ -38,11 +40,11 @@ The 2026-12-30 report resolves the E-Sys question:
   `debug_mode_manager-3.9.0` byte-for-byte, rebooted, and root SSH returned
   under stock code. FIS was reported clean.
 
-For our car, if its EVFS SWFL and `debug_mode_manager` match the hashes below,
-the two remaining technical dependencies are the **L3 key** (not included, but
-derivable from our own PSdZData) and confirmation that the replayed F15A
-fingerprint works on another unit. The initial modified-EVFS flash remains
-bench-only.
+For our car, the EVFS SWFL and `debug_mode_manager` hashes were later verified
+from PSdZData v4.63.11, and the owner supplied the L3 key privately; it passed
+the captured-response self-test. The remaining technical checks are
+confirmation that the replayed F15A fingerprint works on another unit and bench
+validation. The initial modified-EVFS flash remains bench-only.
 
 ## What the evidence confirms
 
@@ -112,10 +114,11 @@ The custom client requires `l3_00001ABA.py` containing RSA key values
 `MD5(tester_id || BTLD_id || seed)` using RSA-1024/e=3 and sends the
 signature in 32-bit words. A captured-response self-test is present.
 
-The L3 key file is **not** included in the evidence archive. The report says it
-was derived from local PSdZData. It is not the L5/F028 debug key. Reproduction
-needs either our own extracted L3 key or verified extraction instructions.
-The private key must not be committed or posted.
+The L3 key file was **not** included in the evidence archive. The report says it
+was derived from local PSdZData. It is not the L5/F028 debug key. The owner
+later supplied the specified 1024-bit key privately; it passed the
+captured-response self-test and is stored only in ignored private storage.
+It must not be committed or posted.
 
 ### F15A fingerprint
 
@@ -171,14 +174,12 @@ round-trips to the expected patched binary. Full details and hash caveats are
 in [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
 The remaining list is therefore:
 
-1. **L3 key (blocked locally):** the PSdZData security files are present and
-   contain the BTLD `00001aba` L3 entry, but the public extractor
-   ([l3-extractor-gui](https://github.com/anauv/l3-extractor-gui)) also needs
-   `bmw_logo.png` and `bmw_mini_logo.png` from an E-Sys `resource.jar`. Those
-   images are not in this PSdZData subset or elsewhere on the machine. The
-   developer's archive did not include the derived `l3_00001ABA.py`.
-   Derive or obtain it privately and validate the captured self-test; never
-   publish it.
+1. **L3 key — resolved:** PSdZData contains the BTLD `00001aba` entry, and the
+   owner subsequently supplied the derived `l3_00001ABA.py` privately. It
+   passed the captured-response self-test (RSA-1024, e=3, 128-byte modulus).
+   The key is kept only in ignored private storage and is not published.
+   Extracting it from scratch would still require the two logo images from an
+   E-Sys `resource.jar`, but that is no longer needed here.
 2. **F15A:** determine whether our current F101 fingerprint can be used, or
    whether a fresh valid fingerprint must be generated. Confirm on a spare.
 3. **Bench and restore:** a spare identical EN1, stable power, a stock EVFS

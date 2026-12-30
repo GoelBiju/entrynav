@@ -84,9 +84,18 @@ patch location, and prints the expected extracted-manager hash. It needs
 `python-lzo`; the rebuild was tested against this exact stock SWFL. The
 resulting hashes are recorded above.
 
-## Remaining blocker: L3 key extraction
+## L3 key extraction and validation
 
-The PSdZData security folder contains the files needed for the public
+**Resolved:** the owner supplied the already-derived `l3_00001ABA.py` privately
+after this verification pass. The developer client's captured-response
+self-test reports `OK`, and an independent calculation reproduced the captured
+signature hash. The key is RSA-1024 with `e=3`, `L3_MODLEN=128` bytes and a
+134-byte `27 12` response. The key file is stored only in ignored private
+storage with restricted permissions; it is not in Git or this document. Because
+the derived key is available, the two E-Sys logo images are no longer needed
+for our extraction.
+
+The PSdZData security folder contains the files used by the public
 [l3-extractor-gui](https://github.com/anauv/l3-extractor-gui) flow:
 
 - `sec_auth_l3.xml` — contains the `btld-00001ABA-00.00.00` entry with
@@ -94,13 +103,14 @@ The PSdZData security folder contains the files needed for the public
 - `sec_security.lic` — PKCS#12-encrypted TLD private key.
 - `sec_keyreference.xml` — RSA-encrypted session-key references.
 
-However, deriving the L3 key also requires two E-Sys resource images,
+For reference, deriving the L3 key from scratch would also require two E-Sys
+resource images,
 `bmw_logo.png` and `bmw_mini_logo.png`, extracted from E-Sys `resource.jar`.
 They are not present in this PSdZData subset and were not present elsewhere on
 the machine at the time of checking. The developer's evidence archive also
-omitted them and the derived `l3_00001ABA.py`. Without those logo images (or
-the developer's already-derived L3 key), the L3 private key cannot be recovered
-from our PSdZData alone with the reviewed public tool.
+omitted them. Without those logo images (or the supplied derived key), the L3
+private key could not be recovered from our PSdZData alone with the reviewed
+public tool.
 
 ### Why the logo images are cryptographically necessary
 
@@ -128,21 +138,16 @@ work, because the exact pixel contents encode the encrypted passphrase/key.
 If the passphrase/PKCS#12 password or the already-derived L3 key is available,
 the logo images are no longer needed for this extraction.
 
-The missing file is the **BTLD 00001ABA L3 programming key**, not the L5/F028
-debug key. It must not be committed or posted publicly. If the owner has access
-to an E-Sys installation, extracting the two logo images from its
-`resource.jar` allows the L3 key to be derived locally from our PSdZData and
-validated against the captured-response self-test in the developer client. A
-privately supplied derived `l3_00001ABA.py` would also work, but it is sensitive
-and should be handled accordingly.
+The supplied key is the **BTLD 00001ABA L3 programming key**, not the L5/F028
+debug key. It is sensitive and has not been committed or posted publicly.
+If the key ever needs to be re-derived, the two logo images from a licensed
+E-Sys `resource.jar` would provide that path.
 
 ## What remains
 
-1. Obtain the two E-Sys logo images (or another lawful way to derive the
-   BTLD 00001ABA L3 key) and generate/validate `l3_00001ABA.py` locally.
-2. Bench-test the independent EVFS candidate (or rebuild with a validated
+1. Bench-test the independent EVFS candidate (or rebuild with a validated
    toolchain) on a spare unit with a stock-image restore path.
-3. Decide whether to reflash the stock EVFS after the stable switch phase to
+2. Decide whether to reflash the stock EVFS after the stable switch phase to
    restore SWE/CheckMemory container integrity while retaining `/var`.
-4. Confirm cold-power-loss persistence and F15A acceptance on our own unit.
-5. Do not flash the daily car until the bench boot and restore are proven.
+3. Confirm cold-power-loss persistence and F15A acceptance on our own unit.
+4. Do not flash the daily car until the bench boot and restore are proven.

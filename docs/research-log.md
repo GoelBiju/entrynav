@@ -603,3 +603,28 @@ operational.
 - Updated README/register/artifact request/evidence assessment. The immediate
   next inputs are the E-Sys logo resources (or a privately supplied derived L3
   key) and a spare bench unit; do not flash the daily car.
+
+## 2026-12-30 — L3 key supplied privately and validated
+
+- The owner supplied the already-derived BTLD `00001ABA` L3 key
+  (`l3_00001ABA.py`) privately. It is stored only under ignored
+  `reports/private/entrynav1-20261230-evidence/l3keys/` with restricted
+  permissions (directory 0700, file 0600). It is not copied into public docs,
+  this repository, or the archive and must not be posted.
+- The developer client's captured-response self-test reports
+  `BTLD 00001ABA L3 key / signature self-test: OK` with a 1024-bit modulus,
+  `e=3` and `L3_MODLEN=128`. An independent calculation reproduced the exact
+  captured signature-word SHA-256
+  `ae7fa79c8c5e2f6825ab3642011388999c4fc4b557d2bb21c99b63f9d9870766`
+  for the recorded test seed. The RSA verification round-trip succeeds.
+- This resolves the cryptographic blocker. The E-Sys logo images would only be
+  needed to derive the key from scratch; the supplied key makes that
+  unnecessary. The key is the programming-level L3 key, not L5.
+- Updated the public status in README, the PSdZData verification document,
+  evidence assessment, attack-vector recommendations, shell-access assessment,
+  experiment register (F-22 complete) and artifact request. All offline
+  cryptographic inputs for the EVFS patch route are now available.
+- Remaining work: adapt/review the raw HSFZ/UDS client for our Mac and bench,
+  verify F15A portability, bench-test the independently rebuilt EVFS candidate,
+  keep the EVFS-restore path, and test cold-power persistence/optional stock
+  EVFS reflash. No vehicle writes were performed. Do not flash the daily car.

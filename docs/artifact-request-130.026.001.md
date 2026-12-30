@@ -13,12 +13,11 @@ method and stable `/var` switch state are documented in
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 
 The stock EVFS and manager have now been verified from the F30 EntryNav1
-PSdZData v4.63.11 subset (exact hashes match). The only missing input for the
-raw-UDS route is the BTLD `00001ABA` L3 programming key. Our PSdZData security
-files are present, but the public L3 extractor additionally requires the two
-logo images from an E-Sys `resource.jar`, which this PSdZData subset does not
-contain. If those are lawfully available, they allow local derivation and
-self-test; otherwise a privately shared derived key would work.
+PSdZData v4.63.11 subset (exact hashes match). The BTLD `00001ABA` L3
+programming key was subsequently supplied privately and passed the
+captured-response self-test. Fresh derivation via the public extractor would
+still need two logo images from an E-Sys `resource.jar`, but that step is no
+longer required for our route.
 The L3 key, private signing keys, root password and proprietary firmware must
 not be posted publicly.
 
@@ -184,9 +183,10 @@ PSdZData provides the stock binary/container, not the ability to flash a
 modified image. Please share only if legally permitted and sanitized:
 
 *2026-12-30: most of the following was supplied in the developer evidence pack.
-Remaining open points are the L3 key-derivation method, our own exact EVFS
-hash/debug-manager verification, F15A cross-unit portability, cold-power
-persistence and the optional stock-EVFS reflash test. See
+The L3 key was subsequently supplied privately and validated; EVFS/manager
+hashes were also verified. Remaining open points are F15A cross-unit
+portability, cold-power persistence and the optional stock-EVFS reflash test.
+See
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).*
 
 - The exact unit HWEL/BTLD/CAFD/SWFL versions used in the modified-EVFS report,

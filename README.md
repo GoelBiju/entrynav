@@ -26,9 +26,10 @@ been independently verified by this project.
   exact 130.026.001 inventory. E-Sys was used to capture the EVFS PDU sequence
   and later to repair CAFD/SVK state left incomplete by earlier manual
   experiments. The patched image itself was written by a raw UDS client with
-  L3 authentication. The remaining missing cryptographic input is the BTLD
-  `00001ABA` L3 key, which the developer derived from PSdZData and did not
-  include. Our car's relevant HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL
+  L3 authentication. The BTLD `00001ABA` L3 key was subsequently supplied
+  privately and passed the developer client's captured-response self-test
+  (the key file itself is not committed). Our car's relevant
+  HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL
   versions match; the `00001DDF` navigation metadata version differs and our
   car already has no extra `TYPE_C0` entries. See
   [evfs-reproduction-information-request.md](docs/evfs-reproduction-information-request.md)
@@ -41,10 +42,10 @@ been independently verified by this project.
   The reported patch bytes reproduce the developer's patched manager hash
   `0ed3d47b…3a8c0`. Offline rebuilding and extraction validation are recorded
   in [psdzdata-verification-2026-12-30.md](docs/psdzdata-verification-2026-12-30.md).
-  The one missing cryptographic input is the BTLD `00001ABA` L3 key: the
-  PSdZData security files are present, but deriving it requires two logo images
-  from an E-Sys `resource.jar`, which is not in this PSdZData subset or
-  elsewhere locally.
+  The BTLD `00001ABA` L3 key was supplied privately and validated. Deriving it
+  via the public extractor would still require two logo images from an E-Sys
+  `resource.jar`; those are absent locally, but the supplied key passed the
+  captured-response self-test, so no derivation is now needed.
 
 - **Owner unit baseline:** read-only ENET F101 identified HWEL `00001703`
   `004.002.001`, BTLD `00001ABA` **130.026.001**, CAFD `00000DED` `003.015.041`
@@ -59,18 +60,18 @@ been independently verified by this project.
 - CAFD `TRACE=01` enables hybrid field mode (direct USB-Ethernet plus DLT),
   not debug mode or SSH.
 - The EVFS route now has a developer reproduction on a matching 130.026.001
-  bench unit. Our exact EVFS/manager hashes and patch are now verified; the L3
-  key and bench reproduction are still outstanding.
+  bench unit. Our exact EVFS/manager hashes and patch are now verified, and the
+  L3 key is validated; bench reproduction is still outstanding.
   If that path stalls, the most concrete known-vulnerability lead is a
   crafted HFS+ image against CVE-2012-2319 in the old kernel's directory
   handling, conditional on the exact vendor kernel lacking the fix. The KISU
   update/recovery staging path remains the strongest design-flaw lead; the
   official 110-branch `post_inst.scr` trusts files found under
   `/aufs/kisu/install_area/`.
-- Do not test the EVFS flash on the daily car. The next stage is to obtain the
-  E-Sys logo resources (or a lawful L3-key derivation route), derive the BTLD
-  L3 key, bench-test the independently rebuilt EVFS candidate and adapt the
-  raw-UDS client for a spare unit with a restore path.
+- Do not test the EVFS flash on the daily car. All offline cryptographic
+  inputs are now available. The next stage is to bench-test the independently
+  rebuilt EVFS candidate and adapt the raw-UDS client for a spare unit with a
+  restore path.
 - The earlier “SSH via re-signed SWFL” discussion is **still unverified for
   EntryNav1**. It describes a firmware re-signing capability that would need
   BMW's private package-signing key or a verifier flaw; it is not an L5 bypass
@@ -92,8 +93,8 @@ been independently verified by this project.
    — what the new report, logs and scripts confirm, what they do not, and the
    remaining dependencies for our car.
 5. [PSdZData verification and offline rebuild](docs/psdzdata-verification-2026-12-30.md)
-   — the independently verified EVFS/manager hashes, the rebuilt candidate and
-   the remaining L3-key blocker.
+   — the independently verified EVFS/manager hashes, the rebuilt candidate,
+   the L3-key validation and the remaining bench requirements.
 6. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
    — the original checklist, now mostly answered; remaining questions include
    L3 extraction, F15A portability and second-unit reproduction.
@@ -183,6 +184,11 @@ coding/FA/SVT backups, PSdZData, downloaded BMW update archives or extracted
 proprietary firmware. Those belong in the ignored `reports/private/` or in a
 separate offline analysis workspace. Public write-ups should contain only
 sanitised observations, component identifiers and hashes.
+
+SecurityAccess private keys—including `l3_00001ABA.py` and any `l3keys/`
+directory—must stay in ignored private storage or outside this repository.
+`.gitignore` excludes `l3_*.py` and `/l3keys/` as a backstop, but never rely on
+that alone: check the diff before every commit.
 
 The project is unaffiliated with BMW, Magneti Marelli, NVIDIA or the authors of
 the third-party research linked from the assessment.
