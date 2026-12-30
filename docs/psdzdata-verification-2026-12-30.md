@@ -102,6 +102,32 @@ omitted them and the derived `l3_00001ABA.py`. Without those logo images (or
 the developer's already-derived L3 key), the L3 private key cannot be recovered
 from our PSdZData alone with the reviewed public tool.
 
+### Why the logo images are cryptographically necessary
+
+The PSdZData security files do not contain the L3 key in plaintext:
+
+1. `sec_security.lic` contains a base64 PKCS#12 archive holding the E-Sys/TLD
+   private key, encrypted under a passphrase.
+2. E-Sys does not store that passphrase as a normal text config. The exact
+   `bmw_logo.png` and `bmw_mini_logo.png` images carry encrypted data in the
+   low bits of their RGB pixels. In the reviewed extractor, the logo image
+   yields an AES-encrypted XML block and the mini logo yields the AES key used
+   to decrypt it. The resulting XML contains the passphrase.
+3. `SHA1(passphrase)` (uppercase hex) is used as the PKCS#12 password. Opening
+   the PKCS#12 gives the TLD private key.
+4. That TLD private key RSA-decrypts the `refKey_AS_L3_*` session-key data in
+   `sec_keyreference.xml`.
+5. The recovered AES session key decrypts the `keyData` for
+   `btld-00001ABA-00.00.00` in `sec_auth_l3.xml`. The plaintext DER is the
+   BTLD `00001ABA` RSA private key (`L3_N`, `L3_D`, `L3_E`, `L3_MODLEN`).
+
+In other words, the two images are E-Sys's obfuscated keystore unlock material,
+not generic BMW artwork. The car never reads them and they are not needed for
+the EVFS patch or flash. Ordinary BMW logo images copied from the web will not
+work, because the exact pixel contents encode the encrypted passphrase/key.
+If the passphrase/PKCS#12 password or the already-derived L3 key is available,
+the logo images are no longer needed for this extraction.
+
 The missing file is the **BTLD 00001ABA L3 programming key**, not the L5/F028
 debug key. It must not be committed or posted publicly. If the owner has access
 to an E-Sys installation, extracting the two logo images from its
