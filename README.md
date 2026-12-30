@@ -1,5 +1,5 @@
-# EntryNav1 research
-
+# EntryNav Research
+ 
 Owner-authorised, evidence-led research into the first-generation BMW
 `HU_ENTRYNAV` infotainment unit ("EntryNav1") in a 2015 BMW 318d. The goal is to
 find a reliable, reversible route to a root shell on the unit, starting with a
