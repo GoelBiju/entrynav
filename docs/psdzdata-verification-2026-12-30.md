@@ -155,9 +155,12 @@ E-Sys `resource.jar` would provide that path.
 2. Test stock-EVFS reflashing after the stable switch phase to restore
    SWE/CheckMemory container integrity while retaining `/var`. The second-car
    handoff prepared a recovery command but did not execute the recovery path.
+   The [stock-restore method](evfs-stock-restore-2026-12-30.md) and its offline
+   kit checker are now recorded; the bench execution remains open.
 3. Confirm cold-power-loss persistence and re-check CheckMemory after the final
    manager/coding restore.
 4. Resolve the remaining F101 `SWFL_00002465` `TYPE_46` placeholder via
-   E-Sys/SVKManager; do not reflash for it.
+   E-Sys/SVKManager; do not reflash for it. The coding helper archives the
+   F101/SVK data but does not restore that entry.
 5. Do not flash the daily car until the bench boot, coding restore and
    brick-recovery paths are proven.

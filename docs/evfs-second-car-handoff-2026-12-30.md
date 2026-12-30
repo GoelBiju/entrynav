@@ -67,6 +67,12 @@ Consequences:
 - `SetMMFactoryCoding`/generic coding is **not** a substitute.
 - A coding backup is vehicle-specific; never write one car's coding to another.
 
+The restore helper also archives the F101 raw response and SVK list, but it
+does not write the complete SVK back. The placeholder entry for
+`SWFL_00002465` remained in the final result. Treat the coding and SVK as two
+different recovery problems; the [stock-restore method](evfs-stock-restore-2026-12-30.md)
+records the open SVK repair.
+
 The handoff includes a preflight backup and restore helper. Its backup and
 dry-run paths were run on the second car; the underlying restore operations
 were executed manually, but the complete wrapper restore was not rerun end to

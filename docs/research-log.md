@@ -779,3 +779,22 @@ operational.
   tarball/SWIP/SWUP baselines, but all four omit the optional `ctrlcommand`
   element. The plan keeps the filter trace and isolated extraction test ahead
   of any spare-unit work and uses marker paths only.
+
+## 2026-12-30 — EVFS stock-restore method and offline kit checker
+
+- Added a [stock-restore method](evfs-stock-restore-2026-12-30.md) covering the
+  exact stock EVFS image, the per-car NCD/CPS and `/coding` backup, preservation
+  of the F101/F15A baseline, `/var` switch cleanup and brick-recovery limits.
+- Added the read-only [restore-kit checker](../tools/evfs_restore_kit.py). It
+  verifies the stock SWFL and private backup structure, manifest, group
+  lengths, coding bytes, F101 hash, F15A presence and pre-flash SVK baseline
+  without reading keys or contacting a unit. The real stock SWFL hash was
+  confirmed; synthetic tests cover valid, tampered, placeholder and diagnostic
+  backups.
+- Clarified that the second-car helper restored NCD/CPS and `/coding`, not the
+  full F101 SVK. The `SWFL_00002465` `TYPE_46` placeholder remains open. The
+  stock-EVFS reflash, retained-root coding restore and final field-mode boot
+  are documented as a required bench drill, not a completed restore.
+- The original `/var/opt/firewall/switch` value is not available on the
+  unmodified car without root. It must be captured at the first root window
+  before finalizing; the documented field value `02 1D` is only a fallback.

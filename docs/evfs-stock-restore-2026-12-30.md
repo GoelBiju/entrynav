@@ -1,0 +1,231 @@
+# EVFS stock restore and vehicle-coding preservation
+
+**Date:** 2026-12-30  
+**Status:** restore method and offline kit checker. No stock-EVFS reflash or
+end-to-end restore has been executed. The private flash client supports the
+stock image, but that recovery path still needs a bench test.
+
+## Bottom line
+
+The original EVFS is the ordinary stock `SWFL_00002465` container, not a
+car-specific backup. Its exact 130.026.001 image has SHA-256
+`6ed24c4891b730de4e983c248d303c4372e6995e2afb43524f2f000cae233eb7`
+and is already available locally. Reflashing it restores the EVFS container and
+its stock debug manager. It does not remove the separate `/var` debug switch or
+restore the car's coding.
+
+The complete unwind therefore has four parts:
+
+1. flash the stock EVFS with the reviewed raw-UDS client;
+2. restore the car's own pre-flash NCD/CPS and six `/coding` files;
+3. restore the original `/var` switch state and remove research-only access;
+4. resolve the remaining F101 SVK entry with E-Sys/SVKManager if a stock
+   reflash does not restore it.
+
+Parts 1–3 form the proposed procedure. Part 4 is **not solved** by this method.
+
+| Item | After stock-EVFS reflash | Status |
+|---|---|---|
+| EVFS container and `debug_mode_manager-3.9.0` | Stock image restored; expected `CheckMemory` result `71 01 02 02 00` | Supported by the private client; not executed end to end |
+| NCD/CPS and six `/coding` files | Overwritten again by the stock EVFS flash; must be restored from that car's pre-flash backup | Backup, dry-run and manual restore operations were used on the second car; the complete wrapper was not rerun |
+| `/var` debug switch and research keys | Normal `/var` content survives the EVFS flash | Must be restored or removed explicitly |
+| F101 entry for `SWFL_00002465` | Left as `TYPE_46_46464646_070_070_070` after the reported patched-flash/coding restore | Open; E-Sys/SVKManager may be required |
+| Vehicle identity and software inventory | F101 raw data and F15A can be preserved before flashing | Backup is possible; automatic SVK restoration is not implemented |
+
+Do not treat a stock reflash as a complete factory reset.
+
+## What to preserve before the first flash
+
+### 1. The stock EVFS image
+
+Keep an exact copy of the PSdZData file:
+
+`swfl_00002465.bin.130_026_001`
+
+Its required SHA-256 is
+`6ed24c4891b730de4e983c248d303c4372e6995e2afb43524f2f000cae233eb7`.
+Two local copies have been verified against that hash. Do not substitute the
+rebuilt patched image.
+
+### 2. The vehicle's pre-flash coding
+
+On the unmodified car, use the private coding helper's `backup` operation over
+ENET. Do not wait for root; this is a pre-flash, stock-state backup. It records:
+
+- one `entrynav_original_*.json` containing NCD groups 3000–3007 and CPS 37FE;
+- the six reconstructed `/coding` files;
+- `F101.raw`, `F101.hex`, `F101-svk.txt` and the car's F15A;
+- `metadata.json` and `SHA256SUMS.txt`.
+
+The backup must come from the same car that will be restored. The helper checks
+for valid NCD state, the expected BTLD/CAFD/SWFL baseline and a recorded
+component count. A backup made after the F101 placeholder appears is diagnostic
+only and must not be the original restore source.
+
+Keep this directory private. It contains a VIN, F15A, CPS and the car's coding.
+Do not copy one vehicle's backup to another.
+
+### 3. The original persistent state
+
+At the first root window, **before the finalize step changes it**, record whether
+`/var/opt/firewall/switch` existed and save its exact bytes. Copy any other
+research-only `/var` files that will need cleanup, such as investigator SSH
+keys, and inventory services or data installed under `/var`.
+
+The known field value is `02 1D`; the debug value is `04 86`. A missing file
+selects the field/default behaviour. Record the actual original state rather
+than assuming it was the field value. If it cannot be recorded, restoring a
+field-mode switch is a fallback, not proof that the exact original state was
+recovered.
+
+The private finalize helper writes the debug switch; it does not preserve the
+previous value. Capture it first.
+
+### 4. Keys and helper scripts
+
+The L3 programming key, NCD key, root credential and private helper scripts
+must remain in private, access-controlled storage. They must not be added to the
+restore kit or public archive.
+
+## Offline restore-kit check
+
+The public [restore-kit checker](../tools/evfs_restore_kit.py) verifies the stock
+image and the private coding backup without reading keys or contacting a
+vehicle:
+
+```sh
+python3 tools/evfs_restore_kit.py \
+  --stock-swfl /path/to/swfl_00002465.bin.130_026_001 \
+  --coding-backup /path/to/private/backup-directory
+```
+
+It checks the stock SWFL size, header and SHA-256; every entry in the backup's
+SHA-256 manifest; the NCD group/CPS lengths and reconstructed `/coding` bytes;
+the recorded NCD validity; the F101 snapshot hash; the F15A backup; and the
+pre-flash BTLD/CAFD/SWFL_00002465 records. It rejects a diagnostic
+`--allow-modified-f101` backup, a missing CAFD and a `TYPE_46` placeholder.
+
+Its success summary intentionally does **not** print the VIN, F15A or switch
+bytes. It also does not replace the private helper's cryptographic NCD
+verification, and it does not flash or write anything.
+
+## Restore order
+
+These steps are for the bench after the backup and stock image are frozen and
+the kit check passes. Keep the charger connected and do not interrupt the
+multi-minute write.
+
+### 1. Flash the stock EVFS
+
+Use the reviewed private client with the stock image and the car's own F15A.
+The client already recognises the stock hash and performs post-flash cleanup.
+Pass the stock image's exact SHA-256 and use its voltage gate. The client's
+documented `--assume-btld` mode is restricted to the stock image and an explicit
+saved F15A, for the case where the unit no longer answers F101/BTLD.
+
+If the unit still boots and answers identification, use normal identification.
+Do not use the assume-BTLD fallback merely because identification is slow.
+
+The raw flash intentionally takes time. A dark display after reset is treated
+with the client's flash-mode/CommunicationControl cleanup before any other HMI
+or image change.
+
+### 2. Keep the debug switch until coding is restored
+
+The `/var` partition is separate, so the debug switch survives the stock EVFS
+flash. With the switch still set to `04 86`, the restored stock debug manager is
+expected to return root SSH. That is useful during the repair: the coding
+restore needs root to write `/coding`.
+
+Do not switch back to field mode yet. If SSH does not return after a successful
+stock reflash, do not churn the flash or the switch. Diagnose via the direct
+diagnostic connection or restore the coding with E-Sys before disabling debug.
+This ordering is a key bench-test item.
+
+### 3. Restore NCD/CPS and `/coding`
+
+Run the private coding helper's restore operation for this car's original
+backup:
+
+1. run its `--dry-run` first; this verifies the backup, private keys and target
+   VIN without writing;
+2. run the restore once dry-run passes.
+
+The helper validates the NCD signature, writes NCD/CPS, waits for the reset,
+uploads all six `/coding` files as root, reboots and verifies CAFD, the NCD
+signature and byte-identical `/coding`. It saves the current `/coding` files
+under `/var/backup-coding-*-pre-restore` before writing.
+
+If the target VIN cannot be read, stop unless there is a deliberate bench
+exception. The restore helper treats VIN mismatches as fatal by default.
+
+### 4. Verify the normal coded state
+
+- CAFD `00000DED_003_015_041` is present.
+- The NCD signature is valid and the six `/coding` files match the backup.
+- The full iDrive menu is back and HMI is active.
+- FIS reports valid and the stock `CheckMemory` result is `71 01 02 02 00`.
+- The stock debug manager is the image's `85d94a…` build, mode
+  `4750`/setuid root:udsdiag.
+- F15A still matches the pre-flash value.
+
+Then inspect F101 for `SWFL_00002465`. If it still shows
+`TYPE_46_46464646_070_070_070`, the coding restore is not a full SVK restore.
+Use E-Sys/SVKManager or the equivalent authoritative repair; do not reflash the
+EVFS again for that field.
+
+### 5. Return `/var` to field mode
+
+Only after the coding and all required root work is finished:
+
+- restore `/var/opt/firewall/switch` to the recorded original bytes and mode;
+- if it did not exist originally, remove it; do not create `02 1D`;
+- remove investigator-added SSH keys and any CarPlay/research service or data
+  under `/var` that is listed in the pre-finalize inventory;
+- save a final root-owned list of the remaining `/var` changes while access is
+  still available;
+- reboot and verify that the unit starts normally with SSH closed.
+
+Do not disable the switch before coding restoration, or the root SSH needed for
+the final `/coding` upload may be gone.
+
+### 6. Final acceptance
+
+A restore is not complete until all of these are recorded:
+
+- stock EVFS and stock debug-manager hashes;
+- stock `CheckMemory` and FIS status;
+- NCD signature, CAFD, full menu and all `/coding` bytes;
+- pre-flash F15A and F101/SVK comparison;
+- `/var` switch state and absence of research-only services or keys;
+- SSH closed in normal field mode;
+- a clean cold reboot with no flash or debug state.
+
+If the F101 entry still differs, label the result as **coding restored, SVK
+entry open** rather than fully restored.
+
+## Brick recovery limits
+
+The private client can flash the stock image through the captured raw-UDS
+sequence, including a prepared fallback that assumes BTLD `00001ABA` and uses a
+saved explicit F15A. That fallback was prepared but **not executed** on the
+second car.
+
+There is still no verified blind recovery for a dead BTLD or storage failure,
+and no UART console available on this unit. A spare with a full backup and a
+tested physical recovery path is required before risking the daily car. Do not
+describe the stock image as an unconditional brick-recovery guarantee.
+
+## Why there is no automatic one-click restore
+
+The stock-EVFS flash has not been run end to end, the coding backup/restore
+wrapper was not rerun end to end on the second car and the SVK entry remains
+open. Adding a script that sequences these unverified writes would conceal those
+gaps and create another risk surface. The offline checker is deliberately
+read-only. The flash and coding commands remain separate, explicit operator
+actions until a full bench restore is demonstrated.
+
+Related records: [second-car handoff](evfs-second-car-handoff-2026-12-30.md),
+[EVFS evidence assessment](evfs-evidence-assessment-2026-12-30.md),
+[experiment register](experiment-register.md), and
+[restore-kit checker](../tools/evfs_restore_kit.py).

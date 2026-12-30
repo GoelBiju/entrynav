@@ -41,8 +41,9 @@ The 2026-12-30 report resolves the E-Sys question:
   authorisation.** The bench unit already had the exact 130.026.001 inventory.
 - E-Sys was used to observe the EVFS flash PDU sequence and later to repair
   CAFD/SVK state. The second-car handoff established that the raw EVFS flash
-  itself overwrites `/coding` and SVK and restored them from a pre-flash
-  backup.
+  itself overwrites `/coding` and the SVK record. The second car restored
+  NCD/CPS and `/coding` from its pre-flash backup; the F101 SVK entry
+  remained a placeholder.
 - The patched EVFS was written with a custom raw HSFZ/UDS client, using
   Programming session 02 and L3 SecurityAccess from the BTLD `00001ABA` key.
 - The E-Sys run did not change any SWFL/HWEL/BTLD/CAFD version. It removed four
@@ -196,14 +197,20 @@ The remaining list is therefore:
 2. **F15A — procedure resolved for another car:** the second-car client read
    that car's own 13-byte value from F101 and it was accepted. Never reuse
    another unit's value; our car's own preflight still has to be done.
-3. **Coding/SVK backup and restore — mandatory:** the raw flash overwrites the
-   car's `/coding` and SVK. The second car restored both from its own pre-flash
-   backup. Generic factory coding is not a substitute. See the
-   [second-car assessment](evfs-second-car-handoff-2026-12-30.md).
+3. **Coding/SVK backup and restore — mandatory, but only partly solved:** the
+   raw flash overwrites the car's `/coding` and SVK record. The second car
+   restored NCD/CPS and `/coding` from its own pre-flash backup; the F101
+   `SWFL_00002465` entry remained a `TYPE_46` placeholder. Generic factory
+   coding is not a substitute, and the backup of the SVK is preservation
+   rather than a proven full restore. See the
+   [second-car assessment](evfs-second-car-handoff-2026-12-30.md) and the
+   [stock-restore method](evfs-stock-restore-2026-12-30.md).
 4. **Bench and restore:** a spare identical EN1, stable power, a stock EVFS
    image and a recovery method before our first modified flash. The
    second-car stock-restore path was prepared but not executed, so brick
-   recovery remains unproven.
+   recovery remains unproven. The stock image, coding backup, restore order
+   and read-only kit checker are now documented in the
+   [stock-restore method](evfs-stock-restore-2026-12-30.md).
 5. **Image validation:** our earlier rebuilt candidate was missing the active
    TNC index-branch update and used an incorrect LZMA form. The corrected
    builder, using [lzma1_noeos.c](../tools/lzma1_noeos.c), reproduces the

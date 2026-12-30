@@ -127,8 +127,11 @@ The developer's 2026-12-30 evidence answers this: **E-Sys was not required for
 version alignment or authorisation.** The successful unit already had the
 exact 130.026.001 inventory. E-Sys was used to capture the EVFS flash PDU
 sequence and later to repair CAFD/SVK state. The second-car handoff showed that
-the raw EVFS flash itself overwrites vehicle-specific `/coding` and SVK and
-restored them from a pre-flash backup. The patched EVFS itself was written with a custom raw HSFZ/UDS
+the raw EVFS flash itself overwrites `/coding` and the SVK record. The second
+car restored NCD/CPS and `/coding` from a pre-flash backup, but its F101 SVK
+entry remained a placeholder; see the
+[stock-restore method](evfs-stock-restore-2026-12-30.md). The patched EVFS
+itself was written with a custom raw HSFZ/UDS
 client using Programming session 02 and L3 SecurityAccess from the BTLD
 `00001ABA` key extracted from PSdZData. Our car's relevant 130.026.001
 inventory matches the successful unit; the L3 key was later supplied privately

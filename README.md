@@ -33,7 +33,10 @@ not ready-to-run exploits. The table is ordered by current priority.
 `/coding` files and resets the SVK. A backup of the exact car's NCD/CPS and
 `/coding` must be taken before flashing and restored afterwards, or features
 such as navigation and telephone disappear. The flash also leaves residual
-diagnostic state that must be cleaned up or the display can stay dark.
+diagnostic state that must be cleaned up or the display can stay dark. A
+stock-EVFS restore method and offline kit checker are now documented, but the
+stock reflash is not yet bench-validated and does not fully repair the SVK
+entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md).
 
 **These are not entry routes by themselves:**
 
@@ -55,19 +58,21 @@ diagnostic state that must be cleaned up or the display can stay dark.
 | 2026-12-29 | **First EVFS report received.** Screenshots described a modified EVFS producing root SSH. | First concrete EntryNav1 shell claim, but unverified at that point. |
 | 2026-12-30 | **Developer evidence checked.** Report, flash/live logs and scripts arrived; all 12 manifest hashes matched. E-Sys was not a prerequisite. The image was written with raw UDS, and SSH survived after the stock manager was restored. | Establishes the leading method on one developer bench unit. |
 | 2026-12-30 | **PSdZData and stock-binaries verified.** The exact stock EVFS and debug-manager hashes matched, and the reported patch produced the expected patched manager. | The software inputs are confirmed. The first public rebuild was later found incomplete and was superseded. |
-| 2026-12-30 | **Second-car handoff received.** A second developer reports a successful EVFS flash, finalize and coding restore on an F31 316d. The dark display was residual flash/CommunicationControl state, cleared by cleanup. The flash had overwritten `/coding` and SVK, which were restored from the car's own backup. | Raises the evidence to two developer units and makes coding backup/restore mandatory. See the [second-car assessment](docs/evfs-second-car-handoff-2026-12-30.md). |
+| 2026-12-30 | **Second-car handoff received.** A second developer reports a successful EVFS flash, finalize and coding restore on an F31 316d. The dark display was residual flash/CommunicationControl state, cleared by cleanup. The flash overwrote `/coding` and the SVK record; NCD/CPS and `/coding` were restored from the car's own backup, leaving the `TYPE_46` F101 entry open. | Raises the evidence to two developer units and makes vehicle-specific coding backup/restore mandatory. See the [second-car assessment](docs/evfs-second-car-handoff-2026-12-30.md). |
 | 2026-12-30 | **EVFS builder corrected.** The corrected builder reproduces the second-car hardware-tested SWFL (`2e575f98…`), including the UBIFS index-branch update and no-end-marker LZMA1 stream. | The earlier `7cb624db…` candidate is superseded and must not be used. Our own car and brick recovery are still untested. |
 | 2026-12-30 | **L3 programming key validated.** The owner supplied it privately; it passed the developer client's captured-response self-test and an independent calculation. | Removes the cryptographic blocker. The key is not published, and this is not the L5 debug key. |
 | 2026-12-30 | **Public repositories rechecked.** Xander's repository and issue #1 were unchanged. Newer cited work covers emulation, HMI package mapping and CarPlay research. | No new EntryNav1 shell/root vector appeared; the current priorities still hold. |
 | 2026-12-30 | **HFS+ path assessed and parked.** The exact kernel and `hfsplus.ko` confirm CVE-2012-2319 with no stack protector or KASLR, but the read-only mount limits the reachable copy and no kernel console or persistent crash trace is available. | Static analysis is complete, but an exploit or harmless trigger cannot be validated on this unit. See the [HFS+ feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md). |
 | 2026-12-30 | **KISU extraction path identified.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` using libarchive 2.8.4 with unsafe path and symlink handling. Signature verification sits outside that scan chain, but the entry filter, ordering and trigger are unproven. | A credible userspace root-write candidate that needs no kernel exploit or UART. See the [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md). |
+| 2026-12-30 | **EVFS stock-restore method and checker added.** The stock image, NCD/CPS, six `/coding` files and F15A can be preserved and checked offline. Returning to field mode also requires restoring the original `/var` switch after coding repair. The stock reflash is unexecuted and the F101 SVK entry remains open. | Separates restorable coding from the unresolved SVK record and records the restore order for a bench test. See the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md). |
 
 **Bottom line:** the EVFS route now has successful reports from two developer
 units, not just one bench proof. For our car, the next safe step is still
 careful: back up its coding, validate the full flash → cleanup → coding restore
 → stock restore sequence on a spare, and resolve the residual F101
 `TYPE_46` entry. Brick recovery, cold-power persistence and the post-restore
-CheckMemory value remain unproven.
+CheckMemory value remain unproven. Capture the original `/var` switch before
+finalizing so the return to field mode is exact.
 
 ## Key terms
 
@@ -125,6 +130,9 @@ CheckMemory value remain unproven.
 
 ### Other routes, plans and records
 
+- [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md) — the
+  stock image, coding/NCD/CPS restore order, `/var` switch cleanup and the
+  unresolved F101 SVK entry.
 - [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md) —
   exact-binary extraction findings, signature-ordering questions and the
   isolated tests needed before any package work.
@@ -158,6 +166,7 @@ docs/
   evfs-second-car-handoff-2026-12-30.md
   evfs-exploit-chain.md       # plus .png and .svg artwork
   evfs-reproduction-information-request.md
+  evfs-stock-restore-2026-12-30.md
   psdzdata-verification-2026-12-30.md
   hfsplus-usb-feasibility-2026-12-30.md
   kisu-update-feasibility-2026-12-30.md
@@ -167,11 +176,13 @@ docs/
   research-log.md
 tools/
   evfs_patch_builder.py
+  evfs_restore_kit.py
   hu_direct_probe.py
   lzma1_noeos.c
   render_evfs_chain.py
 tests/
   test_evfs_patch_builder.py
+  test_evfs_restore_kit.py
   test_hu_direct_probe.py
 third_party/
   entrynav1-recon/
@@ -229,6 +240,21 @@ With that toolchain it reproduces the second-car hardware-tested image
 byte-for-byte: SHA-256
 `2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2`. Still
 verify the printed hash, and do not flash the daily car.
+
+The read-only restore-kit checker validates the exact stock EVFS and a private
+pre-flash coding backup, including its manifest, NCD/CPS lengths, reconstructed
+`/coding` files, F101 snapshot and F15A presence. It reads no keys and performs
+no flash or coding write:
+
+```sh
+python3 tools/evfs_restore_kit.py \
+  --stock-swfl /path/to/swfl_00002465.bin.130_026_001 \
+  --coding-backup /path/to/private/backup-directory
+```
+
+The flash and coding-write steps remain separate, private, bench-only actions.
+The [restore method](docs/evfs-stock-restore-2026-12-30.md) explains the safe
+order and the still-open SVK repair.
 
 ## Data handling
 

@@ -85,7 +85,7 @@ def main() -> int:
     )
     ax.text(
         3.45, 92.4,
-        "Before: no shell over ENET.  After: root SSH via a temporary EVFS patch, then stock-code debug mode. The flash also overwrites coding/SVK.",
+        "Before: no shell over ENET.  After: root SSH via a temporary EVFS patch, then stock-code debug mode. The flash also overwrites /coding and the SVK record.",
         color=HEADER_MUTED, fontsize=12.2, va="top", ha="left", zorder=2,
     )
     rounded_box(ax, 82.2, 92.2, 14.4, 4.1, fc="#D97706", ec="none", r=1.0, z=2)
@@ -184,6 +184,7 @@ def main() -> int:
             "color": "green",
             "title": "FINALIZE + CLEANUP",
             "lines": [
+                "• Save original /var switch",
                 "• Write 04 86 to /var switch",
                 "• Restore original manager",
                 "• Reboot",
@@ -194,7 +195,7 @@ def main() -> int:
         },
         {
             "color": "green",
-            "title": "RESTORE + STABLE",
+            "title": "RESTORE CODING",
             "lines": [
                 "• Restore own NCD/CPS",
                 "• Restore /coding files",
@@ -202,7 +203,7 @@ def main() -> int:
                 "• Stock manager reads /var",
                 "  and starts SSHD/firewall",
                 "• SSH survives reboot",
-                "• F101 SWFL placeholder",
+                "• F101 SVK placeholder open",
             ],
         },
     ]
@@ -281,7 +282,7 @@ def main() -> int:
             temp_x, temp_w, "TEMPORARY  ·  EVFS IMAGE", ORANGE_FILL, ORANGE_EDGE, ORANGE,
             [
                 "• Patched EVFS written via UDS",
-                "• Overwrites /coding + SVK",
+                "• Overwrites /coding + SVK record",
                 "• Original manager restored",
                 "• Stock SWE descriptor kept",
                 "• CheckMemory = 01 at flash time",
@@ -322,7 +323,7 @@ def main() -> int:
         "• No F028/L5 approval and no E-Sys required.",
         "• Boot proceeds even though CheckMemory = 01.",
         "• EVFS is the only partition written; BTLD survives.",
-        "• But the write erases /coding + SVK — restore them.",
+        "• It erases /coding + SVK; coding restore is partial.",
         "• Raw HSFZ/UDS over ENET; root SSH on port 22.",
     ]
     for j, line in enumerate(why):

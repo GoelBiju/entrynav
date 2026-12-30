@@ -15,7 +15,10 @@ cleanup. The second-car hardware-tested image (`2e575f98…`) has been reproduce
 byte-for-byte by our corrected offline builder. Our own car remains untested.
 The next safe step is a preflight NCD/CPS and `/coding` backup, followed by a
 spare-unit run with a proven stock-EVFS restore and the full cleanup/restore
-sequence. All other tracks are secondary unless that route fails.
+sequence. The [stock-restore method](evfs-stock-restore-2026-12-30.md) and
+offline kit checker now define that unwind, but the stock reflash is still
+unexecuted and the F101 SVK entry remains open. All other tracks are secondary
+unless that route fails.
 
 Some private correspondence received during this project is intentionally not
 summarized in this public repository. Any unverified claim from that material
@@ -87,8 +90,9 @@ supplied the L3 key privately and it passed the captured-response self-test
 
 **Second-car handoff (2026-12-30):** a separate developer reports a successful
 EVFS flash and finalize on another 130.026.001 vehicle. The raw flash overwrote
-the vehicle's `/coding` and SVK; both were restored from that car's own
-pre-flash backup, after which the full menu returned. The dark display was
+the vehicle's `/coding` and SVK record. NCD/CPS and `/coding` were restored
+from that car's own pre-flash backup, after which the full menu returned; the
+F101 SVK entry was not fully restored. The dark display was
 caused by residual flash/CommunicationControl state and was cleared by
 cleanup; the updated client does this automatically. An F101
 `SWFL_00002465` `TYPE_46` placeholder remains after coding restore. The
@@ -174,7 +178,9 @@ testing remain open. See
   boot, bad CRC or interrupted multi-minute transfer can brick the daily car.
   *(2026-12-30: the second car's stock-recovery path was prepared but not
   executed. Its coding backup/restore worked, but that is not a brick-recovery
-  test. This gate remains open for our unit.)*
+  test. A stock-restore method, backup checker and explicit order are now
+  documented in [evfs-stock-restore-2026-12-30.md](evfs-stock-restore-2026-12-30.md).
+  The bench execution still has to be done. This gate remains open.)*
 - [ ] **F-12 Check the claimed USB alternative separately.** The reported
   modified/signed USB update did not open SSH and is not the chain above.
   Obtain its mechanism only if public and lawful; do not assume SWE signing
@@ -273,7 +279,9 @@ testing remain open. See
   cycle.
   *(2026-12-30: the second car's restore fixed CAFD/NCD and `/coding`, but did
   not include a stock-EVFS reflash or a cold-power test. CheckMemory was not
-  rechecked after the manager restore. Still open.)*
+  rechecked after the manager restore. Still open. The stock reflash must also
+  keep root available long enough to restore `/coding`, then restore the
+  original `/var` switch before the final field-mode boot.)*
 - [x] **F-27 Obtain an independent second-unit reproduction.** One developer
   bench unit was not independent verification. Seek a second unit/owner
   reproduction. *(2026-12-30: a second developer reports success on another
@@ -285,6 +293,18 @@ testing remain open. See
   `TYPE_46_46464646_070_070_070`. Repair it with E-Sys/SVKManager or an
   equivalent authoritative tool; do not reflash the EVFS for it. Verify the
   inventory, CAFD and NCD after repair on a bench unit.
+- [ ] **F-30 Capture the original persistent state before finalizing.** At the
+  first root window, before the finalize helper writes `04 86`, record whether
+  `/var/opt/firewall/switch` exists, download its exact bytes and inventory
+  research-only keys, services and data under `/var`. Do not assume the
+  original switch was the field value.
+- [ ] **F-31 Execute the stock restore on the bench.** Flash the exact stock
+  EVFS, confirm whether the retained `/var` switch still provides root SSH,
+  restore the car's NCD/CPS and `/coding`, verify CAFD/NCD/menu and CheckMemory,
+  then restore the recorded switch and prove SSH is closed in normal field
+  mode. Repeat a cold boot and compare F101/SVK with the pre-flash snapshot.
+  Follow the [stock-restore method](evfs-stock-restore-2026-12-30.md); do not
+  run this on the daily car before the bench result.
 - [ ] **F-29 Reconcile the first-run E-Sys scope count.** The scope summary
   names 13 SWFLs while the report says 18. Decide whether this is a summary
   filter or a different count; keep it as an evidence-provenance caveat, not a
