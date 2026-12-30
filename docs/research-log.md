@@ -738,3 +738,9 @@ operational.
   and updated the attack-vector, experiment-register, README and owner-baseline
   status. The white-screen observation remains unattributed and is not counted
   as a trigger or exploit.
+- Confirmed that the project cannot attach a kernel console without opening the
+  head unit. TRACE=1 exposes only userspace DLT over hybrid-mode network
+  interfaces; OBD/ENET reaches the gateway, not that DLT service. The exact
+  kernel has no netconsole, pstore, ramoops, kexec or crash-dump support, so a
+  panic leaves no persistent trace. HFS+ is parked at static analysis until a
+  UART-equipped spare or an emulated ARM32 test kernel is available.

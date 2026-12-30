@@ -319,6 +319,13 @@ The practical exploit constraint is that the overflow crosses the live
 that overwritten object in `hfs_find_exit()`. A naive malformed record is
 expected to panic rather than give control. No exploit was built or found.
 
+The track is parked because this project lacks physical UART access without
+opening the unit. TRACE=1 and OBD/ENET do not substitute: TRACE exposes
+userspace DLT on hybrid network interfaces, not the kernel console, and the
+exact kernel has no netconsole, pstore, ramoops, kexec or crash-dump support.
+A malformed test without kernel observability cannot produce a stack trace or
+reliable attribution.
+
 ### Tests
 
 - [x] **H-01 Static vulnerability check.** Disassemble our `hfsplus.ko`; confirm
@@ -339,7 +346,9 @@ expected to panic rather than give control. No exploit was built or found.
 - [ ] **H-04 Independent PoC.** Reproduce a minimal malformed HFS+ trigger on a
   spare or a controlled ARM32 test kernel before any car test. Start with a
   benign HFS+ control and retain UART/kernel logs. The earlier white-screen
-  observation is not a reproducible PoC.
+  observation is not a reproducible PoC. **Blocked** until a UART-equipped
+  spare bench or an emulated ARM32 test kernel is available; TRACE/DLT cannot
+  substitute for kernel logging.
 - [ ] **H-05 Privilege-escalation design.** Evaluate whether the stack overflow
   can yield controlled kernel execution on this ARM32 build. This must account
   for the overwritten `hfs_find_data` and `hfs_find_exit()` cleanup path, which

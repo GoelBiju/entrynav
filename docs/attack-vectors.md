@@ -28,7 +28,7 @@ backup/restore and cleanup are mandatory parts of the procedure.
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
 | Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and SVK, requiring a pre-flash backup and post-flash restore, and that residual flash/CommunicationControl state can keep the display dark until cleanup. Our stock EVFS/manager hashes, corrected rebuild and L3 key are verified offline. | Our own car; tested brick recovery; final CheckMemory value; F101 `TYPE_46` placeholder after coding restore; cold-power persistence | **Highest-impact route; two developer units, bench/car validation still needed** |
-| Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically | **Highest known-CVE candidate; bench only, no working exploit** |
+| Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
 | KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest secondary design-flaw lead after EVFS; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
@@ -247,6 +247,15 @@ and a read-only mount would leave `/coding`, the SVK and CheckMemory untouched.
 The old white-screen observation is not evidence that this bug was reached:
 without a kernel stack trace it cannot be distinguished from a service,
 watchdog or unrelated media failure.
+
+The current project constraint therefore stops this track at static analysis:
+physical UART access is unavailable without opening the unit. TRACE=1 exposes
+userspace DLT over hybrid-mode network interfaces; it does not carry kernel
+output, and OBD/ENET reaches the gateway rather than the head unit's DLT
+service. The exact kernel also has no netconsole, pstore, ramoops, kexec or
+crash-dump support. A malformed HFS+ test without UART would produce only an
+unexplained freeze/reboot, not evidence of the overwrite or a stack trace.
+A clean-volume UI recognition check is not a substitute for H-04.
 
 ### Workqueue caveat
 
@@ -707,11 +716,10 @@ among the software paths.
    the relevant tool for the still-open F101 `TYPE_46`/SVK repair. A stock-EVFS
    brick-recovery path remains untested.
 3. The matching APPKERN, its configuration and `hfsplus.ko` are now extracted:
-   CVE-2012-2319 is present and the stock USB mount is read-only. Next prove a
-   benign HFS+ mount/enumeration on a spare, then assess whether the readdir
-   cleanup constraint can be overcome; no exploit exists yet. Reverse the
-   exact KISU recovery/install binaries and test staging reachability. Both
-   remain bench-only.
+   CVE-2012-2319 is present and the stock USB mount is read-only. HFS+ is
+   parked at static analysis until a UART-equipped spare bench or an emulated
+   ARM32 test kernel is available. Reverse the exact KISU recovery/install
+   binaries and test staging reachability as the next offline-to-bench track.
 4. If required for logging or an alternative surface, run the TRACE=01
    direct-Ethernet probe and fingerprint DLT and the other bound services.
    Do not expect SSH from TRACE alone.

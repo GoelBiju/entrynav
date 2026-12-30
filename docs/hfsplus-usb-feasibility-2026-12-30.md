@@ -237,6 +237,35 @@ lead and the strongest no-flash, pre-root candidate. The EVFS route remains the
 only route with reported hardware success. HFS+ is not currently a substitute
 for an EVFS bench test.
 
+### Observability constraint: why this track is parked
+
+Physical UART access to the head unit is not available to this project without
+opening the unit. TRACE=1 is not a replacement for it:
+
+- TRACE=1 selects the hybrid firewall profile and exposes userspace DLT and
+  diagnostic ports on the head unit's network interfaces. The OBD/ENET route
+  reaches the vehicle gateway over HSFZ, not the head unit's DLT service.
+- DLT is an application logging channel. It does not carry the kernel console
+  or a kernel stack trace.
+- The exact kernel has `# CONFIG_NETCONSOLE is not set`,
+  `# CONFIG_PSTORE is not set`, `# CONFIG_RAMOOPS is not set`,
+  `# CONFIG_KEXEC is not set` and `# CONFIG_CRASH_DUMP is not set`. The only
+  kernel console is the serial one on `ttyS0`; a panic therefore leaves no
+  persistent trace that can be retrieved through DLT or OBD diagnostics.
+- `ceconn` has application DLT logging enabled but debug logging disabled, so
+  even userspace mount-success messages may not be emitted.
+
+A clean HFS+ volume can still be used to check whether the UI recognises and
+enumerates it, but that is not a test of CVE-2012-2319. A malformed volume
+without UART would produce at best an unexplained freeze or reboot, not
+evidence that the intended call path or overwrite occurred.
+
+The HFS+ track is therefore **parked at static analysis**. Progress requires
+either a UART-equipped spare/bench unit with a recovery path or an emulated
+ARM32 test kernel built from the same HFS+ source for crash and exploit-design
+work. A clean-volume compatibility check on the daily car would not meet that
+bar and should not be counted as H-04.
+
 ## References
 
 - Upstream fix: [Linux commit 6f24f892871acc47b40dd594c63606a17c714f77](https://github.com/torvalds/linux/commit/6f24f892871acc47b40dd594c63606a17c714f77).
