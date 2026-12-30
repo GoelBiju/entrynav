@@ -264,6 +264,12 @@ The flash and coding-write steps remain separate, private, bench-only actions.
 The [restore method](docs/evfs-stock-restore-2026-12-30.md) explains the safe
 order and the still-open SVK repair.
 
+## Credits
+
+| Contribution | Credit |
+|---|---|
+| EVFS direct-flash research, `debug_mode_manager` patch, raw-UDS client and EVFS builder for EntryNav1 `130.026.001` | [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) (MIT) |
+
 ## Data handling
 
 Do not commit VINs, serial numbers, raw vehicle captures, credentials,
