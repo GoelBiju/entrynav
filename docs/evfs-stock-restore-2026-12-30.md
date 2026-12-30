@@ -34,7 +34,28 @@ Parts 1–3 form the proposed procedure. Part 4 is **not solved** by this method
 
 Do not treat a stock reflash as a complete factory reset.
 
-## What to preserve before the first flash
+TRACE=01/HUTR=01 is a separate CAFD coding change, not part of this EVFS
+chain. It is not required for the stock flash, the coding backup, or the first
+root window. The [TRACE scope](#why-trace01-is-not-part-of-the-evfs-run) is
+explained below.
+
+## What to preserve, and when
+
+There are two capture points:
+
+- **Before any flash, over ENET:** the stock EVFS image, NCD/CPS, `/coding`,
+  F101/SVK snapshot and F15A.
+- **At the first patched-EVFS root window, before finalizing:** the original
+  `/var` state, including the existing debug switch and any research-only
+  files.
+
+`/var` cannot be captured from the stock car through the intended interface:
+there is no root SSH yet. The reported bootstrap code path makes
+`check_and_write_debug_mode(true)` see debug mode through the patched
+`check_debug_mode()` and skip rewriting the switch. The original `/var` state
+should therefore still be present at that first root window. Verify the bytes
+before running the finalize step; do not assume the original switch was the
+field value.
 
 ### 1. The stock EVFS image
 
@@ -65,7 +86,7 @@ only and must not be the original restore source.
 Keep this directory private. It contains a VIN, F15A, CPS and the car's coding.
 Do not copy one vehicle's backup to another.
 
-### 3. The original persistent state
+### 3. The original persistent state — at first root, not before
 
 At the first root window, **before the finalize step changes it**, record whether
 `/var/opt/firewall/switch` existed and save its exact bytes. Copy any other
@@ -224,6 +245,31 @@ open. Adding a script that sequences these unverified writes would conceal those
 gaps and create another risk surface. The offline checker is deliberately
 read-only. The flash and coding commands remain separate, explicit operator
 actions until a full bench restore is demonstrated.
+
+## Why TRACE=01 is not part of the EVFS run
+
+CAFD group `3004`, byte `0x30040B` is the TRACE/HUTR value. Setting it to
+`01` selects hybrid field mode with DLT logging. It does not start `sshd`,
+provide programming access, or change the EVFS trust boundary.
+
+The EVFS flash uses programming session 02 with the BTLD L3 key and the car's
+own F15A. It does not require a coding write. Testing TRACE coding in the same
+session would add a second variable and alter the very coding baseline the
+restore method is preserving.
+
+The private installer contains a direct HUTR=1 write path with NCD/CPS
+verification and rollback, and one 130.026 car is reported to have been coded
+from TRACE=00 to `01` with a normal NCD. That shows the coding change is
+feasible, but it is a separate experiment and has not been run on our car.
+The complete coding-backup restore helper expects root SSH for the `/coding`
+upload, so a failed coding write on a stock unit cannot complete the full
+wrapper restore without another route back (for example E-Sys or a bench
+recovery).
+
+Leave TRACE at its current value during the first EVFS run. If DLT is needed
+for the later KISU observation work, test TRACE=01 on the spare only after the
+EVFS coding restore path is proven, and restore the original NCD/CPS baseline
+afterwards.
 
 Related records: [second-car handoff](evfs-second-car-handoff-2026-12-30.md),
 [EVFS evidence assessment](evfs-evidence-assessment-2026-12-30.md),

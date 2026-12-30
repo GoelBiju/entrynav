@@ -297,7 +297,10 @@ testing remain open. See
   first root window, before the finalize helper writes `04 86`, record whether
   `/var/opt/firewall/switch` exists, download its exact bytes and inventory
   research-only keys, services and data under `/var`. Do not assume the
-  original switch was the field value.
+  original switch was the field value. This cannot be done on the stock car
+  because there is no root SSH. The reported bootstrap branch skips the switch
+  write because its patched `check_debug_mode()` already reports debug mode;
+  verify the still-present value before finalizing.
 - [ ] **F-31 Execute the stock restore on the bench.** Flash the exact stock
   EVFS, confirm whether the retained `/var` switch still provides root SSH,
   restore the car's NCD/CPS and `/coding`, verify CAFD/NCD/menu and CheckMemory,

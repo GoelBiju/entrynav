@@ -798,3 +798,10 @@ operational.
 - The original `/var/opt/firewall/switch` value is not available on the
   unmodified car without root. It must be captured at the first root window
   before finalizing; the documented field value `02 1D` is only a fallback.
+- Clarified the capture order. NCD/CPS, `/coding`, F101/F15A and the stock EVFS
+  image are available before a flash; `/var` is not. The reported bootstrap
+  branch skips rewriting the switch, so the first root window remains the
+  correct point to capture it before the manual finalize write.
+- Separated the TRACE/HUTR coding test from the EVFS run. TRACE=01 selects
+  hybrid/DLT, not debug SSH; the EVFS flash does not need a coding write. A
+  coding write test belongs on the bench after the restore path is proven.
