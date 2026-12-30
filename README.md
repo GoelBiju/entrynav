@@ -1,115 +1,115 @@
 # EntryNav1 research
 
 Owner-authorised, evidence-led research into the first-generation BMW
-`HU_ENTRYNAV` head unit (EntryNav1, Magneti Marelli / NVIDIA Tegra) in a 2015
-BMW 318d. The immediate objective is to independently reproduce and validate
-the developer's EVFS-patch route to root SSH on a bench unit; no shell has yet
-been independently verified by this project.
+`HU_ENTRYNAV` infotainment unit ("EntryNav1") in a 2015 BMW 318d. The goal is to
+find a reliable, reversible route to a root shell on the unit, starting with a
+spare bench unit rather than the daily car.
 
-## Status — 2026-12-30 (developer evidence confirms method on one bench unit)
+> **Current status (2026-12-30):** one developer has demonstrated the leading
+> EVFS method on one matching bench unit. This project has verified the software
+> inputs offline but has not reproduced the method on hardware. No shell has
+> been independently verified by us, and no vehicle writes have been performed.
 
-- **Developer evidence received and checked:** a 13-file sanitized evidence
-  archive (all 12 manifest hashes verified) plus a report show one bench EN1
-  going from a temporary EVFS debug-manager patch to stable root SSH under
-  stock code. The initial patched EVFS was written through raw HSFZ/UDS and
-  deliberately left a `CheckMemory` mismatch. Root was then used to write
-  `/var/opt/firewall/switch` = raw bytes `04 86`, restore the original setuid
-  `debug_mode_manager-3.9.0` in place, and reboot. The stock manager read the
-  separate ext4 `/var` mount and selected debug mode. SSH returned across
-  reboots and later E-Sys coding; FIS was reported clean. See
-  [evfs-evidence-assessment-2026-12-30.md](docs/evfs-evidence-assessment-2026-12-30.md).
-  This bypasses F028/L5, HFS+, KISU and the USB dongle, but still requires a
-  temporary firmware write and a bench restore path.
+## Attack vectors at a glance
 
-- **E-Sys question resolved:** E-Sys was **not** a version-alignment or
-  programming-authorisation prerequisite. The successful unit already had the
-  exact 130.026.001 inventory. E-Sys was used to capture the EVFS PDU sequence
-  and later to repair CAFD/SVK state left incomplete by earlier manual
-  experiments. The patched image itself was written by a raw UDS client with
-  L3 authentication. The BTLD `00001ABA` L3 key was subsequently supplied
-  privately and passed the developer client's captured-response self-test
-  (the key file itself is not committed). Our car's relevant
-  HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL
-  versions match; the `00001DDF` navigation metadata version differs and our
-  car already has no extra `TYPE_C0` entries. See
-  [psdzdata-verification-2026-12-30.md](docs/psdzdata-verification-2026-12-30.md)
-  for the current bench-validation status.
+An "attack vector" here is simply a possible way in. These are research routes,
+not ready-to-run exploits. The table is ordered by current priority.
 
-- **PSdZData v4.63.11 verified:** the F30 EntryNav1 subset contains EVFS
-  `00002465 130.026.001` with the exact developer stock SHA-256
-  `6ed24c48…33eb7`. Its `debug_mode_manager-3.9.0` is 29,052 bytes with SHA-256
-  `85d94a16…09fc4`, matching both the developer and the FIS MD5/mode record.
-  The reported patch bytes reproduce the developer's patched manager hash
-  `0ed3d47b…3a8c0`. Offline rebuilding and extraction validation are recorded
-  in [psdzdata-verification-2026-12-30.md](docs/psdzdata-verification-2026-12-30.md).
-  The BTLD `00001ABA` L3 key was supplied privately and validated. Deriving it
-  via the public extractor would still require two logo images from an E-Sys
-  `resource.jar`; those are absent locally, but the supplied key passed the
-  captured-response self-test, so no derivation is now needed.
+| Route | Plain-English idea | Where it stands | Next step |
+|---|---|---|---|
+| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** One developer bench unit succeeded with a `CheckMemory` mismatch. Our stock binary, patch, offline rebuild and L3 key have been checked. Our rebuilt image has not been booted. | Bench-test on a spare with a proven stock-EVFS restore path. |
+| **HFS+ USB image (CVE-2012-2319)** | Insert a crafted HFS+ filesystem that triggers an old Linux kernel memory bug. | **Strongest known-CVE lead.** The exact vendor kernel may already contain the fix, and no exploit has been built. | Inspect our `hfsplus.ko` and reproduce safely in emulation. |
+| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strong secondary design-flaw lead.** A suspicious staging path exists, but no working update package or trigger is known. | Reverse the exact parser and recovery path on a bench. |
+| **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance.** We have not measured which services bind. `TRACE=01` does not start SSH, and no remote exploit is proven. | If EVFS stalls, measure what binds and fingerprint DLT on TCP 3490. |
+| **Media and image parsing** | Malformed MP3, MP4 or cover art is parsed by old TagLib, GStreamer or image libraries. | **Unverified.** The public EntryNav2 cover-art result has not been shown to apply to EntryNav1. | Identify exact libraries, trigger paths and process privileges; fuzz only in a lab. |
+| **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** No public pinout; the exact SoC and boot-ROM protections still need confirmation. | Identify the board and SoC on a spare; require a full dump and recovery plan. |
+| **F028 / L5 debug activation** | Use BMW's official debug-enable workflow. | **Closed for offline owner tools.** It needs online backend authority and an L5 key that is not in the available offline data. | None unless genuine online access is available. |
 
-- **Owner unit baseline:** read-only ENET F101 identified HWEL `00001703`
-  `004.002.001`, BTLD `00001ABA` **130.026.001**, CAFD `00000DED` `003.015.041`
-  and 24 SVK records across the 130.026.001 software branch. See
-  [owner-unit-baseline.md](docs/owner-unit-baseline.md).
+**These are not entry routes by themselves:**
 
-- No public, independently verified EntryNav1 shell/root exploit was found in
-  the reviewed sources. The EVFS result above is one developer bench unit with
-  raw logs and scripts, not yet our own or a second team's reproduction.
-- F028 debug activation is gated by session `0x60` plus L5 RSA signing and is
-  not available with offline E-Sys/PSdZData.
-- CAFD `TRACE=01` enables hybrid field mode (direct USB-Ethernet plus DLT),
-  not debug mode or SSH.
-- The EVFS route now has a developer reproduction on a matching 130.026.001
-  bench unit. Our exact EVFS/manager hashes and patch are now verified, and the
-  L3 key is validated; bench reproduction is still outstanding.
-  If that path stalls, the most concrete known-vulnerability lead is a
-  crafted HFS+ image against CVE-2012-2319 in the old kernel's directory
-  handling, conditional on the exact vendor kernel lacking the fix. The KISU
-  update/recovery staging path is the strongest **non-EVFS** design-flaw lead;
-  the official 110-branch `post_inst.scr` trusts files found under
-  `/aufs/kisu/install_area/`.
-- Do not test the EVFS flash on the daily car. All offline cryptographic
-  inputs are now available. The next stage is to bench-test the independently
-  rebuilt EVFS candidate and adapt the raw-UDS client for a spare unit with a
-  restore path.
-- The earlier “SSH via re-signed SWFL” discussion is **still unverified for
-  EntryNav1**. It describes a firmware re-signing capability that would need
-  BMW's private package-signing key or a verifier flaw; it is not an L5 bypass
-  or a public method. The newer EVFS report above is a different mechanism:
-  the stock descriptor was preserved and the write path accepted a mismatch.
-  EN2/EntryEvo SSH tools do not apply to our EN1 unit.
+- The **root password** only helps after a shell or login prompt is reachable.
+- **Coding a debug flag in CAFD** does not work; `TRACE=01` enables diagnostic
+  mode, not SSH.
+- **Re-signing a SWFL** (a modified firmware container) remains an unverified
+  claim. No EntryNav1 method is known; the EVFS result works by preserving the
+  stock SWE descriptor instead.
+- **EntryNav2 or EntryEvo** tools and exploits do not automatically apply to
+  this older EntryNav1 unit.
 
-## Start here
+## Research developments
 
-1. [Identifying your unit](docs/identifying-your-unit.md) — read the installed
-   HWEL, BTLD, CAFD and SWFL inventory with a read-only ENET connection, and
-   understand which tools are optional.
-2. [Owner unit baseline](docs/owner-unit-baseline.md) — confirmed SVK and what
-   the 130.026.001 branch means for the active research.
-3. [EVFS debug-patch report assessment](docs/evfs-debug-patch-assessment.md) —
-   the claimed modified-EVFS direct flash and root SSH, with its evidence gaps
-   and safety prerequisites.
-4. [Developer evidence assessment](docs/evfs-evidence-assessment-2026-12-30.md)
-   — what the new report, logs and scripts confirm, what they do not, and the
-   remaining dependencies for our car.
-5. [PSdZData verification and offline rebuild](docs/psdzdata-verification-2026-12-30.md)
-   — the independently verified EVFS/manager hashes, the rebuilt candidate,
-   the L3-key validation and the remaining bench requirements.
-6. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
-   — the retained original checklist, now mostly answered; remaining questions
-   are F15A portability, bench reproduction and second-unit confirmation.
-7. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
-   route scorecard, DLT caveat, and the direct-interface test runbook.
-8. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
-   direct-flash chain, plus HFS+, media parsers, DLT/network services, KISU
-   update/recovery and hardware hypotheses.
-9. [Experiment register](docs/experiment-register.md) — itemized tests, evidence
-   grades, success signals and stop conditions.
-10. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
-   — what the new public CarPlay lab did and did not demonstrate.
-11. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) —
-   historical request, largely fulfilled by the verified local PSdZData set.
-12. [Research log](docs/research-log.md) — dated work record and open questions.
+| Date | Development | Why it matters |
+|---|---|---|
+| 2026-12-29 | **Owner unit baseline recorded.** Read-only ENET identified the head unit and its `130.026.001` software. Eighteen SWFL versions match the developer's unit; one navigation metadata version differs. | We know which exact firmware and hashes to study. See the [owner baseline](docs/owner-unit-baseline.md). |
+| 2026-12-29 | **Public leads sorted.** F028 requires online authority; `TRACE=01` only selects hybrid/DLT mode; there is no CAFD debug switch. | Rules out dead ends and avoids repeating already-answered questions. |
+| 2026-12-29 | **First EVFS report received.** Screenshots described a modified EVFS producing root SSH. | First concrete EntryNav1 shell claim, but unverified at that point. |
+| 2026-12-30 | **Developer evidence checked.** Report, flash/live logs and scripts arrived; all 12 manifest hashes matched. E-Sys was not a prerequisite. The image was written with raw UDS, and SSH survived after the stock manager was restored. | Establishes the current leading method. It is still one developer bench unit, not an independent reproduction. |
+| 2026-12-30 | **PSdZData and offline rebuild verified.** The exact stock EVFS and debug-manager hashes matched, and the reported patch reproduces the developer's patched hash. Our rebuilt image extracts the expected patched manager. | The software inputs are checked. Our image's intermediate hashes differ from the developer's, and it has not been booted. |
+| 2026-12-30 | **L3 programming key validated.** The owner supplied it privately; it passed the developer client's captured-response self-test and an independent calculation. | Removes the cryptographic blocker. The key is not published, and this is not the L5 debug key. |
+| 2026-12-30 | **Public repositories rechecked.** Xander's repository and issue #1 were unchanged. Newer cited work covers emulation, HMI package mapping and CarPlay research. | No new EntryNav1 shell/root vector appeared; the current priorities still hold. |
+
+**Bottom line:** the EVFS route is ready for bench work, not for the road. The
+main missing proof is that our rebuilt image boots and that a spare unit can be
+safely restored. After that come F15A portability, cold-power persistence, the
+optional stock-EVFS reflash and a second-unit reproduction.
+
+## Key terms
+
+| Term | Plain-English meaning |
+|---|---|
+| **EntryNav1 / EN1** | First-generation BMW `HU_ENTRYNAV` head unit. |
+| **Root shell / SSH** | A full administrative command prompt; SSH is the remote login service used to reach it over a network. |
+| **EVFS** | An early filesystem partition on the unit that contains boot-time firmware and the debug manager. |
+| **SWFL / SWE** | BMW's firmware container format and its signed metadata/descriptor. |
+| **HSFZ / UDS** | Diagnostic protocol used over Ethernet to read or flash control units. |
+| **L3 key** | Private programming-authentication key used to enter the flashing session. It is not the L5 debug key. |
+| **F15A** | A 13-byte fingerprint written during programming. Whether ours can be reused on another unit is unproven. |
+| **F028 / L5** | BMW's official debug activation path and the higher-level key needed for it. |
+| **CheckMemory** | A flash-time consistency check. In the developer's report, a mismatch did not stop the unit booting. |
+| **CAFD** | BMW coding data. Values here control vehicle/head-unit features. |
+| **TRACE=01** | A CAFD value that enables diagnostic/logging mode. It does not enable SSH. |
+| **KISU** | BMW's software update and recovery framework. |
+| **DLT** | A diagnostic logging protocol and daemon. |
+| **Bench unit / restore path** | A spare unit plus a proven way to return it to stock if a flash fails. |
+
+## Start here: reading path
+
+### Understand the target
+
+- [Identifying your unit](docs/identifying-your-unit.md) — read the installed
+  HWEL, BTLD, CAFD and SWFL inventory with a read-only ENET connection, and
+  understand which tools are optional.
+- [Attack-vector assessment](docs/attack-vectors.md) — the full reasoning,
+  evidence and open questions behind the table above.
+- [Owner unit baseline](docs/owner-unit-baseline.md) — the confirmed inventory
+  for our car and what the `130.026.001` branch means.
+
+### The active EVFS route
+
+- [EVFS debug-patch report assessment](docs/evfs-debug-patch-assessment.md) —
+  the original modified-EVFS direct-flash claim, with its evidence gaps and
+  safety prerequisites.
+- [Developer evidence assessment](docs/evfs-evidence-assessment-2026-12-30.md)
+  — what the report, logs and scripts confirm, what they do not, and the
+  remaining dependencies for our car.
+- [PSdZData verification and offline rebuild](docs/psdzdata-verification-2026-12-30.md)
+  — the independently verified EVFS/manager hashes, the rebuilt candidate,
+  the L3-key validation and the remaining bench requirements.
+- [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
+  — the retained original checklist, now mostly answered. Remaining questions
+  are F15A portability, bench reproduction and second-unit confirmation.
+
+### Other routes, plans and records
+
+- [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
+  route scorecard, DLT caveat and the direct-interface test runbook.
+- [Experiment register](docs/experiment-register.md) — itemized tests, evidence
+  grades, success signals and stop conditions.
+- [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
+  — what the public CarPlay lab did and did not demonstrate.
+- [130.026.001 artifact request](docs/artifact-request-130.026.001.md) —
+  historical request, largely fulfilled by the verified local PSdZData set.
+- [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout
 
@@ -138,7 +138,10 @@ reports/
   private/            # live output; Git-ignored except for .gitkeep
 ```
 
-### Tools
+## Tools
+
+None of the scripts here flashes a unit or writes coding. The EVFS builder only
+creates an offline candidate file.
 
 The read-only inventory helper is the vendored, MIT-licensed
 [entrynav1-recon](third_party/entrynav1-recon/README.md) script:
@@ -159,10 +162,10 @@ python3 tools/hu_direct_probe.py --help
 python3 -m unittest tests/test_hu_direct_probe.py -v
 ```
 
-It is intended for the later `TRACE=01` test over `192.168.0.2` with a DUB-E100
-or AX88772B adapter in the armrest USB port. It only performs TCP connects,
-optional passive banner reads, one well-formed DLT version query and passive
-DLT capture. See the assessment's runbook before using it.
+It is intended for the fallback `TRACE=01` test over `192.168.0.2` with a
+DUB-E100 or AX88772B adapter in the armrest USB port. It only performs TCP
+connects, optional passive banner reads, one well-formed DLT version query and
+passive DLT capture. See the assessment's runbook before using it.
 
 The offline EVFS builder requires the exact stock EVFS SWFL and `python-lzo`.
 It does not read an L3 key, contact a vehicle or perform a flash:
