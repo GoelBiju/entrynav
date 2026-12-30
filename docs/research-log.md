@@ -829,3 +829,32 @@ operational.
   named repair route for the F101 SVK placeholder and a possible coding
   fallback for a responsive unit, but it cannot reach a dead BTLD/UDS or
   replace the vehicle-specific backup.
+
+## 2026-12-30 — Public developer repositories compared
+
+- Reviewed [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) at
+  initial release commit `70788f5` (MIT). It contains a public
+  build/preflight/unlock/root-window/restore CLI, UDS transport and builder.
+  The README states the manual procedure was bench-verified, while the complete
+  CLI has not been rerun end to end.
+- Running the public first-developer builder against our stock SWFL with the
+  private Python environment reproduced its published `a44b39…` image exactly.
+  The public builder leaves the active TNC index branch at 2,043 while the
+  modified data node reports 2,046 and uses an EOS-form LZMA stream with a
+  rewritten size header. The second developer's `2e575f98…` image updates the
+  branch to 2,046 and uses known-size LZMA1 without an EOPM. Both images were
+  reported as bench-tested on their respective units. The exact index-tolerance
+  difference is unresolved; our builder continues to target the second image.
+- The public first-developer `restore` command is not a complete field-mode
+  restore. It preflights F101 (so cannot help when the unit no longer reports
+  the expected BTLD/EVFS), defaults F15A to the reference car, has no voltage
+  gate or automatic cleanup, leaves the `/var` switch untouched and does not
+  restore coding or SVK. The second private client adds the per-car F15A,
+  safety gates, cleanup and an unexecuted assume-BTLD stock fallback.
+- The named second-car tooling repository,
+  `lerngaertenforchheim/carplay-f31-entrynav`, is private and returned
+  not-found. The accessible public repository under the same account is a
+  hardware teardown of a separate 110.x unit. That teardown reports Tegra
+  3/T30 and no async UART on its baseboard, whereas our exact 130.026.001
+  kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`; its physical findings must not
+  be transferred to our branch without matching the hardware.

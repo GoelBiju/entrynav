@@ -21,10 +21,19 @@ hash match has been verified. Our own bench validation remains.
 finalization and coding restore succeeding on a second F31 316d. The handoff
 shows the raw EVFS flash overwrites the car's `/coding` and SVK, and that a
 dark display was caused by residual flash/CommunicationControl state and
-cleared by cleanup. The corrected image builder reproduces that car's
-hardware-tested SWFL. See
+cleared by cleanup. The second developer's corrected image builder, matched by
+our public implementation, reproduces that car's hardware-tested SWFL. See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 This page remains the original first-unit report assessment.
+
+**Public implementation update:** the first developer's public repository,
+[BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1), now packages the
+manual procedure as a CLI with its own builder and a stock-restore subcommand.
+That builder reproduces the separately bench-tested `a44b39…` image, which
+differs from the second developer's `2e575f98…` image. Its complete CLI has
+not been rerun end to end, and its restore command is not a full field-mode or
+dead-unit recovery. See the
+[public-tooling comparison](evfs-evidence-assessment-2026-12-30.md#public-implementations-and-patch-image-variants-2026-12-30).
 
 ## Verdict
 
@@ -276,9 +285,11 @@ not evidence that this EN1 function or direct-flash flaw exists there.
    would still need the two E-Sys `resource.jar` logo images, but that is no
    longer necessary.
 2. **PSdZData and image verification complete:** EVFS `00002465 130.026.001`,
-   the stock manager and the patch bytes have been verified. The corrected
-   builder now reproduces the second car's hardware-tested SWFL (`2e575f98…`)
-   exactly; the earlier `7cb624db…` candidate is superseded. See
+   the stock manager and the patch bytes have been verified. The second
+   developer's builder and our public implementation reproduce the second
+   car's hardware-tested SWFL (`2e575f98…`) exactly; the earlier `7cb624db…`
+   candidate is superseded. The first developer's public builder reproduces
+   its separately bench-tested `a44b39…` image. See
    [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
 3. **Our own bench:** first take the car's NCD/CPS and `/coding` backup, read its
    own F15A, and use a reviewed client with voltage gating and post-flash

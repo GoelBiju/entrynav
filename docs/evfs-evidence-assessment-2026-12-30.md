@@ -12,8 +12,8 @@ paths are present in the raw pack and remain private.
 EVFS flash and finalization on a second F31 316d. That run also showed that the
 raw flash overwrites vehicle-specific `/coding` and SVK, and that a dark display
 after the flash was caused by residual CommunicationControl state and cleared by
-cleanup. The corrected public builder reproduces that car's hardware-tested
-image (`2e575f98…`). See
+cleanup. The second developer's corrected builder and our public implementation
+reproduce that car's hardware-tested image (`2e575f98…`). See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 The original assessment below remains the first-unit evidence record.
 
@@ -214,13 +214,60 @@ The remaining list is therefore:
 5. **Image validation:** our earlier rebuilt candidate was missing the active
    TNC index-branch update and used an incorrect LZMA form. The corrected
    builder, using [lzma1_noeos.c](../tools/lzma1_noeos.c), reproduces the
-   second car's hardware-validated SWFL exactly.
+   second car's hardware-validated SWFL exactly. The first developer's public
+   builder separately reproduces its bench-tested `a44b39…` image with an
+   unmodified index branch; the two variants are described below.
+
+## Public implementations and patch-image variants (2026-12-30)
+
+The first developer's public repository,
+[BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1), is available at
+initial release commit `70788f5` under the MIT licence. It packages an
+end-to-end CLI (`build`, `preflight`, `unlock`, `root-window`, `restore`), the
+UDS transport and a builder. Its README states that the underlying manual
+steps were bench-verified but that the packaged CLI has not been rerun end to
+end.
+
+The second developer's named EVFS tooling repository
+`lerngaertenforchheim/carplay-f31-entrynav` is private and returned GitHub
+not-found during this review; the second side here is verified against the
+supplied private handoff package. The second developer's accessible public
+repository is a hardware teardown of a different 110.x/T30 unit, not the EVFS
+tooling for the 130.026.001 car.
+
+The two patch images are both bench-tested but differ:
+
+- the first developer's public builder produces `a44b39…`. The manager's
+  UBIFS data node reports 2,046 bytes while the active TNC index branch
+  remains at 2,043; the LZMA stream is EOS form with the known-size header
+  rewritten.
+- the second developer's builder produces `2e575f98…`. Both the data node and
+  its index branch are 2,046, and the stream is known-size LZMA1 without an
+  end marker.
+
+We reproduced both outputs with the local stock image and private Python
+environment. Both units are reported to have booted their respective images.
+The exact reason the first image tolerates the unchanged branch is not
+established, so it would be inaccurate to describe the index update as
+universally required. Our public builder follows the second developer's
+internally consistent image because it matches the second-car tooling and
+recovery workflow. Our earlier, distinct `7cb624db…` candidate remains
+superseded.
+
+The first developer's public `restore` command has recovery limits: preflight
+requires F101 to still report BTLD and EVFS `00002465`; `--f15a` defaults to the
+reference car; there is no voltage gate or automatic post-flash cleanup; it does
+not clear `/var/opt/firewall/switch`; and it does not restore NCD/CPS,
+`/coding` or the F101 SVK. It restores the stock EVFS image but not normal
+field mode. The second handoff client adds per-car F15A, voltage gating, image
+allow-listing and cleanup, with an unexecuted assume-BTLD stock fallback.
 
 ## Reproduction outline
 
 1. Verify the stock EVFS/manager hashes and read the car's own F15A.
 2. Take a pre-flash NCD/CPS and `/coding` backup for that car, or do not flash.
-3. Rebuild with the corrected builder and check for SWFL SHA-256 `2e575f98…`.
+3. Rebuild with the second developer's builder and check for SWFL SHA-256
+   `2e575f98…`.
 4. On a bench unit, use the captured preconditions, Programming session 02,
    L3 auth, the car's own F15A, EVFS erase, three download segments, reset.
 5. Clear residual flash/CommunicationControl modes; confirm the display and

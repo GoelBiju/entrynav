@@ -2,8 +2,9 @@
 
 **Date:** 2026-12-30  
 **Status:** restore method and offline kit checker. No stock-EVFS reflash or
-end-to-end restore has been executed. The private flash client supports the
-stock image, but that recovery path still needs a bench test.
+end-to-end restore has been executed. Both the first developer's public
+restore command and the second developer's private stock fallback exist, but
+neither path has been bench-validated end to end.
 
 ## Bottom line
 
@@ -16,7 +17,7 @@ restore the car's coding.
 
 The complete unwind therefore has four parts:
 
-1. flash the stock EVFS with the reviewed raw-UDS client;
+1. flash the stock EVFS with a reviewed raw-UDS client;
 2. restore the car's own pre-flash NCD/CPS and six `/coding` files;
 3. restore the original `/var` switch state and remove research-only access;
 4. resolve the remaining F101 SVK entry with E-Sys/SVKManager if a stock
@@ -26,7 +27,7 @@ Parts 1–3 form the proposed procedure. Part 4 is **not solved** by this method
 
 | Item | After stock-EVFS reflash | Status |
 |---|---|---|
-| EVFS container and `debug_mode_manager-3.9.0` | Stock image restored; expected `CheckMemory` result `71 01 02 02 00` | Supported by the private client; not executed end to end |
+| EVFS container and `debug_mode_manager-3.9.0` | Stock image restored; expected `CheckMemory` result `71 01 02 02 00` | Supported by both stock-capable clients; not executed end to end |
 | NCD/CPS and six `/coding` files | Overwritten again by the stock EVFS flash; must be restored from that car's pre-flash backup | Backup, dry-run and manual restore operations were used on the second car; the complete wrapper was not rerun |
 | `/var` debug switch and research keys | Normal `/var` content survives the EVFS flash | Must be restored or removed explicitly |
 | F101 entry for `SWFL_00002465` | Left as `TYPE_46_46464646_070_070_070` after the reported patched-flash/coding restore | Open; E-Sys/SVKManager may be required |
@@ -130,6 +131,43 @@ Its success summary intentionally does **not** print the VIN, F15A or switch
 bytes. It also does not replace the private helper's cryptographic NCD
 verification, and it does not flash or write anything.
 
+## Public and private client differences
+
+The first developer's [public repository](https://github.com/BimmerSLO/entrynav1)
+contains an MIT-licensed CLI with `build`, `preflight`, `unlock`,
+`root-window` and `restore` commands. Its README says the underlying manual
+steps were bench-verified, but the packaged CLI has not been rerun end to end.
+Its documented workflow targets Windows with PuTTY; it is not a native macOS
+implementation.
+For recovery, its `restore` command has four important limits:
+
+- it runs preflight first and requires F101 to still report BTLD `00001ABA` and
+  EVFS `SWFL_00002465_130_026_001`; it has no assume-BTLD fallback;
+- `--f15a` defaults to the reference unit's 13-byte value, so this car's own
+  fingerprint must be supplied;
+- it has no charger-voltage gate and no automatic post-flash cleanup; and
+- it does not clear `/var/opt/firewall/switch`. After it flashes stock EVFS,
+  an existing `04 86` switch still selects debug mode. Its printed “normal
+  field mode” message is therefore not a complete field-mode restore. It also
+  does not restore NCD/CPS, `/coding` or the F101 SVK entry.
+
+The second developer's private client adds automatic reading of each car's F15A,
+a DME-voltage gate, image allow-listing and post-flash cleanup. Its stock-image
+`--assume-btld` fallback accepts an explicit saved F15A, but that fallback was
+prepared and not executed. It is the more appropriate client for this car, but
+it is not a proven brick-recovery tool either.
+
+Do not mix the two patch-image variants or their paired tools:
+
+- the first developer's public builder produces `a44b39…`; and
+- the second developer's builder, and this repository's builder, produce
+  `2e575f98…`.
+
+Both are bench-tested on their respective 130.026.001 units. The exact UBIFS
+index consistency difference between them is unresolved; this project uses
+the second image because it matches the second-car flashing and restore
+workflow.
+
 ## Restore order
 
 These steps are for the bench after the backup and stock image are frozen and
@@ -138,11 +176,13 @@ multi-minute write.
 
 ### 1. Flash the stock EVFS
 
-Use the reviewed private client with the stock image and the car's own F15A.
-The client already recognises the stock hash and performs post-flash cleanup.
-Pass the stock image's exact SHA-256 and use its voltage gate. The client's
-documented `--assume-btld` mode is restricted to the stock image and an explicit
-saved F15A, for the case where the unit no longer answers F101/BTLD.
+Use the reviewed second-car private client with the stock image and the car's
+own F15A. It already recognises the stock hash and performs post-flash cleanup.
+Pass the stock image's exact SHA-256 and use its voltage gate. Its documented
+`--assume-btld` mode is restricted to the stock image and an explicit saved
+F15A, for the case where the unit no longer answers F101/BTLD. The first
+developer's public `restore` command is an alternative only under the limits
+above.
 
 If the unit still boots and answers identification, use normal identification.
 Do not use the assume-BTLD fallback merely because identification is slow.
@@ -231,8 +271,9 @@ E-Sys is useful, but it is not a single substitute for the stock image,
 vehicle-specific coding backup and a bootloader that still answers.
 
 - **Stock EVFS reflash:** E-Sys is not required if the unit still answers
-  diagnostics. The private raw-UDS client accepts the exact stock image. That
-  stock-recovery route is still unexecuted. If BTLD/UDS no longer answers,
+  diagnostics. Both raw-UDS clients accept the exact stock image. The public
+  client's restore path is still unexecuted end to end, and the private
+  client's stock fallback was not executed. If BTLD/UDS no longer answers,
   E-Sys cannot reach the unit either.
 - **Coding restore:** after a successful stock reflash, keep the debug switch
   so root SSH returns, then restore NCD/CPS and `/coding` with the private
@@ -254,24 +295,35 @@ recoverable bench.
 
 ## Brick recovery limits
 
-The private client can flash the stock image through the captured raw-UDS
-sequence, including a prepared fallback that assumes BTLD `00001ABA` and uses a
-saved explicit F15A. That fallback was prepared but **not executed** on the
-second car.
+The second-car private client can flash the stock image through the captured
+raw-UDS sequence, including a prepared fallback that assumes BTLD `00001ABA`
+and uses a saved explicit F15A. That fallback was prepared but **not executed**
+on the second car. The first developer's public CLI has a `restore` command,
+but its preflight requires the unit to still report the expected BTLD and EVFS
+inventory, so it is not a fallback for that situation.
 
 There is still no verified blind recovery for a dead BTLD or storage failure,
 and no UART console available on this unit. A spare with a full backup and a
 tested physical recovery path is required before risking the daily car. Do not
 describe the stock image as an unconditional brick-recovery guarantee.
 
-## Why there is no automatic one-click restore
+## Automation and verification status
 
-The stock-EVFS flash has not been run end to end, the coding backup/restore
-wrapper was not rerun end to end on the second car and the SVK entry remains
-open. Adding a script that sequences these unverified writes would conceal those
-gaps and create another risk surface. The offline checker is deliberately
-read-only. The flash and coding commands remain separate, explicit operator
-actions until a full bench restore is demonstrated.
+The first developer's public repository now includes automated `unlock` and
+`restore` commands. Its README states that the underlying steps were executed
+manually and that the complete CLI has not been rerun end to end. Its
+preflight-dependent restore does not cover a unit that can no longer report
+the expected inventory, and it does not restore field mode, coding or SVK.
+
+The second developer's private client has the stronger per-car safety checks
+and a prepared but unexecuted assume-BTLD stock path. The coding restore wrapper
+was also not rerun end to end, and the SVK entry remains open. No single chain
+has been demonstrated from a bricked state back to a normal field-mode unit.
+
+This repository therefore does not add another destructive wrapper. The
+offline checker is deliberately read-only; the flash and coding commands
+remain separate, explicit operator actions until a full bench restore is
+demonstrated.
 
 ## Why TRACE=01 is not part of the EVFS run
 
@@ -300,5 +352,6 @@ afterwards.
 
 Related records: [second-car handoff](evfs-second-car-handoff-2026-12-30.md),
 [EVFS evidence assessment](evfs-evidence-assessment-2026-12-30.md),
+[first developer's public implementation](https://github.com/BimmerSLO/entrynav1),
 [experiment register](experiment-register.md), and
 [restore-kit checker](../tools/evfs_restore_kit.py).

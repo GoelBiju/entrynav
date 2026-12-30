@@ -92,7 +92,7 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
    HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL versions match the reference
    unit; our `00001DDF` navigation metadata version differs and our car has no
    extra old TYPE_C0 entries. Our own car remains untested. PSdZData v4.63.11
-   matches the stock EVFS/manager hashes, the corrected builder reproduces the
+   matches the stock EVFS/manager hashes, our builder reproduces the
    second-car hardware-tested image, and the supplied L3 key passed the
    captured-response self-test. See the
    [second-car assessment](evfs-second-car-handoff-2026-12-30.md) and

@@ -18,7 +18,7 @@ inventory, and our car's relevant baseline matches. See
 **Later second-car handoff:** a separate developer reports the same flash and
 finalize succeeding on another F31 316d. That run read its own F15A from F101,
 restored vehicle-specific coding and fixed a dark display by clearing residual
-flash/CommunicationControl state. The corrected builder reproduces that car's
+flash/CommunicationControl state. The second developer's builder reproduces that car's
 hardware-tested image. See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 

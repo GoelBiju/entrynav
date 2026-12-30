@@ -57,18 +57,28 @@ padding to the same 2,048-byte stride. `ubireader_extract_files` on the
 resulting UBI extracts `debug_mode_manager-3.9.0` with SHA-256
 `0ed3d47b…3a8c0`. That is the main functional validation of the file patch.
 
-Changing the data node also requires updating the active TNC index branch that
-records its length. In this exact stock image the branch is branch 2 of the
-188-byte index node at PEB 370, intra-LEB offset 38,400 (raw UBI file offset
-48,539,136). Its entry for LEB 361 / offset 8,712 changes from 2,043 to 2,046,
-and the index-node CRC is recomputed. The first public builder omitted that
-index update and used Python's EOS-emitting LZMA path; its `7cb624db…` output
-is superseded and must not be used.
+The second developer's builder also updates the active TNC index branch that
+records the data-node length. In this exact stock image the branch is branch 2
+of the 188-byte index node at PEB 370, intra-LEB offset 38,400 (raw UBI file
+offset 48,539,136). Its entry for LEB 361 / offset 8,712 changes from 2,043 to
+2,046, and the index-node CRC is recomputed.
+
+This builder difference is not as simple as “the index update is always
+required.” The first developer's public
+[BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) builder
+independently produces the bench-tested `a44b39…` image. Inspection shows that
+image reports a 2,046-byte data node while its index branch remains 2,043, and
+its LZMA stream uses EOS form with the known-size header rewritten. Both
+hardware-tested images booted their own units. The exact UBIFS tolerance or
+compression difference that allows this is unresolved. We use the second
+developer's `2e575f98…` image because it is internally consistent and matches
+the second-car tooling. Our earlier, separate `7cb624db…` candidate is
+superseded and must not be used.
 
 The stock container uses a known-size LZMA1 stream **without** an
 end-of-payload marker. The helper [lzma1_noeos.c](../tools/lzma1_noeos.c) uses
 liblzma's `LZMA1EXT` filter to reproduce that shape. With that helper and
-`python-lzo`, the corrected builder produces:
+`python-lzo`, this project's builder reproduces the second developer's output:
 
 - patched UBI SHA-256
   `4ca5737b7bf913d0e171063ad4bcc33260137965f9cd5c25b0cae78158bf89bc`;

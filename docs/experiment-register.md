@@ -12,13 +12,23 @@ F31 car) now report a successful EVFS flash, finalization and debug SSH. The
 second run also showed that the raw flash overwrites `/coding` and the SVK and
 that residual flash/CommunicationControl state can keep the display dark until
 cleanup. The second-car hardware-tested image (`2e575f98…`) has been reproduced
-byte-for-byte by our corrected offline builder. Our own car remains untested.
+byte-for-byte by our builder. The first developer's public builder produces a
+different, independently bench-tested `a44b39…` image. Our own car remains untested.
 The next safe step is a preflight NCD/CPS and `/coding` backup, followed by a
 spare-unit run with a proven stock-EVFS restore and the full cleanup/restore
 sequence. The [stock-restore method](evfs-stock-restore-2026-12-30.md) and
 offline kit checker now define that unwind, but the stock reflash is still
 unexecuted and the F101 SVK entry remains open. All other tracks are secondary
 unless that route fails.
+
+The first developer's public CLI at
+<https://github.com/BimmerSLO/entrynav1> implements the manual unlock flow and
+a stock `restore` command, but its complete CLI has not been rerun end to end.
+Its restore requires F101 to report the expected inventory, defaults F15A to the
+reference unit, does not clear the `/var` debug switch, and does not restore
+coding or SVK. The second developer's
+car-tooling repository is private; the supplied handoff package is the
+comparison source for that side.
 
 Some private correspondence received during this project is intentionally not
 summarized in this public repository. Any unverified claim from that material
@@ -96,9 +106,11 @@ F101 SVK entry was not fully restored. The dark display was
 caused by residual flash/CommunicationControl state and was cleared by
 cleanup; the updated client does this automatically. An F101
 `SWFL_00002465` `TYPE_46` placeholder remains after coding restore. The
-corrected public builder reproduces the second car's hardware-tested SWFL
-(`2e575f98…`) byte-for-byte. Our own car, a brick-recovery run and cold-power
-testing remain open. See
+second developer's builder and our public implementation reproduce the second
+car's hardware-tested SWFL (`2e575f98…`) byte-for-byte. The first developer's
+public builder reproduces its own bench-tested `a44b39…` image, which differs in
+its UBIFS index branch and LZMA form. Our own car, a brick-recovery run and
+cold-power testing remain open. See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 
 - [x] **F-01 Evidence and provenance.** Obtain the sanitized raw flash and SSH
@@ -144,12 +156,15 @@ testing remain open. See
   (`0xffffffff`) or must change. Preserve the SWE descriptor and wrapper
   metadata for the first test; recompress the UBI, preserve the expected
   length/header, and verify the final SWFL decompresses byte-for-byte to the
-  intended UBI before any flash. *(2026-12-30 corrected: the first public
-  builder omitted the active TNC index-branch length/CRC update and used an
-  EOS-emitting LZMA stream. The corrected builder with
+  intended UBI before any flash. *(2026-12-30 corrected: our earlier builder
+  omitted the active TNC index-branch length/CRC update and used an
+  EOS-emitting LZMA stream. The second developer's builder with
   [lzma1_noeos.c](../tools/lzma1_noeos.c) reproduces the hardware-tested
-  second-car image `2e575f98…` exactly. Bench validation is still required for
-  our own flash.)*
+  second-car image `2e575f98…` exactly. The first developer's public builder
+  independently reproduces its bench-tested `a44b39…` image with the index
+  branch left at 2,043 while the data node reports 2,046; the exact index
+  tolerance is unresolved. Both variants need matching tooling and bench
+  validation is still required for our own flash.)*
 - [ ] **F-07 Determine what actually accepts the modified image.** Establish
   why the reported `CheckMemory` mismatch did not block boot. Separate
   client-side E-Sys checks from ECU-side verification, and verify whether
@@ -271,7 +286,11 @@ testing remain open. See
   *(2026-12-30: a tested macOS/Linux client is in the private second-car
   handoff, with explicit gateway/local IP, F15A auto, voltage gate and automatic
   post-flash cleanup. It has not been reviewed or integrated into this public
-  repository.)*
+  repository. The first developer's public MIT CLI now provides another
+  implementation with build/preflight/unlock/restore commands, but its complete
+  CLI has not been rerun end to end; its restore defaults F15A to the reference
+  unit, requires the expected F101 inventory and does not clear the `/var`
+  switch.)*
 - [ ] **F-26 Test the optional clean final state.** After writing the persistent
   switch and restoring the manager, test whether reflashing the stock EVFS
   preserves `/var` and SSH while making CheckMemory/SWE integrity correct.
@@ -293,6 +312,10 @@ testing remain open. See
   `TYPE_46_46464646_070_070_070`. Repair it with E-Sys/SVKManager or an
   equivalent authoritative tool; do not reflash the EVFS for it. Verify the
   inventory, CAFD and NCD after repair on a bench unit.
+- [ ] **F-29 Reconcile the first-run E-Sys scope count.** The scope summary
+  names 13 SWFLs while the report says 18. Decide whether this is a summary
+  filter or a different count; keep it as an evidence-provenance caveat, not a
+  reason to reflash.
 - [ ] **F-30 Capture the original persistent state before finalizing.** At the
   first root window, before the finalize helper writes `04 86`, record whether
   `/var/opt/firewall/switch` exists, download its exact bytes and inventory
@@ -314,11 +337,13 @@ testing remain open. See
   E-Sys is not installed in this workspace. It does not recover an
   unresponsive BTLD and is not a substitute for the car-specific backup when
   exact `/coding` bytes are required.
-- [ ] **F-29 Reconcile the first-run E-Sys scope count.** The scope summary
-  names 13 SWFLs while the report says 18. Decide whether this is a summary
-  filter or a different count; keep it as an evidence-provenance caveat, not a
-  reason to reflash.
-
+- [ ] **F-33 Reconcile the two known-good patch-image variants.** The first
+  developer's public builder reproduces the bench-tested `a44b39…` image, whose
+  data node reports 2,046 bytes while its index branch remains 2,043. The
+  second developer's builder, matched by ours, updates the branch to 2,046 and
+  produces `2e575f98…`. Establish on a bench whether the difference is
+  compression/padding tolerance or another variable before generalising across
+  firmware. The current own-car plan uses the second variant.
 ## Track H: HFS+ / CVE-2012-2319
 
 ### What is independently supported
@@ -617,7 +642,7 @@ through `do_mount_overlay`. Full details and hashes are in the
   the 2026-12-29 issue review the closest public statement described commercial
   SWE signing capability; no EN1 SSH proof was shown.
 - [ ] **S-02 Separate EN1 from EN2.** Confirm the claimant's head unit is
-  first-generation EntryNav1 (T20-era, Linux 3.1.10, BTLD 00001ABA) rather than
+  first-generation EntryNav1 (130.026/Tegra 2x branch, Linux 3.1.10, BTLD 00001ABA) rather than
   EntryNav2/EntryEvo or NBT EVO. Commercial “EntryNav” tools and SSH Feature
   Installer codes generally target EntryNav2; do not transfer their results.
 - [ ] **S-03 Map the signing layers.** From official public SWFL/SWUP/SWIP files,
@@ -692,7 +717,9 @@ through `do_mount_overlay`. Full details and hashes are in the
 - [ ] **W-01** Locate card-edge UART/console on a spare module or with a
   documented pinout; use the cracked root password only at a real login prompt.
 - [ ] **W-02** Confirm SoC and RCM PID before considering physical recovery;
-  do not assume classic Fusee Gelee on T20.
+  the exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`, while the
+  second developer's public 110.x teardown reports Tegra 3/T30 and no baseboard
+  UART. Do not transfer T30 or T20 RCM details across branches.
 - [ ] **W-03** Full NAND/eMMC dump is a recovery prerequisite, not an entry
   route.
 
@@ -708,10 +735,11 @@ through `do_mount_overlay`. Full details and hashes are in the
 
 ## Convergent next strategy
 
-1. The gate-zero inventory, matching EVFS/APPKERN/rootfs sources, corrected
-   image builder, BTLD L3 key and F15A auto-read method are all demonstrated or
-   verified. The corrected builder reproduces the second-car hardware-tested
-   SWFL (`2e575f98…`) byte-for-byte.
+1. The gate-zero inventory, matching EVFS/APPKERN/rootfs sources, image
+   builders, BTLD L3 key and F15A auto-read method are all demonstrated or
+   verified. Our builder reproduces the second-car hardware-tested SWFL
+   (`2e575f98…`) byte-for-byte; the first developer's public builder produces
+   the separate bench-tested `a44b39…` image.
 2. For our car, read its own F15A and take a pre-flight NCD/CPS plus `/coding`
    backup before any flash. Review the supplied raw-UDS client, test on a spare
    unit with a verified stock-EVFS restore, and keep the daily car out of the

@@ -27,7 +27,7 @@ backup/restore and cleanup are mandatory parts of the procedure.
 
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
-| Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and the SVK record; NCD/CPS and `/coding` were restored, but the F101 SVK placeholder remained. Residual flash/CommunicationControl state can keep the display dark until cleanup. Our stock EVFS/manager hashes, corrected rebuild, L3 key and offline restore-kit checker are verified. | Back up the car's own coding, capture the original switch and test the stock reflash → coding restore → field-mode sequence on a spare. Resolve the F101 `TYPE_46` placeholder with E-Sys/SVKManager. Our car and brick recovery remain untested. | **Highest-impact route; two developer units, bench/car validation still needed** |
+| Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and the SVK record; NCD/CPS and `/coding` were restored, but the F101 SVK placeholder remained. Residual flash/CommunicationControl state can keep the display dark until cleanup. Our stock EVFS/manager hashes, builder, L3 key and offline restore-kit checker are verified. Two bench-tested patched-image variants are known; the first developer's public CLI and the second-car handoff use different ones. | Back up the car's own coding, capture the original switch and test the stock reflash → coding restore → field-mode sequence on a spare. Resolve the F101 `TYPE_46` placeholder with E-Sys/SVKManager. Our car and brick recovery remain untested. | **Highest-impact route; two developer units, bench/car validation still needed** |
 | Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
 | KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. | Whether a hostile SWPC reaches the scan before signature acceptance, and whether its traversal/symlink entry passes the entry-name filter. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
@@ -49,7 +49,7 @@ superseded; the corrected versions are the ones used in this repository.
 | F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. |
 | `fw-debug-mode.service` / coding flag | Initial hope that a CAFD debug flag would enable `sshd` through `debug_mode_manager` | CAFD typo `000009C8` corrected to `00000DED`. The only debug-shaped CAFD name is unrelated Bluetooth tracing. `TRACE=01` gives hybrid/DLT, not debug. The systemd unit is an orphan with no `[Install]`; debug mode is selected by `/var/opt/firewall/switch` or `debug_mode_manager start`. |
 | Root password | Unbroken DES hash; a distributed cracking effort was requested | Solved and verified by multiple people against 130.016/130.026 shadows. It is a post-entry credential, not a route. The older 010 image uses a different MD5-crypt hash. |
-| SoC / RCM | T30/Fusee Gelee was considered a promising physical route | Production 130.x evidence points to T20. The classic public Fusee Gelee path should not be assumed for T20; the 110.x chip still needs direct inspection. Reclassified as an uncertain hardware project. |
+| SoC / RCM | The earlier notes alternated between T20 and T30 | The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`, supporting a Tegra 2/T20-family unit. The second developer's public 110.x teardown identifies that separate unit as Tegra 3/T30 and found no async UART on its baseboard. Hardware findings are branch-specific; RCM access on the hidden card-edge is unexecuted. |
 | SWFL readability | Unknown whether SWFL containers were encrypted and unreadable | SWE metadata blocks are signed, not encrypted. EVFS/AFS/kernel containers are readable offline for inspected 130.x versions. Exact matching versions still matter. |
 | TRACE coding | Initially only reference images showed `TRACE=01` | A live 130.026 car shipped at `00` and was coded to `01` with normal NCD (`10 41`, level `0x01`), clean readback and reboot. Hybrid/DLT can therefore be enabled by the owner. |
 | Direct USB-Ethernet network | Firmware-derived only | Whether 3490/3804/3806/48925 actually bind on `usbDLink0` is still unmeasured on a car. This is the fallback recon experiment if the EVFS bench path stalls. |
@@ -101,6 +101,41 @@ field-mode boot still need to be executed on a bench. The F101
 `SWFL_00002465` record remains an open SVK repair, not something the coding
 helper restores. The full order and limitations are in the
 [EVFS stock-restore method](evfs-stock-restore-2026-12-30.md).
+
+### Public first-developer implementation and two patch-image variants
+
+The first developer has a public MIT implementation at
+[BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1), initial release
+`70788f5`. It provides an end-to-end CLI (`build`, `preflight`, `unlock`,
+`root-window`, `restore`), the UDS handling and a builder. Its README says the
+underlying manual steps were executed on the bench, but the packaged CLI has
+not been rerun end to end.
+
+Its builder reproduces a different bench-tested 130.026.001 image,
+`a44b39…`, from the second developer's `2e575f98…`. Inspecting both images
+shows the concrete difference:
+
+- `a44b39…` updates the manager's UBIFS data-node length to 2,046 but leaves
+  the active TNC index branch at 2,043; its LZMA output is EOS form with a
+  rewritten known-size header.
+- `2e575f98…` updates both the data node and its index branch to 2,046 and
+  uses a known-size LZMA1 stream without an end marker.
+
+Both images reportedly booted their respective units. The reason the first
+image is tolerated with the unchanged branch is not established, so we should
+not claim the index update is universally mandatory. This project follows the
+second image because it is internally consistent and matches the second-car
+tooling; our earlier, separate `7cb624db…` candidate remains superseded.
+
+The first developer's public `restore` command is not a complete brick or
+field-mode restore. It preflights F101 and requires BTLD `00001ABA` and EVFS
+`SWFL_00002465_130_026_001` to still be reported; it defaults F15A to the
+reference car's value; and it does not clear `/var/opt/firewall/switch` or
+restore NCD/CPS, `/coding` or the SVK. The second handoff client adds per-car
+F15A, a voltage gate, automatic post-flash cleanup and a prepared (but
+unexecuted) assume-BTLD stock fallback. The second developer's EVFS tooling
+repository is private (GitHub returned not-found); this comparison uses the
+supplied handoff package.
 
 A second screenshot reports the stable phase. From the root window on the
 patched-EVFS boot, the reporter wrote `/var/opt/firewall/switch` with the two raw
@@ -159,7 +194,7 @@ the car's own pre-flash backup without E-Sys; the F101 SVK placeholder
 remained. The patched image was written by the custom raw-UDS
 client, using L3 SecurityAccess from the BTLD `00001ABA` key. That L3 key was
 supplied privately and passed the captured-response self-test; it stays out of
-Git. The stock EVFS/manager hashes, corrected rebuild and tested image hash are
+Git. The stock EVFS/manager hashes, second-car image rebuild and tested image hash are
 verified. Our own car, a bench restore path and the F101 placeholder remain
 open. Exact scripts, raw logs and development details remain
 in ignored `reports/private/`; the sanitized evidence assessment is
@@ -754,24 +789,30 @@ among the software paths.
   prompt, if present, would let the owner test the cracked root credential. This
   may be the shortest practical path for someone comfortable probing the module,
   but there is no public pinout.
-- T20 support for the classic public Fusée Gelée exploit is not established;
-  the T20 tool path in `fusee-launcher-new` is not a pre-shell bootstrap. Treat
-  RCM as an open hardware investigation, not a known exploit.
+- The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`. The
+  second developer's public 110.x teardown reports a Tegra 3/T30 unit and no
+  async UART on its baseboard; do not transfer its T30 pin or RCM assumptions
+  to our 130.026.001 unit. For our branch, T20 RCM support is not established
+  and the `fusee-launcher-new` path is not a pre-shell bootstrap. Treat RCM as
+  an open hardware investigation, not a known exploit.
 - The root password is a post-entry credential. It does not create an entry
   path and must be checked against the exact target shadow.
 
 ## Recommended order
 
-1. PSdZData v4.63.11, the stock EVFS/manager, the BTLD L3 key and the corrected
-   EVFS builder are verified. The corrected builder reproduces the second car's
-   hardware-tested image (`2e575f98…`) byte-for-byte. Two developer units now
-   report success, but our own car has not been tested.
+1. PSdZData v4.63.11, the stock EVFS/manager, the BTLD L3 key and our second-car
+   builder are verified. It reproduces the second developer's hardware-tested
+   image (`2e575f98…`) byte-for-byte. The first developer's public builder
+   independently reproduces its bench-tested `a44b39…` image. Two developer
+   units now report success, but our own car has not been tested.
 2. Before our own flash, read that car's own F15A, take a pre-flash NCD/CPS and
    `/coding` backup, capture the original `/var` switch at the first root
    window, and use a reviewed client that gates voltage and clears residual
    flash modes. After flashing, restore the same car's coding and verify the
-   full menu. E-Sys is not required for the EVFS write, but remains the
-   relevant tool for the still-open F101 `TYPE_46`/SVK repair. The
+   full menu. Use the second-car private client for its per-car F15A, voltage
+   gate and cleanup; do not substitute the first public CLI's default F15A.
+   E-Sys is not required for the EVFS write, but remains the relevant tool for
+   the still-open F101 `TYPE_46`/SVK repair. The
    [stock-restore method](evfs-stock-restore-2026-12-30.md) defines the unwind
    order; a bench execution and brick-recovery test remain outstanding.
 3. KISU is the active userspace track. The exact agent contains a root-owned
