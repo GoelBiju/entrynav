@@ -74,15 +74,17 @@ and the second image store the inverted CRC32 (`0xe3eda195`); its two pad bytes
 are `ff ff` where the second uses `00 00`. The node body and LZO payload are
 otherwise identical. Both hardware-tested images booted their own units. The
 exact UBIFS tolerance, CRC-encoding and compression differences that allow
-this are unresolved. We use the second
-developer's `2e575f98…` image because it is internally consistent and matches
-the second-car tooling. Our earlier, separate `7cb624db…` candidate is
-superseded and must not be used.
+this are unresolved. The research builder retains the second developer's
+`2e575f98…` image for comparison; the consolidated implementation now uses
+BimmerSLO v1.0.0's latest builder and its `a44b39…` image. Our earlier, separate
+`7cb624db…` candidate is superseded and must not be used.
 
 The stock container uses a known-size LZMA1 stream **without** an
 end-of-payload marker. The helper [lzma1_noeos.c](../tools/lzma1_noeos.c) uses
 liblzma's `LZMA1EXT` filter to reproduce that shape. With that helper and
-`python-lzo`, this project's builder reproduces the second developer's output:
+`python-lzo`, the research builder in
+[tools/evfs_patch_builder.py](../tools/evfs_patch_builder.py) reproduces the
+second developer's output:
 
 - patched UBI SHA-256
   `4ca5737b7bf913d0e171063ad4bcc33260137965f9cd5c25b0cae78158bf89bc`;
@@ -97,11 +99,13 @@ second car in the
 reproduction was performed locally against our verified stock image with the
 compiled helper; the handoff's flash client was not executed here.
 
-The builder is [tools/evfs_patch_builder.py](../tools/evfs_patch_builder.py).
-It refuses a stock SWFL whose size/hash differ, verifies both UBIFS nodes and
-their CRCs, checks the LZO round-trip and the known-size LZMA stream, and prints
-the expected extracted-manager hash. It needs `python-lzo` and a built
-`tools/lzma1_noeos` helper.
+The research builder refuses a stock SWFL whose size/hash differ, verifies both
+UBIFS nodes and their CRCs, checks the LZO round-trip and the known-size LZMA
+stream, and prints the expected extracted-manager hash. It needs `python-lzo`
+and a built `tools/lzma1_noeos` helper. The implementation's builder is now
+BimmerSLO v1.0.0's newer three-profile builder in
+[entrynav-ssh/entrynav1_evfs_patch.py](../entrynav-ssh/entrynav1_evfs_patch.py),
+which uses the standard `lzma` module and produces `a44b39…` for 130.026.001.
 
 ## L3 key extraction and validation
 

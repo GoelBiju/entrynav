@@ -93,10 +93,11 @@ rewritten, rather than stock's known-size LZMA1 without an end marker.
 
 Only `130_026_001` has been booted on hardware. The two new images inherit the
 same unresolved CRC/index/LZMA questions and have no boot evidence. The reason
-UBIFS tolerates the `a44b39…` construction remains unexplained. This project's
-research builder and current implementation work continue to target the second
-developer's internally consistent `2e575f98…` image for `130.026.001`; the new
-first-developer version profiles do not resolve that difference.
+UBIFS tolerates the `a44b39…` construction remains unexplained. The research
+builder continues to reproduce the second developer's `2e575f98…` image for
+comparison; the consolidated implementation now uses BimmerSLO's latest builder
+and its `a44b39…` image. The new first-developer version profiles do not resolve
+that difference.
 
 ### 1.4 SSH Exploiter and automatic L3/L4 key derivation
 

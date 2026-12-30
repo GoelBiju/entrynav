@@ -12,10 +12,13 @@ F31 car) now report a successful EVFS flash, finalization and debug SSH. The
 second run also showed that the raw flash overwrites `/coding` and the SVK and
 that residual flash/CommunicationControl state can keep the display dark until
 cleanup. The second-car hardware-tested image (`2e575f98…`) has been reproduced
-byte-for-byte by our builder. The first developer's public builder produces a
-different, independently bench-tested `a44b39…` image. BimmerSLO published this
-work as v1.0.0 on 2026-12-30, with offline-built images for `010_006_019` and
-`130_016_001`; only 130.026.001 has a reported hardware boot. Our own car remains untested.
+byte-for-byte by the research builder. The first developer's public builder
+produces a different, independently bench-tested `a44b39…` image. BimmerSLO
+published this work as v1.0.0 on 2026-12-30, with offline-built images for
+`010_006_019` and `130_016_001`; only 130.026.001 has a reported hardware boot.
+The consolidated implementation now uses BimmerSLO's latest builder and the
+`a44b39…` image; the research builder retains the second image for comparison.
+Our own car remains untested.
 The next safe step is a preflight NCD/CPS and `/coding` backup, followed by a
 spare-unit run with a proven stock-EVFS restore and the full cleanup/restore
 sequence. The [stock-restore method](evfs-stock-restore-2026-12-30.md) and
@@ -114,11 +117,12 @@ F101 SVK entry was not fully restored. The dark display was
 caused by residual flash/CommunicationControl state and was cleared by
 cleanup; the updated client does this automatically. An F101
 `SWFL_00002465` `TYPE_46` placeholder remains after coding restore. The
-second developer's builder and our public implementation reproduce the second
-car's hardware-tested SWFL (`2e575f98…`) byte-for-byte. The first developer's
-public builder reproduces its own bench-tested `a44b39…` image, which differs in
-its UBIFS index branch and LZMA form. Our own car, a brick-recovery run and
-cold-power testing remain open. See
+second developer's builder and our research builder reproduce the second car's
+hardware-tested SWFL (`2e575f98…`) byte-for-byte. The first developer's public
+builder reproduces its own bench-tested `a44b39…` image, which differs in its
+UBIFS index branch and LZMA form; the consolidated implementation now uses that
+upstream builder. Our own car, a brick-recovery run and cold-power testing
+remain open. See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 
 **Public release (2026-12-30):**
@@ -362,7 +366,8 @@ change the L5/F028 or SWE-signing conclusions. See
   second developer's builder, matched by ours, updates the branch to 2,046 and
   produces `2e575f98…`. Establish on a bench whether the difference is
   compression/padding tolerance or another variable before generalising across
-  firmware. The current own-car plan uses the second variant.
+  firmware. The consolidated implementation now uses BimmerSLO's `a44b39…`
+  image; the research builder keeps the second variant for comparison.
 ## Track H: HFS+ / CVE-2012-2319
 
 ### What is independently supported
@@ -775,9 +780,10 @@ through `do_mount_overlay`. Full details and hashes are in the
 
 1. The gate-zero inventory, matching EVFS/APPKERN/rootfs sources, image
    builders, BTLD L3 key and F15A auto-read method are all demonstrated or
-   verified. Our builder reproduces the second-car hardware-tested SWFL
-   (`2e575f98…`) byte-for-byte; the first developer's public builder produces
-   the separate bench-tested `a44b39…` image.
+   verified. The research builder reproduces the second-car hardware-tested
+   SWFL (`2e575f98…`) byte-for-byte; the first developer's public builder
+   produces the separate bench-tested `a44b39…` image. The consolidated
+   implementation now follows BimmerSLO's latest builder and `a44b39…` image.
 2. For our car, read its own F15A and take a pre-flight NCD/CPS plus `/coding`
    backup before any flash. Review the supplied raw-UDS client, test on a spare
    unit with a verified stock-EVFS restore, and keep the daily car out of the

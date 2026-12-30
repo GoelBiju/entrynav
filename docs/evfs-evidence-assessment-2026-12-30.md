@@ -12,8 +12,10 @@ paths are present in the raw pack and remain private.
 EVFS flash and finalization on a second F31 316d. That run also showed that the
 raw flash overwrites vehicle-specific `/coding` and SVK, and that a dark display
 after the flash was caused by residual CommunicationControl state and cleared by
-cleanup. The second developer's corrected builder and our public implementation
-reproduce that car's hardware-tested image (`2e575f98…`). See
+cleanup. The second developer's corrected builder and the research builder
+reproduce that car's hardware-tested image (`2e575f98…`); the consolidated
+implementation now uses BimmerSLO v1.0.0's latest builder and its `a44b39…`
+image. See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 The original assessment below remains the first-unit evidence record.
 
@@ -263,10 +265,10 @@ We reproduced both outputs with the local stock image and private Python
 environment. Both units are reported to have booted their respective images.
 The exact reason the first image tolerates the unchanged branch is not
 established, so it would be inaccurate to describe the index update as
-universally required. Our public builder follows the second developer's
-internally consistent image because it matches the second-car tooling and
-recovery workflow. Our earlier, distinct `7cb624db…` candidate remains
-superseded.
+universally required. The research builder follows the second developer's
+internally consistent image; the consolidated implementation now follows
+BimmerSLO v1.0.0's latest builder and `a44b39…` image. Our earlier, distinct
+`7cb624db…` candidate remains superseded.
 
 At v1.0.0 the builder covers all three local EVFS versions. The new
 `010_006_019` (`f18c8bb9…`) and `130_016_001` (`bcdc06fb…`) images reproduce
@@ -293,8 +295,9 @@ automatic cleanup and an unexecuted assume-BTLD stock fallback.
 
 1. Verify the stock EVFS/manager hashes and read the car's own F15A.
 2. Take a pre-flash NCD/CPS and `/coding` backup for that car, or do not flash.
-3. Rebuild with the second developer's builder and check for SWFL SHA-256
-   `2e575f98…`.
+3. Rebuild with the implementation's BimmerSLO v1.0.0 builder and check for
+   SWFL SHA-256 `a44b39…`; the research builder also reproduces the second
+   developer's `2e575f98…` comparison image.
 4. On a bench unit, use the captured preconditions, Programming session 02,
    L3 auth, the car's own F15A, EVFS erase, three download segments, reset.
 5. Clear residual flash/CommunicationControl modes; confirm the display and

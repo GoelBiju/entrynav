@@ -5,23 +5,19 @@ is deliberately separated from the upstream MIT licence.
 
 ## First developer — BimmerSLO/entrynav1
 
-The CLI structure, HSFZ/UDS transport, root-window flow and EVFS builder were
-originally derived from the MIT-licensed
+The CLI structure, HSFZ/UDS transport, root-window flow and EVFS builder come
+from the MIT-licensed
 [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) repository. This
-first cut started from its initial release commit `70788f5`. The upstream
-copyright and permission notice are reproduced in [LICENSE](LICENSE).
-
-BimmerSLO subsequently published v1.0.0, including multi-version EVFS profiles,
-a Tkinter GUI and the PSdZData-driven SSH Exploiter. Those later features are
-not included in this first cut; they are described in the
+implementation uses the latest v1.0.0 EVFS builder (three profiles; the
+130.026.001 output is `a44b39…`). The upstream copyright and permission notice
+are reproduced in [LICENSE](LICENSE). The newer Tkinter GUI and PSdZData-driven
+SSH Exploiter are not included in this first cut; they are described in the
 [public upstream update](../docs/public-upstream-update-2026-12-30.md).
 
 ## Second developer — EVFS/coding handoff
 
 The second developer's 130.026.001 tooling and private handoff supplied:
 
-- the corrected EVFS construction that updates the TNC index branch and uses
-  the stock-style CRC/no-EOS LZMA shape;
 - the per-car F15A lookup and explicit recovery F15A handling;
 - the DME charger-voltage gate;
 - residual flash/CommunicationControl cleanup;
@@ -37,10 +33,12 @@ second developer's terms.
 
 ## This research project
 
-The corrected EVFS builder, known-size LZMA helper, restore-kit checker,
-PuTTY-based shared remote layer, consolidated CLI integration and offline
-tests were produced for this project and are maintained in
-`GoelBiju/entrynav-research`.
+The restore-kit checker, PuTTY-based shared remote layer, consolidated CLI
+integration and offline tests were produced for this project and are maintained
+in `GoelBiju/entrynav-research`. The project's alternative EVFS builder for the
+second developer's `2e575f98…` variant and its known-size LZMA helper remain in
+the research `tools/` directory for evidence; they are not used by this
+implementation.
 
 No firmware, private key, root password, VIN, coding backup or raw vehicle
 capture is included in this directory.

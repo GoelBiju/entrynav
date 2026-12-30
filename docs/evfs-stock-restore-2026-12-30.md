@@ -166,7 +166,7 @@ it is not a proven brick-recovery tool either.
 Do not mix the two patch-image variants or their paired tools:
 
 - the first developer's public builder produces `a44b39…`; and
-- the second developer's builder, and this repository's builder, produce
+- the second developer's builder, and the research builder in `tools/`, produce
   `2e575f98…`.
 
 The first developer's v1.0.0 builder also has offline-built images for
@@ -174,8 +174,9 @@ The first developer's v1.0.0 builder also has offline-built images for
 node and EOS-form LZMA. Neither new image has been flashed. Only the two
 130.026.001 images are bench-tested, each on its own unit. The exact reason
 UBIFS tolerates the index/CRC differences in the first image is unresolved;
-this project uses the second image because it matches the second-car flashing
-and restore workflow. See the
+the consolidated implementation now uses BimmerSLO's latest builder and the
+`a44b39…` image, while the research builder retains the second image for
+comparison. See the
 [public upstream update](public-upstream-update-2026-12-30.md).
 
 ## Restore order

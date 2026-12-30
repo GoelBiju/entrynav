@@ -9,19 +9,22 @@ EVFS/SSH workflow. It combines:
 - the second developer's per-car F15A, charger-voltage gate, post-flash
   cleanup, stock fallback, standalone finalize, and NCD/CPS plus `/coding`
   backup/restore;
-- this project's corrected EVFS builder and restore-kit checker.
+- BimmerSLO v1.0.0's latest multi-version EVFS builder; and
+- this project's restore-kit checker and integration tests.
 
-It is deliberately a **first cut for one target only**:
+The online unlock, finalize and coding workflow is deliberately a **first cut
+for one target only**:
 
 - BTLD `00001ABA`, software `130.026.001`;
 - EVFS `SWFL_00002465_130_026_001`;
 - `/bin/debug_mode_manager-3.9.0`, 29,052 bytes, stock SHA-256
   `85d94a165fa624a454a3de3e322c904ba3724e4cfba3a977825c4035ba609fc4`.
 
-The builder produces the second developer's hardware-tested image:
-`2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2`.
-It intentionally does not use the different `a44b39…` image from the first
-developer's current public builder.
+The 130.026.001 image is BimmerSLO v1.0.0's bench-tested
+`a44b39fb064cad42d995dd956989d62603fbc15b07bd5fc7f0c1e8aa0d82e7d5`.
+The builder also has offline profiles for `010_006_019` and `130_016_001`,
+matching BimmerSLO's published images, but neither has been flashed on hardware
+and this cut does not permit them through the online unlock/restore flow.
 
 > **Bench-only warning.** The underlying manual flash/finalize work was reported
 > successful on two 130.026.001 units. This consolidated wrapper has only been
@@ -43,19 +46,6 @@ implementation; those documents remain the evidence and safety record.
 - Python 3.9 or newer (tested locally with Python 3.9).
 - [`python-lzo`](https://pypi.org/project/python-lzo/) for the EVFS builder.
   Install from [requirements.txt](requirements.txt).
-- A locally compiled `lzma1_noeos` helper. The source is
-  [lzma1_noeos.c](lzma1_noeos.c). The builder looks for the executable next to
-  itself, or at `LZMA1_NOEOS_TOOL` / `--lzma-tool`. Build it with:
-
-  ```sh
-  # Linux
-  cc -O2 -o lzma1_noeos lzma1_noeos.c -llzma
-
-  # macOS with Homebrew liblzma
-  cc -O2 -I/opt/homebrew/include -L/opt/homebrew/lib \
-      -o lzma1_noeos lzma1_noeos.c -llzma
-  ```
-
 - PuTTY `plink` and `pscp` in `PATH` or supplied with `--plink` / `--pscp`.
   Windows default install paths are searched.
 - OpenSSH `ssh-keyscan` and `ssh-keygen` for automatic host-key lookup, or a
@@ -79,7 +69,7 @@ implementation; those documents remain the evidence and safety record.
 | `entrynav1_ssh_unlock.py` | Main CLI: `preflight`, `unlock`, `root-window`, `restore`, `cleanup` and offline `build`. |
 | `entrynav1_uds.py` | HSFZ/UDS transport, inventory/SVK parsing, L3 authentication, voltage read, F15A parsing, key self-test and cleanup. |
 | `entrynav1_remote.py` | Shared PuTTY `plink`/`pscp` layer, external password lookup, scanned/pinned host key and SSH-window polling. |
-| `entrynav1_evfs_patch.py` | Corrected EVFS builder for `130.026.001` (data node and TNC index branch update, known-size LZMA1 without EOPM). |
+| `entrynav1_evfs_patch.py` | BimmerSLO v1.0.0's latest EVFS builder for `010_006_019`, `130_016_001` and `130_026_001`; `130.026.001` produces the upstream `a44b39…` image. |
 | `entrynav1_finalize_ssh.py` | Standalone read-only state check or finalization: debug switch + stock manager + optional reboot verification. |
 | `entrynav1_coding.py` | Standard-library NCD/CPS verification and HUTR/coding transport, with external coding keys. |
 | `entrynav1_coding_backup_restore.py` | Private pre-flash NCD/CPS/`/coding` backup and post-flash restore/verification. |
@@ -99,9 +89,9 @@ Do not swap the order casually. The raw EVFS flash is the destructive step.
 3. **Read this car's own F15A.** `--f15a auto` reads the 13-byte long
    fingerprint from that unit's F101. An explicit 13-byte value is required
    for the recovery bypass.
-4. **Use the paired image builder.** The image is generated from the exact
-   stock SWFL. The wrapper refuses an output that does not match
-   `2e575f98…`.
+4. **Use BimmerSLO v1.0.0's image builder.** The image is generated from the
+   exact stock SWFL. The wrapper refuses a 130.026.001 output that does not
+   match the upstream `a44b39…` reference.
 5. **Expect residual flash state.** After the flash reset the CLI attempts
    cleanup automatically before the root window. If the display stays dark or
    a run was interrupted, use the separate `cleanup` command.
@@ -120,13 +110,12 @@ Do not swap the order casually. The raw EVFS flash is the destructive step.
 
 ## Quick start
 
-Create the environment and build the helper once:
+Create the environment once:
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-cc -O2 -o lzma1_noeos lzma1_noeos.c -llzma
 ```
 
 The root password is requested with hidden input when needed. For automation
@@ -144,10 +133,13 @@ python entrynav1_ssh_unlock.py build \
 Expected:
 
 ```text
-sha256 2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2
+EVFS version 130_026_001 (debug_mode_manager-3.9.0)
+sha256 a44b39fb064cad42d995dd956989d62603fbc15b07bd5fc7f0c1e8aa0d82e7d5
 ```
 
-Do not flash a different image with the second developer's tools.
+BimmerSLO's builder also accepts the stock `010_006_019` and `130_016_001`
+files and produces their published offline images. This cut's unlock/restore
+commands still require `130_026_001` and will refuse another EVFS profile.
 
 ### 2. Read-only preflight
 
@@ -300,26 +292,31 @@ ENTRYNAV1_STOCK_SWFL=/path/to/swfl_00002465.bin.130_026_001 \
   python -m unittest discover -s tests -v
 ```
 
-The suite is offline. With the stock image and `python-lzo`, it rebuilds the
-reference patched image and verifies the CLI build path. It also tests F15A
+The suite is offline. With the stock image(s) and `python-lzo`, it rebuilds the
+published BimmerSLO reference images and verifies the CLI build path. Set
+`ENTRYNAV1_STOCK_SWFL_DIR` to a directory containing the three
+`swfl_00002465.bin.*` files to exercise all profiles; a single
+`ENTRYNAV1_STOCK_SWFL` checks whichever version that file is. It also tests F15A
 parsing, external password handling, finalize classification and the
-restore-kit checker. Without the stock-image environment variable, the builder
-tests that need firmware skip; synthetic tests still run.
+restore-kit checker. Without stock-image variables, the builder tests that need
+firmware skip; synthetic tests still run.
 
-The last local run was 19 tests passing in the private Python environment with
-`python-lzo` and a compiled helper. No test contacts a head unit.
+The last local run was 20 tests passing in the private Python environment with
+`python-lzo`. No test contacts a head unit.
 
 ## Scope limits
 
-- Only the BTLD `00001ABA` / EVFS `130.026.001` profile is implemented.
-- BimmerSLO v1.0.0's newer multi-version EVFS profiles, Tkinter GUI and
-  PSdZData-driven SSH Exploiter are **not** part of this first cut. They were
-  reviewed in the [public upstream update](../docs/public-upstream-update-2026-12-30.md)
-  and remain the next implementation step.
-- The first developer's `a44b39…` image and the second developer's
-  `2e575f98…` image are different constructions. This implementation uses the
-  second, corrected image. The index/CRC tolerance question for the first image
-  is unresolved and is documented in the research record.
+- The online unlock/restore/finalize/coding workflow is limited to BTLD
+  `00001ABA` / EVFS `130.026.001`. The EVFS builder itself is BimmerSLO
+  v1.0.0's latest multi-version builder, so it can also produce the two newer
+  offline images; only `130_026_001` has a reported hardware boot.
+- BimmerSLO v1.0.0's Tkinter GUI and PSdZData-driven SSH Exploiter are **not**
+  part of this first cut. They were reviewed in the
+  [public upstream update](../docs/public-upstream-update-2026-12-30.md) and
+  remain a later implementation step.
+- This implementation uses BimmerSLO's `a44b39…` 130.026.001 image, not the
+  second developer's `2e575f98…` image. Both are documented in the research
+  record; the UBIFS index/CRC tolerance difference between them is unresolved.
 - No full E-Sys/SVK repair, brick recovery, blind BTLD recovery, SVK F101
   re-registration or multi-firmware generalisation is included.
 - The consolidated wrapper's flash → finalize → coding restore → stock restore

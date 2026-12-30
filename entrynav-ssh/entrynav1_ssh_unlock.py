@@ -4,8 +4,9 @@
 This combines the first developer's CLI, UDS transport and root-window flow
 with the second developer's per-car F15A, voltage gate, post-flash cleanup,
 stock fallback, finalize and coding backup/restore. It targets only BTLD
-00001ABA / EVFS SWFL_00002465_130_026_001 and builds the second developer's
-corrected, hardware-tested 2e575f98... image.
+00001ABA / EVFS SWFL_00002465_130_026_001. The EVFS builder is BimmerSLO
+v1.0.0's latest multi-version builder; the online flow uses its
+hardware-tested 130.026.001 image a44b39fb...
 
 The underlying manual flow was reported successful on 130.026.001. This
 consolidated wrapper has only been tested offline; it has not been run
@@ -51,6 +52,7 @@ from entrynav1_evfs_patch import (
     STOCK_SHA256,
     EvfsPatchError,
     build_patched_swfl,
+    profile_for_stock,
 )
 from entrynav1_uds import (
     HU,
@@ -435,8 +437,14 @@ def wait_normal_boot(gateway, tester, seconds):
 def build_or_load_patched(args):
     stock = pathlib.Path(args.stock_swfl).read_bytes()
     say("building patched EVFS from stock SWFL...")
-    patched = build_patched_swfl(stock, getattr(args, "lzma_tool", None))
-    say("  stock SHA-256:   %s" % STOCK_SHA256)
+    stock_digest = hashlib.sha256(stock).hexdigest()
+    if stock_digest != STOCK_SHA256:
+        raise EvfsPatchError(
+            "this consolidated unlock/restore cut supports only EVFS 130_026_001; "
+            "use the offline 'build' command for BimmerSLO's other EVFS profiles"
+        )
+    patched = build_patched_swfl(stock)
+    say("  stock SHA-256:   %s" % stock_digest)
     say("  patched SHA-256: %s" % hashlib.sha256(patched).hexdigest())
     if hashlib.sha256(patched).hexdigest() != PATCHED_SHA256:
         raise EvfsPatchError(
@@ -457,16 +465,18 @@ def cmd_build(args):
     output = pathlib.Path(args.output)
     if output.resolve() == stock_path.resolve():
         raise EvfsPatchError("--output must not overwrite the stock SWFL")
-    patched = build_patched_swfl(stock_path.read_bytes(), getattr(args, "lzma_tool", None))
+    stock = stock_path.read_bytes()
+    profile = profile_for_stock(stock)
+    patched = build_patched_swfl(stock)
     digest = hashlib.sha256(patched).hexdigest()
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(patched)
+    say("EVFS version %s (%s)" % (profile["version"], profile["debug_manager"]))
     say("wrote %s (%d bytes)" % (output, len(patched)))
     say("sha256 %s" % digest)
-    if digest != PATCHED_SHA256:
-        say("WARNING: this is not the hardware-validated SWFL; unlock and restore will refuse it")
-        return 3
-    say("matches the hardware-validated 2e575f98... image")
+    say("matches BimmerSLO v1.0.0's reference image for %s" % profile["version"])
+    if profile["version"] != "130_026_001":
+        say("NOTE: this profile is offline-built only; this cut's unlock/restore flow remains 130_026_001-only")
     return 0
 
 
@@ -654,8 +664,6 @@ def main(argv=None):
     b = sub.add_parser("build", help="build the patched EVFS SWFL offline from stock")
     b.add_argument("stock_swfl", type=pathlib.Path)
     b.add_argument("output", nargs="?", type=pathlib.Path, default=pathlib.Path("swfl_00002465_patched.bin"))
-    b.add_argument("--lzma-tool", type=pathlib.Path, default=None,
-                   help="lzma1_noeos helper (default: ./lzma1_noeos or LZMA1_NOEOS_TOOL)")
     b.set_defaults(func=cmd_build)
 
     pf = sub.add_parser("preflight", help="read-only check of unit inventory and SSH state")
@@ -663,8 +671,6 @@ def main(argv=None):
 
     u = sub.add_parser("unlock", help="full automated SSH unlock")
     add_network_args(u); add_ssh_args(u)
-    u.add_argument("--lzma-tool", type=pathlib.Path, default=None,
-                   help="lzma1_noeos helper (default: ./lzma1_noeos or LZMA1_NOEOS_TOOL)")
     u.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     u.add_argument("--preflight", action="store_true", help="stop after read-only preflight")
     u.set_defaults(func=cmd_unlock)

@@ -72,8 +72,16 @@ class CliBuildTests(unittest.TestCase):
             import hashlib
             self.assertEqual(
                 hashlib.sha256(output.read_bytes()).hexdigest(),
-                "2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2",
+                "a44b39fb064cad42d995dd956989d62603fbc15b07bd5fc7f0c1e8aa0d82e7d5",
             )
+
+    def test_online_flow_rejects_a_non_130_026_001_stock_swfl(self):
+        with tempfile.TemporaryDirectory() as td:
+            stock = pathlib.Path(td) / "swfl_00002465.bin.010_006_019"
+            stock.write_bytes(b"not the target stock image")
+            args = types.SimpleNamespace(stock_swfl=str(stock), work_dir=None)
+            with self.assertRaises(unlock.EvfsPatchError):
+                unlock.build_or_load_patched(args)
 
 
 class CodingRestoreSafetyTests(unittest.TestCase):

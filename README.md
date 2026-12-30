@@ -9,9 +9,10 @@ spare bench unit rather than the daily car.
 > successful by two developers on two units: a bench unit and a second F31 test
 > car. The second run exposed two critical side effects: the flash overwrites
 > vehicle-specific `/coding` and SVK, and it leaves diagnostic state that can
-> keep the display dark until cleaned up. This project has verified the
-> corrected image build offline but has not flashed its own car and does not
-> yet have a tested brick-recovery path. BimmerSLO/entrynav1 now publishes this
+> keep the display dark until cleaned up. This project has rebuilt the known
+> image variants offline and the implementation now follows BimmerSLO's latest
+> EVFS builder; the project has not flashed its own car and does not yet have a
+> tested brick-recovery path. BimmerSLO/entrynav1 now publishes this
 > 130.026.001 path as v1.0.0, alongside offline-built EVFS images for
 > `010.006.019` and `130.016.001`; only `130.026.001` has a reported bench boot.
 > The first consolidated implementation of the 130.026.001 workflow is in
@@ -24,13 +25,15 @@ The first consolidated implementation lives in
 [entrynav-ssh/](entrynav-ssh/README.md). It combines the first developer's
 CLI, UDS transport and root-window flow with the second developer's per-car
 F15A, charger-voltage gate, post-flash cleanup, stock fallback, finalize and
-coding backup/restore, plus this project's corrected `2e575f98…` image builder
-and restore-kit checker. It is limited to BTLD `00001ABA` / EVFS
-`130.026.001` in this cut.
+coding backup/restore, plus BimmerSLO v1.0.0's latest multi-version EVFS
+builder and this project's restore-kit checker. The 130.026.001 image is now
+BimmerSLO's `a44b39…`; the builder can also produce the `010_006_019` and
+`130_016_001` images offline. The online unlock/restore workflow remains
+limited to BTLD `00001ABA` / EVFS `130.026.001` in this cut.
 
 The consolidated wrapper has passed offline tests only and has not been run
-end to end on a vehicle. BimmerSLO v1.0.0's newer multi-version EVFS profiles,
-Tkinter GUI and PSdZData-driven SSH Exploiter are documented in the
+end to end on a vehicle. BimmerSLO v1.0.0's Tkinter GUI and PSdZData-driven SSH
+Exploiter are documented in the
 [public upstream update](docs/public-upstream-update-2026-12-30.md) but are not
 part of this first implementation cut. This repository remains the evidence,
 hazard and recovery record for the code.
@@ -42,7 +45,7 @@ not ready-to-run exploits. The table is ordered by current priority.
 
 | Route | Plain-English idea | Where it stands | Next step |
 |---|---|---|---|
-| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** Reported successful on two developer units and publicly packaged in [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0). The new release also has offline-built images for `010.006.019` and `130.016.001`; neither has been flashed. The flash overwrites `/coding` and the SVK record, so the car's own NCD/CPS and `/coding` backups are mandatory; the F101 SVK entry remains open. The two developers have different bench-tested 130.026.001 images (`a44b39…` and `2e575f98…`); our builder reproduces the second. Our own car is untested. | Back up the car's coding, clear residual flash modes, restore coding, and prove the full flow on a spare. |
+| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** Reported successful on two developer units and publicly packaged in [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0). The new release also has offline-built images for `010.006.019` and `130.016.001`; neither has been flashed. The flash overwrites `/coding` and the SVK record, so the car's own NCD/CPS and `/coding` backups are mandatory; the F101 SVK entry remains open. The two developers have different bench-tested 130.026.001 images (`a44b39…` and `2e575f98…`). The implementation now follows BimmerSLO's `a44b39…` image; the research builder retains the second developer's `2e575f98…` comparison. Our own car is untested. | Back up the car's coding, clear residual flash modes, restore coding, and prove the full flow on a spare. |
 | **HFS+ USB image (CVE-2012-2319)** | Insert a crafted HFS+ filesystem that triggers an old Linux kernel memory bug. | **Strongest known-CVE lead; confirmed offline and parked.** The exact `hfsplus.ko` lacks the bounds checks and the kernel has no stack protector or KASLR. Stock `ceconn` auto-loads HFS+ and mounts it read-only. There is no exploit, and malformed testing needs a kernel trace that this unit cannot currently provide. | Use a UART-equipped spare bench or an emulated ARM32 test kernel; TRACE=1 and OBD diagnostics are not kernel-console substitutes. |
 | **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strongest userspace candidate, not yet proven.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` with libarchive 0xE7 and prefix-plus-raw-path construction, omitting secure traversal and symlink flags. Signature verification is separate; the name filter and trigger are unresolved. | Validate the entry filter and pre-verification order in an isolated bench replica before any package touches a vehicle. |
 | **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance; not an SSH prerequisite.** `TRACE=01` does not start SSH and no remote exploit is proven. A community ESP32 emulation of the supported ASIX/D-Link USB adapters did not bring up the interface in field or hybrid mode; a test with the physical dongles remains unexecuted. | If revisiting the USB path, use the physical adapters and measure what binds on both interfaces. |
@@ -88,7 +91,7 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2026-12-30 | **L3 programming key validated.** The owner supplied it privately; it passed the developer client's captured-response self-test and an independent calculation. | Removes the cryptographic blocker. The key is not published, and this is not the L5 debug key. |
 | 2026-12-30 | **Public upstream update reviewed.** BimmerSLO published v1.0.0 with the 130.026.001 method, offline patches for two further EVFS versions, a GUI and a PSdZData-driven SSH Exploiter. We rebuilt all three published image hashes locally; only 130.026.001 has been booted. Xander's issue #1 now links the working public SSH method, and the 130.x root credential was posted there. A community ESP32 test of the supported USB-Ethernet adapters was negative in field and hybrid mode. | The EVFS route is now public, but the two new images are untested and the USB-Ethernet fallback has one negative emulation result. Per-car F15A, voltage gating and cleanup still come from the second developer's handoff. See the [upstream update](docs/public-upstream-update-2026-12-30.md). |
 | 2026-12-30 | **Apple-authentication variant findings.** Issue #2 reports `HasAppleAuth` as an AFS variant property and `API_APPLE_AUTH_CHIP_ON_OFF` as a readable/codable telematics item; a live 130.008 read shows it active. Physical chip population remains unmeasured. | A useful read-only CarPlay/iAP2 question, but not a shell, code-execution or projection result. See the [Apple-auth findings](docs/apple-auth-variant-2026-12-30.md). |
-| 2026-12-30 | **Consolidated 130.026.001 implementation added.** The first cut is in [entrynav-ssh/](entrynav-ssh/README.md): the first developer's CLI/UDS/root-window flow plus the second developer's per-car F15A, voltage gate, cleanup, finalize, stock fallback and coding backup/restore, using the corrected `2e575f98…` builder. | Code and offline tests are now in the research repository: 19 offline tests pass, but the consolidated wrapper has not been bench-tested end to end. BimmerSLO v1.0.0's multi-version/GUI/Exploiter features remain a later cut. |
+| 2026-12-30 | **Consolidated 130.026.001 implementation added.** The first cut is in [entrynav-ssh/](entrynav-ssh/README.md): the first developer's CLI/UDS/root-window flow plus the second developer's per-car F15A, voltage gate, cleanup, finalize, stock fallback and coding backup/restore. The image builder was then switched to BimmerSLO v1.0.0's latest multi-version builder, making `a44b39…` the 130.026.001 image and adding offline `010_006_019`/`130_016_001` builds. | Code and offline tests are in the research repository: 20 offline tests pass, but the consolidated wrapper has not been bench-tested end to end. The online flow remains 130.026.001-only; BimmerSLO's GUI/SSH Exploiter remain a later cut. |
 | 2026-12-30 | **HFS+ path assessed and parked.** The exact kernel and `hfsplus.ko` confirm CVE-2012-2319 with no stack protector or KASLR, but the read-only mount limits the reachable copy and no kernel console or persistent crash trace is available. | Static analysis is complete, but an exploit or harmless trigger cannot be validated on this unit. See the [HFS+ feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md). |
 | 2026-12-30 | **KISU extraction path identified.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` using libarchive 2.8.4 with unsafe path and symlink handling. Signature verification sits outside that scan chain, but the entry filter, ordering and trigger are unproven. | A credible userspace root-write candidate that needs no kernel exploit or UART. See the [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md). |
 | 2026-12-30 | **EVFS stock-restore method and checker added.** The stock image, NCD/CPS, six `/coding` files and F15A can be preserved and checked offline. Returning to field mode also requires restoring the original `/var` switch after coding repair. The stock reflash is unexecuted and the F101 SVK entry remains open. | Separates restorable coding from the unresolved SVK record and records the restore order for a bench test. See the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md). |
@@ -164,12 +167,13 @@ as one live sequence.
 ### Other routes, plans and records
 
 - [First developer's public EntryNav1 repository](https://github.com/BimmerSLO/entrynav1)
-  — MIT-licensed builder, UDS client and end-to-end CLI, including a stock
-  restore command. Its full CLI path has not been rerun end to end.
-- [Second developer's public hardware teardown](https://github.com/lerngaertenforchheim/bmw-entrynav1--entrynav-reverse-engineering)
-  — baseboard, UART and RCM investigation of a 110.x/T30 unit. The second
-  car's EVFS tooling repository is private; comparison here uses the supplied
-  handoff package.
+  — MIT-licensed v1.0.0 builder, UDS client, GUI, SSH Exploiter and end-to-end
+  CLI, including a stock restore command. Its latest EVFS builder is the one
+  used by the implementation.
+- [XanderSDK33's public hardware teardown](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering)
+  — baseboard, UART and RCM investigation of the separate 110.x unit. The
+  second developer's repository is a fork of it. The second car's private EVFS
+  tooling is compared through the supplied handoff package.
 - [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md) — the
   stock image, coding/NCD/CPS restore order, `/var` switch cleanup and the
   unresolved F101 SVK entry.
@@ -195,6 +199,7 @@ as one live sequence.
 ## Repository layout
 
 ```text
+entrynav-ssh/             # consolidated 130.026.001 implementation and its tests
 docs/
   identifying-your-unit.md
   owner-unit-baseline.md
@@ -232,8 +237,8 @@ reports/
 
 ## Tools
 
-None of the scripts here flashes a unit or writes coding. The EVFS builder only
-creates an offline image file.
+None of the research scripts in `tools/` flashes a unit or writes coding. The
+EVFS builder there only creates an offline image file.
 
 The [EVFS exploit-chain diagram](docs/evfs-exploit-chain.png) is regenerated
 with `python3 tools/render_evfs_chain.py` (requires matplotlib).
@@ -262,9 +267,12 @@ DUB-E100 or AX88772B adapter in the armrest USB port. It only performs TCP
 connects, optional passive banner reads, one well-formed DLT version query and
 passive DLT capture. See the assessment's runbook before using it.
 
-The offline EVFS builder requires the exact stock EVFS SWFL, `python-lzo` and a
-locally built `lzma1_noeos` helper (source in `tools/lzma1_noeos.c`). It does
-not read an L3 key, contact a vehicle or perform a flash:
+The research comparison builder in `tools/` reproduces the second developer's
+`2e575f98…` image and requires the exact stock EVFS SWFL, `python-lzo` and a
+locally built `lzma1_noeos` helper (source in `tools/lzma1_noeos.c`). This is no
+longer the implementation builder; the implementation uses BimmerSLO v1.0.0's
+latest builder. The research tool does not read an L3 key, contact a vehicle or
+perform a flash:
 
 ```sh
 cc -O2 -o tools/lzma1_noeos tools/lzma1_noeos.c -llzma
@@ -279,7 +287,9 @@ to the compile command. The builder needs `python-lzo` in the active Python.
 With that toolchain it reproduces the second-car hardware-tested image
 byte-for-byte: SHA-256
 `2e575f982bf8b8fefec95e281eeb349b870976d2b8a36bcec97061c99136eaf2`. Still
-verify the printed hash, and do not flash the daily car.
+verify the printed hash, and do not flash the daily car. For the implementation
+flow, [entrynav-ssh/README.md](entrynav-ssh/README.md) documents BimmerSLO's
+latest builder and the online `130.026.001` workflow.
 
 The read-only restore-kit checker validates the exact stock EVFS and a private
 pre-flash coding backup, including its manifest, NCD/CPS lengths, reconstructed
@@ -302,7 +312,7 @@ order and the still-open SVK repair.
 |---|---|
 | EVFS direct-flash research, `debug_mode_manager` patch, raw-UDS client and EVFS builder for EntryNav1 `130.026.001` | [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) (MIT) |
 | Public 110.x hardware teardown, FIS/firewall/CAFD analysis, issue-thread findings and the 130.x cross-check | [XanderSDK33](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering) and contributors |
-| Second-car EVFS workflow, corrected `2e575f98…` builder, per-car F15A, voltage gate, residual-mode cleanup, finalize and coding backup/restore | [lerngaertenforchheim](https://github.com/lerngaertenforchheim), used with permission |
+| Second-car EVFS workflow and image-consistency findings, per-car F15A, voltage gate, residual-mode cleanup, finalize and coding backup/restore | [lerngaertenforchheim](https://github.com/lerngaertenforchheim), used with permission |
 
 ## Data handling
 

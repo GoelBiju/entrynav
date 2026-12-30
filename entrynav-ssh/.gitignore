@@ -23,9 +23,6 @@ backups/
 *.fafp
 .env
 
-# Compiled helper (source is tracked)
-lzma1_noeos
-
 # Python
 __pycache__/
 *.py[cod]

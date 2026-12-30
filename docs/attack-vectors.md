@@ -27,7 +27,7 @@ backup/restore and cleanup are mandatory parts of the procedure.
 
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
-| Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and the SVK record; NCD/CPS and `/coding` were restored, but the F101 SVK placeholder remained. Residual flash/CommunicationControl state can keep the display dark until cleanup. BimmerSLO published this path as v1.0.0 on 2026-12-30 and added offline-built images for `010_006_019` and `130_016_001`; our rebuilds matched all three published hashes, but only `130_026_001` has a bench boot. Our stock EVFS/manager hashes, builder, L3 key and offline restore-kit checker are verified. The two developers' 130.026.001 images still differ (`a44b39…` and `2e575f98…`). | Back up the car's own coding, capture the original switch and test the stock reflash → coding restore → field-mode sequence on a spare. Resolve the F101 `TYPE_46` placeholder with E-Sys/SVKManager. Our car and brick recovery remain untested. | **Highest-impact route; two developer units and a public 130.026.001 release, but our bench validation is still needed** |
+| Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and the SVK record; NCD/CPS and `/coding` were restored, but the F101 SVK placeholder remained. Residual flash/CommunicationControl state can keep the display dark until cleanup. BimmerSLO published this path as v1.0.0 on 2026-12-30 and added offline-built images for `010_006_019` and `130_016_001`; our rebuilds matched all three published hashes, but only `130_026_001` has a bench boot. Our stock EVFS/manager hashes, both image builds, L3 key and offline restore-kit checker are verified. The two developers' 130.026.001 images differ (`a44b39…` and `2e575f98…`); the implementation now follows BimmerSLO's `a44b39…`, while the research toolkit retains the second image. | Back up the car's own coding, capture the original switch and test the stock reflash → coding restore → field-mode sequence on a spare. Resolve the F101 `TYPE_46` placeholder with E-Sys/SVKManager. Our car and brick recovery remain untested. | **Highest-impact route; two developer units and a public 130.026.001 release, but our bench validation is still needed** |
 | Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
 | KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. | Whether a hostile SWPC reaches the scan before signature acceptance, and whether its traversal/symlink entry passes the entry-name filter. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
@@ -136,9 +136,11 @@ because of the compression-mode difference.
 
 Both images reportedly booted their respective units. The reason the first
 image is tolerated with the unchanged branch is not established, so we should
-not claim the index update is universally mandatory. This project follows the
-second image because it is internally consistent and matches the second-car
-tooling; our earlier, separate `7cb624db…` candidate remains superseded.
+not claim the index update is universally mandatory. The consolidated
+implementation now follows BimmerSLO v1.0.0's first-developer `a44b39…` image;
+the research builder and restore tooling retain the second developer's
+`2e575f98…` image for comparison. Our earlier, separate `7cb624db…` candidate
+remains superseded.
 
 At v1.0.0 the builder covers three EVFS versions. The new images add
 `010_006_019` (`f18c8bb9…`) and `130_016_001` (`bcdc06fb…`); we rebuilt both,
@@ -877,11 +879,12 @@ among the software paths.
 
 ## Recommended order
 
-1. PSdZData v4.63.11, the stock EVFS/manager, the BTLD L3 key and our second-car
-   builder are verified. It reproduces the second developer's hardware-tested
-   image (`2e575f98…`) byte-for-byte. The first developer's public builder
-   independently reproduces its bench-tested `a44b39…` image. Two developer
-   units now report success, but our own car has not been tested.
+1. PSdZData v4.63.11, the stock EVFS/manager and the BTLD L3 key are verified.
+   The research builder reproduces the second developer's hardware-tested
+   image (`2e575f98…`) byte-for-byte, and the first developer's public builder
+   independently reproduces its bench-tested `a44b39…` image. The consolidated
+   implementation uses BimmerSLO's latest builder and the `a44b39…` image.
+   Two developer units now report success, but our own car has not been tested.
 2. Before our own flash, read that car's own F15A, take a pre-flash NCD/CPS and
    `/coding` backup, capture the original `/var` switch at the first root
    window, and use a reviewed client that gates voltage and clears residual

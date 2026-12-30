@@ -35,8 +35,8 @@ attach them to issues. `F31_CODING_KEYS` and `--l3-key` must point outside the
 repository. The `.gitignore` here is only a backstop; check diffs before every
 commit.
 
-The local work directories, compiled helper, passwords, keys, firmware,
-backups, `__pycache__`, known-host files and logs are ignored. The research
+The local work directories, passwords, keys, firmware, backups, `__pycache__`,
+known-host files and logs are ignored. The research
 repository separately ignores live vehicle captures and private evidence under
 `reports/private/`.
 
@@ -49,7 +49,8 @@ Risks of using the tools:
 - Residual flash/CommunicationControl state can keep the display dark until
   cleaned up.
 - Debug mode enables a legacy SSH daemon and a publicly known root credential.
-- The first developer's `a44b39…` image and the second developer's
-  `2e575f98…` image are different; this implementation uses only the second.
+- This implementation follows BimmerSLO v1.0.0's `a44b39…` image for
+  130.026.001. The second developer's different `2e575f98…` variant remains
+  documented in the research repository but is not used by this online flow.
 - No tool here signs a SWFL or replaces F028/L5 authorisation, and none is
   affiliated with BMW or Magneti Marelli.

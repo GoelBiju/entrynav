@@ -844,7 +844,8 @@ operational.
   rewritten size header. The second developer's `2e575f98…` image updates the
   branch to 2,046 and uses known-size LZMA1 without an EOPM. Both images were
   reported as bench-tested on their respective units. The exact index-tolerance
-  difference is unresolved; our builder continues to target the second image.
+  difference is unresolved; at that review our builder targeted the second
+  image. The implementation policy was changed later the same day, below.
   Byte-level comparison adds that the first image stores the data-node CRC as
   the plain CRC32 of the body rather than the inverted convention used in stock
   and the second image, and it pads the node with `ff ff` rather than `00 00`.
@@ -889,9 +890,10 @@ operational.
   is space, and emits EOS-form LZMA with the known-size header rewritten. The
   010 profile fills its 2,040-byte slot; the two 130 profiles use `ff ff`
   padding. The unresolved consistency question therefore applies to the new
-  versions too, and they separately lack boot evidence. Our builder continues
-  to target the second developer's stock-consistent `2e575f98…` image for
-  130.026.001.
+  versions too, and they separately lack boot evidence. At that review our
+  builder targeted the second developer's stock-consistent `2e575f98…` image
+  for 130.026.001; the implementation image policy was changed later the same
+  day, below.
 - The new SSH Exploiter reads the HU inventory, compares BTLD/SWFL versions and
   stock-SWFL hashes, derives L3/L4 RSA keys in memory from the PSdZData
   security files plus the E-Sys logo passphrase, and checks the entered root
@@ -945,3 +947,26 @@ operational.
   [public-upstream-update-2026-12-30.md](public-upstream-update-2026-12-30.md).
 - No vehicle writes were performed. The owner's car and the project's own bench
   validation remain outstanding.
+
+## 2026-12-30 — Implementation image policy: follow BimmerSLO v1.0.0
+
+- The implementation's EVFS image now follows BimmerSLO/entrynav1's latest
+  public builder at `caa2486` / v1.0.0. The `130.026.001` output is
+  `a44b39fb064cad42d995dd956989d62603fbc15b07bd5fc7f0c1e8aa0d82e7d5`.
+  The builder also produces BimmerSLO's `010_006_019` (`f18c8bb9…`) and
+  `130_016_001` (`bcdc06fb…`) reference images; those two remain offline-only.
+- The previous implementation builder generated the second developer's
+  `2e575f98…` variant. That builder and its `lzma1_noeos` helper remain in the
+  research `tools/` directory for the evidence record, but they are no longer
+  the implementation path. The implementation now uses the standard `lzma`
+  module plus `python-lzo` and has no compiled helper.
+- The online unlock/restore/finalize/coding flow remains deliberately limited
+  to BTLD `00001ABA` / EVFS `130.026.001`. The `build` command can produce all
+  three upstream image profiles offline; it labels the two non-130.026.001
+  builds as offline-only. The implementation's test suite now verifies all
+  three BimmerSLO reference hashes and still has 20 passing offline tests.
+- The unresolved image-consistency difference remains documented. This policy
+  choice selects the upstream image; it does not establish why UBIFS tolerates
+  the unchanged TNC index branch, plain CRC and EOS-form LZMA in that image.
+- Documents, implementation README, security notes, attribution and tests were
+  updated. No vehicle writes were performed.
