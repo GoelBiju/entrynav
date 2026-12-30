@@ -128,6 +128,9 @@ CheckMemory value remain unproven.
 - [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md) —
   exact-binary extraction findings, signature-ordering questions and the
   isolated tests needed before any package work.
+- [KISU bench test plan](docs/kisu-bench-test-plan-2026-12-30.md) — the staged
+  static, container and spare-unit tests, existing package baselines and stop
+  conditions.
 - [HFS+ USB feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md)
   — the exact kernel and module findings, why read-only mounting limits the
   path and why the track is parked.
@@ -158,6 +161,7 @@ docs/
   psdzdata-verification-2026-12-30.md
   hfsplus-usb-feasibility-2026-12-30.md
   kisu-update-feasibility-2026-12-30.md
+  kisu-bench-test-plan-2026-12-30.md
   external-carplay-lab-assessment.md
   artifact-request-130.026.001.md
   research-log.md

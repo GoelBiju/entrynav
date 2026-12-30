@@ -254,11 +254,13 @@ package would be useful as a format sample, and it should remain private.
 
 ## Recommended next steps
 
-1. **Obtain a legitimate update package for format observation only.** A
-   normal BMW owner-download package can provide the real outer wrapping,
-   directory layout and SWIP/SWUP naming. Do not modify it or install it on the
-   daily car. It is not needed to forge anything if the extraction path is
-   reached pre-signature.
+1. **Use the existing official packages for format observation only.** The
+   local analysis workspace already holds official `UPD07032`, `UPD07041`,
+   `UPD07044` and `UPD07052` packages containing real SWIP/SWUP wrappers.
+   They contain no `ctrlcommand` element, so they are baselines rather than
+   proof of that branch. Do not modify the originals or install a modified copy
+   on the daily car. The staged plan is in the
+   [KISU bench test plan](kisu-bench-test-plan-2026-12-30.md).
 2. **Validate the extraction primitive in isolation.** Exercise the archive
    routine with harmless marker paths under a disposable filesystem, first with
    a normal archive, then with a single `../` or symlink entry. Confirm whether

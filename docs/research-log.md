@@ -774,3 +774,8 @@ operational.
   [KISU feasibility assessment](kisu-update-feasibility-2026-12-30.md) and
   updated README, attack-vector and Track K status. No update archive or
   payload was built or run.
+- Added the [KISU bench test plan](kisu-bench-test-plan-2026-12-30.md). The
+  four official update packages already in the local workspace provide real
+  tarball/SWIP/SWUP baselines, but all four omit the optional `ctrlcommand`
+  element. The plan keeps the filter trace and isolated extraction test ahead
+  of any spare-unit work and uses marker paths only.

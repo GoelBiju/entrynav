@@ -577,6 +577,8 @@ through `do_mount_overlay`. Full details and hashes are in the
   synthetic archive, test the entry-name filter and `0xE7` extraction in a
   disposable ARM/rootfs replica using harmless marker paths. Do not write a
   persistent state file or attempt recovery execution until this passes.
+  The exact sequence, existing package baselines and stop conditions are in the
+  [KISU bench test plan](kisu-bench-test-plan-2026-12-30.md).
 
 ## Track S: SWFL re-signing and signed modified firmware
 
