@@ -80,8 +80,8 @@ The same 18 SWFL IDs and versions appear in both inventories. Differences:
   no extra `TYPE_C0` entries.
 
 Therefore the owner's car appears to be in the same relevant software state.
-The exact stock EVFS and manager hashes still need checking against our own
-PSdZData.
+The subsequent PSdZData v4.63.11 check confirmed that the stock EVFS SWFL and
+manager match the reported hashes.
 
 ### Flash sequence
 

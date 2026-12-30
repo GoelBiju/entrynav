@@ -1,15 +1,21 @@
 # Attack-vector assessment
 
-**Date:** 2026-12-29  
-**Status:** hypotheses and evidence only; no exploit has been developed or run
-by this project. Private artifacts and unpublished correspondence are excluded
-from this public document; a sanitized assessment of the new EVFS-patch report
-is in [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md).
+**Date:** 2026-12-29 (updated 2026-12-30)
 
-The candidates discussed in the community are not one chain. They divide into a
-kernel filesystem bug, userspace media-parser bugs, network-service bugs, the
-KISU update/recovery trust boundary, and invasive hardware access. The right
-next step differs for each.
+**Status:** this project has not run any exploit or flash on a vehicle. A
+developer-supplied EVFS method has been checked offline against matching
+PSdZData and has a validated L3 key; our bench reproduction is still pending.
+Private artifacts and unpublished correspondence are excluded from this public
+document; sanitized assessments are in
+[evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md) and
+[evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+
+The candidates discussed in the community are not one chain. They divide into
+the directly flashed EVFS debug-manager patch, a kernel filesystem bug,
+userspace media-parser bugs, network-service bugs, the KISU update/recovery
+trust boundary, and invasive hardware access. The right next step differs for
+each; the EVFS route currently has all offline inputs and now needs bench
+validation.
 
 ## Summary
 
@@ -17,7 +23,7 @@ next step differs for each.
 |---|---|---|---|
 | Modified EVFS direct flash + debug-manager patch | Developer report plus flash/live logs and scripts show one matching 130.026.001 bench unit booting a modified EVFS `00002465` with a `CheckMemory` mismatch, then restoring the original manager and persisting debug SSH through a two-byte `/var` switch. Our EVFS/manager hashes and patch bytes are now independently verified from PSdZData v4.63.11, and the L3 key was supplied privately and validated. | Candidate boot validation and F15A portability; cold power-loss persistence; restore path and second-unit reproduction | **Highest-impact route; all crypto inputs available, bench-only** |
 | Crafted HFS+ image → kernel bug | Upstream Linux 3.1.10 has unchecked HFS+ catalog record lengths (CVE-2012-2319); EntryNav reports kernel 3.1.10-WR3.0.2ax | Whether the vendor kernel backported the 2012 fix; whether HFS+ auto-mounts and enumerates reliably; exploit development on ARM32 | **Highest known-CVE candidate** |
-| KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest concrete design-flaw lead; bench only** |
+| KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest secondary design-flaw lead after EVFS; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
 | MP3/MP4/TagLib/GStreamer/image parsing | Old TagLib, Tracker extractor and GStreamer 0.10 components; EN1 `vmostMMP` has cover-art extraction/selection code and HMI links `libDevIL`. An EN2 lab report claims crafted PNG cover art reached the HMI decoder and gave QEMU-only root | Whether the EN2 bug exists in EN1's different HMI/decoder; automatic trigger; privileges; no public PoC or root cause | Focused cover-art/image-decoder track, unverified |
@@ -40,7 +46,7 @@ superseded; the corrected versions are the ones used in this repository.
 | SoC / RCM | T30/Fusee Gelee was considered a promising physical route | Production 130.x evidence points to T20. The classic public Fusee Gelee path should not be assumed for T20; the 110.x chip still needs direct inspection. Reclassified as an uncertain hardware project. |
 | SWFL readability | Unknown whether SWFL containers were encrypted and unreadable | SWE metadata blocks are signed, not encrypted. EVFS/AFS/kernel containers are readable offline for inspected 130.x versions. Exact matching versions still matter. |
 | TRACE coding | Initially only reference images showed `TRACE=01` | A live 130.026 car shipped at `00` and was coded to `01` with normal NCD (`10 41`, level `0x01`), clean readback and reboot. Hybrid/DLT can therefore be enabled by the owner. |
-| Direct USB-Ethernet network | Firmware-derived only | Whether 3490/3804/3806/48925 actually bind on `usbDLink0` is still unmeasured on a car. This is the first live network experiment. |
+| Direct USB-Ethernet network | Firmware-derived only | Whether 3490/3804/3806/48925 actually bind on `usbDLink0` is still unmeasured on a car. This is the fallback recon experiment if the EVFS bench path stalls. |
 | USB-stick exploit | @cemck reported an exploit and emulator/UI hooks; a bench owner offered to test | Mechanism and PoC are not public in the thread. Treat as an unverified claim; the specific questions that would make it evaluable are listed under KISU below. |
 
 ## 0. Reported modified-EVFS direct flash (strongest current lead)
@@ -279,7 +285,7 @@ code, and have not already been covered.
 | Album-art carriers beyond PNG | If the HMI image decoder is vulnerable, ID3 APIC, FLAC PICTURE, MP4 `covr` and standalone image files may reach it by different code paths | More carriers do not create a new vulnerability; useful once a decoder defect exists |
 | GStreamer 0.10 demuxers/decoders other than FLIC | The stack is obsolete and the public update includes typefind, decodebin, audio parsers and FLAC/OMX components | Mostly playback/thumbnail-triggered, not necessarily automatic. Map the exact installed plugins before fuzzing; `vmostMMP` may statically include more |
 | `ceconn` USB plugins (`libMtp_plugin`, `libApple_plugin`, `libMassStorage_plugin`, `libAndroid_plugin`) | A malicious USB peripheral can supply more than files: MTP/PTP or accessory descriptors and metadata are parsed by privileged host-side code | Potential automatic enumeration from the armrest port. Requires emulating a USB device (for example a small Linux board) and knowing the daemon UID/version; no bug identified |
-| File parsers outside media: HFS+, other mountable filesystems | Kernel filesystem bugs bypass userspace privilege boundaries and are reached by insertion | Already covered as the leading HFS+ track; do not mix with decoder fuzzing |
+| File parsers outside media: HFS+, other mountable filesystems | Kernel filesystem bugs bypass userspace privilege boundaries and are reached by insertion | Separate HFS+ track; do not mix with decoder fuzzing |
 | Network-facing IPC parsers (DLT, speech/DSI, navigation) | If field-hybrid binds them, malformed protocol messages may reach root services | Conditional on the unbinding test; separate from USB media |
 
 The best adjacent non-FLIC candidates are therefore the **image-decoder cover
@@ -381,8 +387,9 @@ bound, then recover the DSI interface definitions/method table before probing.
 
 ## 4. KISU update/recovery: modified USB container hypothesis
 
-This remains the highest-payoff non-hardware lead that could bypass signing
-entirely if a trust-boundary mistake exists.
+This is a secondary non-hardware lead behind the EVFS direct-flash route. It
+would still be high-payoff if a KISU trust-boundary mistake allowed a modified
+update, and it remains worth examining if the EVFS bench test fails.
 
 ### New public static findings — 130.x, not yet on-car
 

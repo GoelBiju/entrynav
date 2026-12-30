@@ -1,6 +1,7 @@
-# EntryNav1 shell access: route assessment and first-car test plan
+# EntryNav1 shell access: route assessment and current test plan
 
-**Date:** 2026-12-29  
+**Date:** 2026-12-29 (updated 2026-12-30)
+
 **Target context:** owner-authorised 2015 BMW 318d HU_ENTRYNAV (EntryNav1,
 Magneti Marelli/NVIDIA).
 The owner's read-only SVK is now confirmed: HWEL `00001703` `004.002.001`,
@@ -10,7 +11,7 @@ Version-specific conclusions below still name the branch they came from.
 
 ## Bottom line
 
-There is **no public result independently reproduced by this project or a second team** in the material reviewed. The strongest current evidence is a **developer report, flash/live logs and scripts** documenting one matching 130.026.001 bench unit: it modified `debug_mode_manager` in EVFS `00002465`, flashed the modified EVFS through raw HSFZ/UDS with a stock SWE descriptor/`CheckMemory` mismatch, wrote the two raw debug bytes `04 86` (`0x0486`) to `/var/opt/firewall/switch`, restored the original manager, and retained root SSH on ENET across reboots under stock code. The archive's manifest verified, and the owner's PSdZData v4.63.11 now independently confirms the EVFS, manager and patch hashes; the L3 key was supplied privately and validated, but our car has not been reproduced and proprietary source images were not supplied. See [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md). This supersedes the earlier network- and parser-first plan; it still requires an offline-validated modified-EVFS candidate and a spare-unit restore path.
+There is **no public result independently reproduced by this project or a second team** in the material reviewed. The strongest current evidence is a **developer report, flash/live logs and scripts** documenting one matching 130.026.001 bench unit: it modified `debug_mode_manager` in EVFS `00002465`, flashed the modified EVFS through raw HSFZ/UDS with a stock SWE descriptor/`CheckMemory` mismatch, wrote the two raw debug bytes `04 86` (`0x0486`) to `/var/opt/firewall/switch`, restored the original manager, and retained root SSH on ENET across reboots under stock code. The archive's manifest verified, and the owner's PSdZData v4.63.11 now independently confirms the EVFS, manager and patch hashes; the L3 key was supplied privately and validated, but our car has not been reproduced and proprietary source images were not supplied. See [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md). This supersedes the earlier network- and parser-first plan; it still requires bench validation of the independently rebuilt EVFS candidate and a spare-unit restore path.
 
 The developer's 2026-12-30 report and logs resolve the earlier E-Sys question: **E-Sys was not required** for version alignment or programming authorisation. The successful unit already had the exact 130.026.001 inventory. E-Sys was used to capture the EVFS PDU sequence and later to repair CAFD/SVK after manual experiments; the patched EVFS was written by a raw HSFZ/UDS client using L3 SecurityAccess from the BTLD `00001ABA` key. Our car's relevant inventory matches. PSdZData v4.63.11 has now independently verified the stock EVFS/manager hashes and patch bytes, and an offline candidate extracts the expected patched manager. The BTLD L3 key was supplied privately and passed its captured-response self-test. The remaining work is bench validation. See [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
 
@@ -22,7 +23,7 @@ The cracked DES password is useful, but only after reaching a login prompt or en
 
 | Claim | Status | Evidence |
 |---|---|---|
-| Ordinary ENET/OBD route exposes no shell before modification | Measured, plain field mode | Full TCP scan returns zero open ports; only gateway-routed HSFZ/UDS on gateway TCP 6801 works. The private EVFS report claims debug-patched software changes this; not yet verified on our car. |
+| Ordinary ENET/OBD route exposes no shell before modification | Measured, plain field mode | Full TCP scan returns zero open ports; only gateway-routed HSFZ/UDS on gateway TCP 6801 works. Developer evidence claims debug-patched software changes this; not yet verified on our car. |
 | F028 is not available in Default/Extended sessions | Measured on 110.x, 130.011 and F25 | `31 01 F0 28 01` returns `7F 31 7E`; `31 03 F0 28` is a read-only status check. |
 | There is no offline seed/key shortcut for F028 | Strong static evidence | Gate is session `0x60` plus SecurityAccess level `0x15` (selector 5, RSA-1024/e=3). L5 private key is absent from tested PSdZData/E-Sys; L3/L4/NCD keys are separate. |
 | TRACE/HUTR is not a hidden debug switch | Static, cross-checked in two debug_mode_manager versions and live-coded on 130.026 | CAFD `00000DED` group `3004`, byte `0x30040B`: `00` plain field, `01` external tracing -> hybrid field, `02` internal tracing -> plain field. SSH remains off. |
@@ -95,7 +96,10 @@ Implications:
 3. Unquoted command substitution alone is not automatic shell-metacharacter execution. Word-splitting/glob/option tricks are possible, but the stronger and simpler target is getting a same-named malicious file into the staging directory.
 4. The `kisurecovery` path quoted in the issue thread (`timeout -t 120 /bin/sh <dir>/<name>`) has not been independently reproduced here because that binary is not in the public update packages. Its trigger, trust boundary and quoting need to be checked in the exact rootfs.
 
-This update path is the most promising place to look for a non-hardware, pre-auth-to-root chain. It is also the one most likely to brick a daily driver, so validate only on a spare or after a proven full restore.
+This update path was the leading non-hardware candidate before the developer's
+EVFS result. It remains a strong secondary route, especially if the EVFS bench
+test fails. It is also the one most likely to brick a daily driver, so validate
+only on a spare or after a proven full restore.
 
 ### 3.3 `dlt-daemon` license metadata
 
@@ -108,11 +112,11 @@ The 110-branch HMI license file lists GENIVI `dlt-daemon`, `dlt-system` and DLT 
 | Modified EVFS direct flash + debug-manager patch | Developer report, flash/live logs and scripts document one matching 130.026.001 bench unit: raw-UDS flash of modified EVFS, stock SWE descriptor and `CheckMemory` mismatch, debug/SSH on ENET, then original manager restored and persistence via `/var` switch `0x0486`. E-Sys was not a prerequisite. Our EVFS/manager hashes and patch bytes are independently verified from PSdZData v4.63.11; the L3 key was supplied privately and validated; an offline candidate awaits bench boot. | Confirm F15A portability; compile/mount a spare bench with restore; reproduce and test cold power loss | **All cryptographic inputs ready; still not run on our car, bench validation is the current stage** |
 | Enable F028 to get debug/`sshd` | Correct gate is session 0x60 + L5 RSA signing, not ordinary coding; no offline key | Only genuine online ISTA/AOS could test backend authorisation | Closed for an owner with offline tools |
 | Find a CAFD debug flag | Only TRACE=01 -> hybrid; no DEBUG_/SSH/Linux function exists in CAFD 00000DED | None; do not search further in CAFD | Closed |
-| Code TRACE=01, plug DUB-E100, use direct Ethernet | Firewall profiles and ASIX rules are static; binds unknown | Tomorrow: scan 192.168.0.2, capture DLT, identify 3804/3806/48925 | Best immediate experiment; expect recon, not shell |
+| Code TRACE=01, plug DUB-E100, use direct Ethernet | Firewall profiles and ASIX rules are static; binds unknown | Fallback if EVFS bench path stalls: scan 192.168.0.2, capture DLT, identify 3804/3806/48925 | Recon only; no longer an SSH prerequisite |
 | Exploit DLT on 3490 | Old daemon, unauthenticated control channel. CVE-2020-36244 is a ring-buffer overflow before 2.18.6, but reachability from a remote client is not established | Fingerprint daemon version; reproduce on local ARM/emulated build | Research lead, not a proven remote exploit |
 | Exploit 48925 speech/DSI or 3804/3806 | Unknown services; DSI/BeComm strings and root process are in the stack; no request-to-`system()` mapping | Confirm bind, protocol and process ownership from exact rootfs | High-value secondary target if live-open |
-| Signed SWUP parser / KISU extraction | Concrete privileged staging and post-install copy logic; no public EntryNav parser PoC | Obtain exact SWFL, reverse `kisuswman`/`kisuswagnt`/extraction; bench-only | Most credible software route |
-| Unsigned recovery shell | Strong lead from community disassembly, but binary absent and mechanism not verified here | Inspect exact `kisurecovery`; determine how it is triggered and what it trusts | Keep at top of firmware work |
+| Signed SWUP parser / KISU extraction | Concrete privileged staging and post-install copy logic; no public EntryNav parser PoC | Obtain exact SWFL, reverse `kisuswman`/`kisuswagnt`/extraction; bench-only | Strong secondary if EVFS bench path fails |
+| Unsigned recovery shell | Strong lead from community disassembly, but binary absent and mechanism not verified here | Inspect exact `kisurecovery`; determine how it is triggered and what it trusts | Secondary firmware route |
 | Malformed USB filesystem/media / kernel bug | HFS+ test produced a white screen, which is a crash/corruption signal, not an exploit; kernel is old ARM Linux 3.1.10 | Recover kernel logs, reproduce deterministically, patch-diff and test in QEMU | Real long-term surface; much higher effort |
 | Card-edge UART or RCM | Manual puts UARTs/JTAG/USB0 across the module edge; no public pinout; SoC generation uncertain | Identify SoC and test points on a spare module | Hardware fallback; possibly easiest with physical access, but risk/reward must be understood |
 | Test cracked password | Useful only at a login service; branch-specific shadow must match | Try after a shell/`sshd`/login path exists, not before | Do not treat as an entry route |

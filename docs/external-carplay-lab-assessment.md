@@ -90,4 +90,5 @@ Treat this as a welcome but preliminary EntryNav1 CarPlay lab release: real
 iPhone CarKit handshake up to the authentication certificate request, normal
 USB artwork observations on a stock MINI, and offline simulated receiver tests.
 It is not a real CarPlay projection, not a head-unit install, and not a shell
-vector. No priority change to the HFS+/KISU/network root tracks is warranted.
+vector. No change to our root-route priorities is warranted: the EVFS bench
+reproduction remains primary, with HFS+/KISU/network as secondary tracks.

@@ -135,6 +135,10 @@ There are two different needs:
 - **PSdZData Full:** contains the SWFL binary containers. Needed for rootfs and
   binary reverse engineering.
 
+**Current project status:** the F30 EntryNav1 v4.63.11 subset is now present
+and its EVFS 00002465, BTLD and security files have been verified. No further
+PSdZData acquisition is needed for the EVFS route described in this repository.
+
 After reading the exact SVK, verify that the Full set actually contains those
 versions. Do not substitute a newer firmware version and assume the binaries
 are identical. For the first analysis pass the important packages are likely:
@@ -156,6 +160,7 @@ kernel configuration.
 2. Record I-Level, HWEL, BTLD, CAFD and the full SWFL list.
 3. If using BimmerCode or E-Sys, take the NCD backup and read the original
    `TRACE` value; do not change anything yet.
-4. Obtain the matching PSdZData Full set and confirm it contains the exact SWFL
-   versions.
-5. Only then change `TRACE` to `01` and run the DUB-E100 direct-HU probe.
+4. Use the matching, now-verified PSdZData set; never mix SWFL versions.
+5. The current primary experiment is the EVFS bench test on a spare unit with a
+   restore path. Only fall back to changing `TRACE` to `01` and running the
+   DUB-E100 direct-HU probe if the EVFS route stalls.

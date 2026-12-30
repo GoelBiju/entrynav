@@ -628,3 +628,38 @@ operational.
   verify F15A portability, bench-test the independently rebuilt EVFS candidate,
   keep the EVFS-restore path, and test cold-power persistence/optional stock
   EVFS reflash. No vehicle writes were performed. Do not flash the daily car.
+
+## 2026-12-30 — Attack-vector and knowledge currency audit
+
+- Rechecked the [Xander EntryNav1 repository](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering)
+  and [issue #1](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering/issues/1).
+  The repository remains at `8aafe66`; issue #1 still has 44 comments, with the
+  latest at 2026-12-29T21:45:04Z. No new public EntryNav1 root or shell result
+  appeared, and no statement changes the EVFS assessment.
+- Rechecked the other public repositories cited in these documents. The
+  [MINI CarPlay lab](https://github.com/mathisverleye02-arch/MINI-EntryNav1-CarPlay)
+  remains a paused lab that stops at the Apple authentication certificate
+  request. [EntryNavLab](https://github.com/salihsavuran/EntryNavLab) and the
+  [entrynav1-carplay](https://github.com/mahmoodali-01/entrynav1-carplay) issues
+  added emulator, HMI package-mapping and synthetic runtime work, not a way to
+  execute code on a stock head unit. The reviewed [l3-extractor-gui](https://github.com/anauv/l3-extractor-gui)
+  remains at `1a07a07`. None changes our route priorities or adds a new
+  actionable vulnerability.
+- Reconciled stale status language across README, the shell and attack-vector
+  assessments, the CarPlay lab conclusion, the experiment register, the
+  identifying guide, the artifact request and both EVFS assessments. The EVFS
+  bench test is now consistently the primary stage; HFS+/CVE-2012-2319,
+  KISU/recovery, DLT/speech, media parsers and hardware access are secondary
+  tracks. KISU is the strongest **non-EVFS** design-flaw lead, not the leading
+  route overall.
+- In the experiment register, the private developer evidence is upgraded from
+  an unsupported field report to manifest-verified logs/scripts plus hashes,
+  while still not counting as independent reproduction. G-03 is recorded as
+  partially complete for the EVFS route (EVFS/security verified; APPKERN/HMI
+  extraction not complete), F-06's offline rebuild is complete, and the final
+  strategy starts from the EVFS bench test rather than gate-zero inventory.
+- Still open before any daily-car action: adapt the raw-UDS client, verify our
+  candidate on a restorable bench, resolve the intermediate-hash difference,
+  test F15A portability, prove cold-power persistence, test the optional
+  stock-EVFS reflash, and obtain a second-unit reproduction. No vehicle writes
+  were performed during this audit.

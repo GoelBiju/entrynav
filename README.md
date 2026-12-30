@@ -32,8 +32,8 @@ been independently verified by this project.
   HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL
   versions match; the `00001DDF` navigation metadata version differs and our
   car already has no extra `TYPE_C0` entries. See
-  [evfs-reproduction-information-request.md](docs/evfs-reproduction-information-request.md)
-  for the remaining evidence questions.
+  [psdzdata-verification-2026-12-30.md](docs/psdzdata-verification-2026-12-30.md)
+  for the current bench-validation status.
 
 - **PSdZData v4.63.11 verified:** the F30 EntryNav1 subset contains EVFS
   `00002465 130.026.001` with the exact developer stock SHA-256
@@ -65,8 +65,8 @@ been independently verified by this project.
   If that path stalls, the most concrete known-vulnerability lead is a
   crafted HFS+ image against CVE-2012-2319 in the old kernel's directory
   handling, conditional on the exact vendor kernel lacking the fix. The KISU
-  update/recovery staging path remains the strongest design-flaw lead; the
-  official 110-branch `post_inst.scr` trusts files found under
+  update/recovery staging path is the strongest **non-EVFS** design-flaw lead;
+  the official 110-branch `post_inst.scr` trusts files found under
   `/aufs/kisu/install_area/`.
 - Do not test the EVFS flash on the daily car. All offline cryptographic
   inputs are now available. The next stage is to bench-test the independently
@@ -96,8 +96,8 @@ been independently verified by this project.
    — the independently verified EVFS/manager hashes, the rebuilt candidate,
    the L3-key validation and the remaining bench requirements.
 6. [EVFS reproduction information request](docs/evfs-reproduction-information-request.md)
-   — the original checklist, now mostly answered; remaining questions include
-   L3 extraction, F15A portability and second-unit reproduction.
+   — the retained original checklist, now mostly answered; remaining questions
+   are F15A portability, bench reproduction and second-unit confirmation.
 7. [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
    route scorecard, DLT caveat, and the direct-interface test runbook.
 8. [Attack-vector assessment](docs/attack-vectors.md) — the reported EVFS
@@ -107,8 +107,8 @@ been independently verified by this project.
    grades, success signals and stop conditions.
 10. [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
    — what the new public CarPlay lab did and did not demonstrate.
-11. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) — the
-   minimal kernel/rootfs files needed from an authorised full data set.
+11. [130.026.001 artifact request](docs/artifact-request-130.026.001.md) —
+   historical request, largely fulfilled by the verified local PSdZData set.
 12. [Research log](docs/research-log.md) — dated work record and open questions.
 
 ## Repository layout

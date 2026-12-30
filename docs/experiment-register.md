@@ -1,11 +1,17 @@
 # Experiment register
 
-**Date:** 2026-12-29
+**Date:** 2026-12-29 (updated 2026-12-30)
 
 This is the working list of experiments for the first-generation EntryNav1 in
 the owner's 2015 BMW 318d. It is a research plan, not a promise that any route
 will work. Destructive or persistent payloads belong on a restorable bench
 unit, not the daily driver.
+
+**Current stage:** matching PSdZData, the stock EVFS/debug-manager binaries, the
+patch bytes, and the BTLD `00001ABA` L3 key have all been verified offline. The
+independently rebuilt EVFS candidate has not been booted. Reaching a first
+bench root window and proving a stock-EVFS restore path are the next steps; all
+other tracks are secondary unless that route fails.
 
 Some private correspondence received during this project is intentionally not
 summarized in this public repository. Any unverified claim from that material
@@ -22,11 +28,14 @@ must be handled separately and only published with its owner's consent.
 - **C — proposed:** a modified update container directly enabling `sshd`, a
   complete USB-to-shell package, and any branch-specific chain not yet
   independently verified here.
-- **D — private field report, not independently reproduced here:** the claimed
-  modified-EVFS direct flash that forces `debug_mode_manager` into debug mode
-  and produces and persists root SSH on ENET. Exact bytes and source summary
-  remain in ignored `reports/private/`; no raw transcript or hashes were
-  supplied. Handle as a lead until reproduced on a spare unit.
+- **D — private developer evidence, not independently reproduced here:** the
+  reported modified-EVFS direct flash that forces `debug_mode_manager` into
+  debug mode and produces and persists root SSH on ENET. The report, live/flash
+  logs, scripts and manifest-verified hashes are now available and reviewed;
+  the stock image, manager, patch bytes and L3 key have been independently
+  checked. It remains one developer bench unit, not a reproduction by this
+  project or a second team. Handle the hardware result as a bench lead until
+  reproduced on a spare unit.
 
 ## Gate zero: establish our own unit
 
@@ -35,8 +44,14 @@ must be handled separately and only published with its owner's consent.
   (Completed on the owner car; see owner-unit-baseline.md.)
 - [ ] **G-02** Back up NCD and read original TRACE. A coding backup is not a
   firmware or NAND restore.
-- [ ] **G-03** Obtain the matching PSdZData Full set. Extract EVFS 00002465,
-  AppFS 00002466, APPKERN 0000246D and HMI packages as needed.
+- [ ] **G-03** Complete matching PSdZData extraction for the later tracks.
+  Obtain EVFS 00002465, AppFS 00002466, APPKERN 0000246D and HMI packages as
+  needed.
+  *(2026-12-30: partially complete for the current route. The selective F30
+  EntryNav1 v4.63.11 subset is present; EVFS 00002465 and its debug manager are
+  verified, and the BTLD/security files were used for L3 validation. APPKERN and
+  HMI extraction for later tracks is not complete. This is not a global full
+  PSdZData tree.)*
 - [ ] **G-04** Extract and hash the kernel image/`vmlinux`, `hfsplus.ko`, kernel
   config and build identifiers.
 - [ ] **G-05** Record which branch and exact versions every later test applies
@@ -95,7 +110,7 @@ supplied the L3 key privately and it passed the captured-response self-test
   branch in the automatic dispatcher instead. Verify the chosen bytes with a
   disassembler and a local ARM test if possible. *(The reported bytes and hash
   are confirmed. A full audit of other callers is still desirable.)*
-- [ ] **F-06 Offline image rebuild.** Reproduce the modification with the
+- [x] **F-06 Offline image rebuild.** Reproduce the modification with the
   correct LZO data-node slot, UBIFS node length/CRC, LEB-to-PEB mapping and
   UBI geometry. Check whether the volume's VID data-CRC is unused
   (`0xffffffff`) or must change. Preserve the SWE descriptor and wrapper
@@ -104,7 +119,8 @@ supplied the L3 key privately and it passed the captured-response self-test
   intended UBI before any flash. *(2026-12-30: offline candidate built with
   [evfs_patch_builder.py](../tools/evfs_patch_builder.py); UBI/UBIFS extraction
   yields the exact patched manager. Intermediate hashes differ from the
-  developer's rebuild and hardware boot is untested.)*
+  developer's rebuild and hardware boot is untested. This completes the
+  offline rebuild only; bench validation remains open.)*
 - [ ] **F-07 Determine what actually accepts the modified image.** Establish
   why the reported `CheckMemory` mismatch did not block boot. Separate
   client-side E-Sys checks from ECU-side verification, and verify whether
@@ -535,11 +551,19 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
 
 ## Convergent next strategy
 
-1. Complete gate-zero inventory and acquire the exact kernel/rootfs.
-2. Check whether our exact kernel is affected by CVE-2012-2319 and whether a
-   root primitive can be built/reproduced for that branch.
-3. If a root primitive exists, use it for a runtime-only debug/`sshd` action and
-   reach the known SSH service over the DUB-E100. This is the leading combined
-   thesis and is preferable to relying on an ad-hoc reverse shell.
-4. Keep KISU/recovery and DLT/speech as independent measured tracks; do not make
-   them prerequisites for the HFS+ work.
+1. The gate-zero inventory and matching EVFS/APPKERN/rootfs sources are now
+   available, and the BTLD `00001ABA` L3 key has passed the captured-response
+   self-test. All offline cryptographic inputs for the EVFS route are ready.
+2. Review and adapt the raw HSFZ/UDS client for our Mac and ENET gateway. Test
+   on a spare unit with a stock EVFS backup and verified restore path before
+   any daily-car action. Validate our independently rebuilt candidate; do not
+   assume it is byte-identical to the developer's image.
+3. If the temporary patch boots, verify the `/var/opt/firewall/switch` raw-byte
+   transition and restore the original `debug_mode_manager` in place. Then
+   test F15A acceptance, cold-power-loss persistence and the optional
+   stock-EVFS reflash that would retain `/var` while restoring container
+   integrity.
+4. If the EVFS bench path stalls, return to HFS+/CVE-2012-2319 using our exact
+   kernel and `hfsplus.ko`, and to KISU/recovery, DLT/speech and media parsing
+   as independent secondary tracks. None should be made a prerequisite for the
+   EVFS work.

@@ -1,6 +1,13 @@
 # Artifact request — confirmed 130.026.001 EntryNav1
 
 **Date:** 2026-12-29  
+**Status (2026-12-30): historical request, largely fulfilled.** The matching F30
+EntryNav1 PSdZData v4.63.11 subset is now available and verified, and the L3
+key was supplied privately and validated. This document is retained as a record
+of what was originally requested; current status is in
+[psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md)
+and [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
+
 **Owner unit:** HWEL `00001703` `004.002.001`, BTLD `00001ABA` `130.026.001`,
 CAFD `00000DED` `003.015.041`, with EVFS `00002465`, AFS `00002466`, APPKERN
 `0000246D` and related SWFL all at `130.026.001`.
@@ -117,7 +124,9 @@ compressed and include wrapper/trailer bytes, so their on-disk sizes differ.
 
 ## Why this is needed
 
-The branch is now confirmed, but the exact binaries are not present locally.
+At the time of this request the branch was confirmed but the exact binaries had
+not yet been supplied locally. The matching PSdZData subset has since been
+obtained and verified.
 Public BMW software updates contain only selected application packages and do
 not include the EVFS, AFS rootfs or APPKERN for 130.026.001. PSdZData Lite lacks
 the SWFL binaries. Without the matching APPKERN/rootfs we cannot independently:
