@@ -24,9 +24,10 @@ must be handled separately and only published with its owner's consent.
 ## Evidence grades
 
 - **A — verified here from primary public sources:** upstream Linux v3.1.10
-  HFS+ lacks the CVE-2012-2319 bounds checks; public EntryNav SGBD lists KISU
-  signature/hash failures; our inspection found `post_inst.scr` staging copies
-  and a dormant `Startusbrecovery` helper in a public update.
+  and the exact delivered 130.026.001 `hfsplus.ko` lack the CVE-2012-2319
+  bounds checks; public EntryNav SGBD lists KISU signature/hash failures; our
+  inspection found `post_inst.scr` staging copies and a dormant
+  `Startusbrecovery` helper in a public update.
 - **B — on-car or static community evidence:** F028 L5 gate; TRACE=01 selects
   hybrid/DLT; live TRACE coding; no CAFD debug switch.
 - **C — proposed:** a modified update container directly enabling `sshd`, a
@@ -57,10 +58,14 @@ must be handled separately and only published with its owner's consent.
   *(2026-12-30: partially complete for the current route. The selective F30
   EntryNav1 v4.63.11 subset is present; EVFS 00002465 and its debug manager are
   verified, and the BTLD/security files were used for L3 validation. APPKERN and
-  HMI extraction for later tracks is not complete. This is not a global full
+  its embedded config, AppFS and its `hfsplus.ko` have now been recovered for
+  Track H; HMI extraction remains incomplete. This is not a global full
   PSdZData tree.)*
-- [ ] **G-04** Extract and hash the kernel image/`vmlinux`, `hfsplus.ko`, kernel
-  config and build identifiers.
+- [x] **G-04** Extract and hash the kernel image/`vmlinux`, `hfsplus.ko`, kernel
+  config and build identifiers. Completed for the 130.026.001 branch: the
+  ZV/LZF kernel, 76,343-byte config and 93 KiB `hfsplus.ko` were extracted and
+  hashed; see the
+  [HFS+ feasibility assessment](hfsplus-usb-feasibility-2026-12-30.md).
 - [ ] **G-05** Record which branch and exact versions every later test applies
   to. Never reuse another branch's symbols, offsets or test images.
 
@@ -289,27 +294,59 @@ testing remain open. See
 
 ### What is independently supported
 
-Upstream Linux v3.1.10 lacks the bounds checks added for CVE-2012-2319 in
-`hfsplus_readdir()` and `hfsplus_rename_cat()`. The bug copies an on-disk
-catalog record of attacker-controlled length into a fixed-size stack object.
-EntryNav's reported kernel is 3.1.10-WR3.0.2ax. Whether Wind River backported
-the fix is branch-specific and must be checked in the exact module/binary.
+The exact 130.026.001 APPKERN and AppFS have now been recovered offline. Their
+ZV/LZF-compressed Linux Image expands to 5,807,812 bytes, its embedded config
+and kallsyms were recovered, and the exact `hfsplus.ko` was found in AppFS. The
+module lacks all three bounds checks added for CVE-2012-2319
+(`hfsplus_readdir()` at `.text` offsets `0x4bf8` and `0x4d3c`, and
+`hfsplus_rename_cat()` at `0x4840`). The destination is a 248-byte
+`hfsplus_cat_entry` union. `hfsplus_bnode_read()` copies the full on-disk
+record length without a cap.
+
+The delivered kernel has `# CONFIG_CC_STACKPROTECTOR is not set`, no KASLR and a
+fixed text base of `0x80008000`; the module has no canary checks. The stock
+`ceconn` recognises HFS+, both stock configs set `MOUNT_READONLY=YES`, and the
+mount call uses `MS_RDONLY|MS_NOSUID|MS_NOEXEC|MS_NOATIME`. HFS+ is a module
+(`CONFIG_HFSPLUS_FS=m`) that Linux 3.1 can autoload by its filesystem name; the
+module tree and `modprobe` are present. `vmostMMP` watches mount points and has
+recursive-scan code; `bullet` has per-mount indexing paths. The automatic
+insertion-to-directory-enumeration chain is therefore strongly indicated by
+static evidence but has not been observed live. Full evidence and hashes are
+in [the HFS+ USB feasibility assessment](hfsplus-usb-feasibility-2026-12-30.md).
+
+The practical exploit constraint is that the overflow crosses the live
+`hfs_find_data` before reaching saved return state, and the normal exit uses
+that overwritten object in `hfs_find_exit()`. A naive malformed record is
+expected to panic rather than give control. No exploit was built or found.
 
 ### Tests
 
-- [ ] **H-01 Static vulnerability check.** Disassemble our `hfsplus.ko`; confirm
+- [x] **H-01 Static vulnerability check.** Disassemble our `hfsplus.ko`; confirm
   absent length bound before the catalog copy and record struct/stack offsets.
-- [ ] **H-02 Mitigations and symbols.** Resolve kernel base, KASLR/canary/NX/LSM,
-  SMP/PREEMPT, gadget addresses and useful symbols from our exact image.
-- [ ] **H-03 Trigger chain.** Confirm HFS+ is mounted read-only without `nodev`
-  and that `ceconn`/`bullet` or equivalent enumerates the directory on
-  insertion. Establish whether manual user action is required.
-- [ ] **H-04 Independent PoC.** Reproduce a minimal malformed HFS+ trigger
-  offline/on a spare unit before any car test.
+  Confirmed at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`;
+  the 248-byte union, on-disk length propagation, uncapped `hfsplus_bnode_read`
+  and absence of stack canaries were checked in the exact binaries.
+- [ ] **H-02 Mitigations and symbols.** Kernel base, no-KASLR, canary state,
+  ARM mode, SMP/PREEMPT, LSM/SECCOMP settings and the embedded kallsyms symbol
+  table are recovered from the exact image. Remaining: any runtime memory-
+  permission checks, gadget selection and exact module/stack addresses for a
+  candidate chain.
+- [ ] **H-03 Trigger chain.** Kernel autoload, `ceconn` HFS+ recognition, the
+  stock read-only mount flags and mount-watching/recursive-scan code are
+  confirmed in binaries. Remaining: observe a benign HFS+ mount and directory
+  enumeration live on a spare, and establish whether insertion alone suffices
+  or user selection of the USB source is required.
+- [ ] **H-04 Independent PoC.** Reproduce a minimal malformed HFS+ trigger on a
+  spare or a controlled ARM32 test kernel before any car test. Start with a
+  benign HFS+ control and retain UART/kernel logs. The earlier white-screen
+  observation is not a reproducible PoC.
 - [ ] **H-05 Privilege-escalation design.** Evaluate whether the stack overflow
-  can yield a controlled kernel return/pivot on our ARM32 build, then choose a
-  delivery design that is stable in the helper/service context. Verify whether
-  background jobs, a usable `/dev/null`, and particular ports/timing work.
+  can yield controlled kernel execution on this ARM32 build. This must account
+  for the overwritten `hfs_find_data` and `hfs_find_exit()` cleanup path, which
+  a naive saved-return-address overwrite does not survive. If a primitive is
+  found, verify a stable delivery context, background jobs, a usable
+  `/dev/null`, and the ports/timing needed to turn it into the project's root
+  outcome.
 - [ ] **H-06 Delivery A — direct network shell.** Once root execution exists,
   use foreground-only actions to open a shell to the owner's host on an
   interface/port allowed by the active firewall profile. Confirm host firewall
@@ -610,7 +647,8 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
    `04 86`, restore the same car's coding and verify the full menu. Then test
    stock-EVFS reflash, final CheckMemory, cold-power persistence and the F101
    `TYPE_46` placeholder via E-Sys/SVKManager.
-4. If the EVFS bench path stalls, return to HFS+/CVE-2012-2319 using our exact
-   kernel and `hfsplus.ko`, and to KISU/recovery, DLT/speech and media parsing
-   as independent secondary tracks. None should be made a prerequisite for the
-   EVFS work.
+4. If the EVFS bench path stalls, continue HFS+/CVE-2012-2319 from the exact
+   recovered kernel and `hfsplus.ko`: prove benign enumeration, then assess
+   the readdir exploitability constraint. Also continue KISU/recovery,
+   DLT/speech and media parsing as independent secondary tracks. None should
+   be made a prerequisite for the EVFS work.

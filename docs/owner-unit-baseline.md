@@ -99,8 +99,11 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
    [psdzdata-verification-2026-12-30.md](psdzdata-verification-2026-12-30.md).
 2. **The private HFS+ exploit report's addresses/images are not applicable.**
    That report was for 130.008.003. A kernel chain for this car must be built
-   from its own extracted `0000246D` 130.026.001 kernel/`vmlinux.elf` and
-   `hfsplus.ko`; never reuse 130.008.003 offsets.
+   from its own `0000246D` 130.026.001 kernel and `hfsplus.ko`; never reuse
+   130.008.003 offsets. Those 130.026.001 artifacts are now extracted offline:
+   the CVE-2012-2319 bounds checks are absent from `hfsplus.ko`, and the exact
+   kernel configuration and symbols are recovered. See the
+   [HFS+ USB feasibility assessment](hfsplus-usb-feasibility-2026-12-30.md).
 3. **HWEL:** HWEL `00001703` differs from the 110.x F31 `000019FA` and
    from some 130.008 records (`000019F8`/`000019F7`). Do not infer hardware
    protection from another unit.

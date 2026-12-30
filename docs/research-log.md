@@ -703,3 +703,38 @@ operational.
 - Updated README, attack-vector, shell, evidence, second-car, builder,
   experiment-register and exploit-chain documentation. Our own car remains
   untouched; no vehicle writes were performed.
+
+## 2026-12-30 — Exact HFS+ driver and kernel hardening assessed
+
+- Recovered the 130.026.001 APPKERN from `swfl_0000246d`. Its Android boot image
+  carries a ZV/LZF-compressed kernel. Parsing 2,825 compressed and 13 stored
+  chunks produced 5,807,812 bytes with the stored CRC32 `e78c2bb0`, and the
+  decompressed image contains the `3.1.10-WR3.0.2ax_standard` banner. The
+  embedded gzip IKCONFIG yielded the exact 76,343-byte `.config`; embedded
+  kallsyms recovered 30,118 symbols at a fixed text base of `0x80008000`.
+- The exact `.config` has `CONFIG_HFSPLUS_FS=m`, `CONFIG_HFS_FS=m`,
+  `# CONFIG_CC_STACKPROTECTOR is not set`, no KASLR/relocatable option, no
+  security modules or seccomp, SMP and PREEMPT. The module has no stack-canary
+  imports and the kernel is not Thumb-2.
+- Decompressed AppFS `00002466` to its 169,738,240-byte UBI and extracted
+  `hfsplus.ko`. The driver lacks the CVE-2012-2319 length checks at both
+  `hfsplus_readdir()` copies (module-relative `.text` offsets `0x4bf8` and
+  `0x4d3c`) and at `hfsplus_rename_cat()` (`0x4840`). The destination is a
+  248-byte catalog-entry union, the length comes from on-disk B-tree fields,
+  and `hfsplus_bnode_read()` copies the full request without a cap.
+- The exact USB path is read-only: both stock `ceconn` configs set
+  `MOUNT_READONLY=YES`, and the stock mount uses
+  `MS_RDONLY|MS_NOSUID|MS_NOEXEC|MS_NOATIME`. `ceconn` recognises HFS+; Linux
+  3.1 can autoload `hfsplus` by filesystem name from the delivered module tree.
+  `vmostMMP` contains mount-watching/recursive-scan code and `bullet` has
+  per-mount indexing paths, but the automatic enumeration chain was not
+  observed live.
+- The readdir overflow reaches saved return state 852 bytes from the buffer
+  start, but it crosses the live `hfs_find_data` first and the normal cleanup
+  path uses that overwritten object. A naive malformed image is therefore
+  expected to panic rather than yield control. The vulnerability is confirmed
+  offline; no exploit, benign HFS+ trigger, or root primitive exists.
+- Added the [HFS+ USB feasibility assessment](hfsplus-usb-feasibility-2026-12-30.md)
+  and updated the attack-vector, experiment-register, README and owner-baseline
+  status. The white-screen observation remains unattributed and is not counted
+  as a trigger or exploit.

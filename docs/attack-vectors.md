@@ -28,7 +28,7 @@ backup/restore and cleanup are mandatory parts of the procedure.
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
 | Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and SVK, requiring a pre-flash backup and post-flash restore, and that residual flash/CommunicationControl state can keep the display dark until cleanup. Our stock EVFS/manager hashes, corrected rebuild and L3 key are verified offline. | Our own car; tested brick recovery; final CheckMemory value; F101 `TYPE_46` placeholder after coding restore; cold-power persistence | **Highest-impact route; two developer units, bench/car validation still needed** |
-| Crafted HFS+ image → kernel bug | Upstream Linux 3.1.10 has unchecked HFS+ catalog record lengths (CVE-2012-2319); EntryNav reports kernel 3.1.10-WR3.0.2ax | Whether the vendor kernel backported the 2012 fix; whether HFS+ auto-mounts and enumerates reliably; exploit development on ARM32 | **Highest known-CVE candidate** |
+| Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically | **Highest known-CVE candidate; bench only, no working exploit** |
 | KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest secondary design-flaw lead after EVFS; bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
@@ -175,69 +175,101 @@ it to an isolated bench link and restore/disable it after research.
 
 ### What is verified
 
-The public EntryNav analysis reports a running ARM Linux kernel string of
-`3.1.10-WR3.0.2ax_standard`. That evidence is from inspected 130.x material; the
-owner's exact 110.x/130.x APPKERN still has to be read.
+The owner's exact `130.026.001` APPKERN and AppFS have now been extracted
+offline. The APPKERN payload is a ZV/LZF-compressed Linux Image that expands to
+5,807,812 bytes with a matching CRC32; its embedded configuration and kallsyms
+were recovered. The AppFS contains the exact `hfsplus.ko`. Full artifact hashes,
+addresses and extraction details are in
+[the HFS+ feasibility assessment](hfsplus-usb-feasibility-2026-12-30.md).
 
 CVE-2012-2319 describes multiple buffer overflows in the Linux HFS+ driver before
 3.3.5 caused by a crafted HFS+ filesystem. The fix commit
 `6f24f892871acc47b40dd594c63606a17c714f77` adds length checks before copying an
 on-disk catalog record into a fixed-size stack object:
 
-- `hfsplus_readdir()` in `fs/hfsplus/dir.c` called
+- `hfsplus_readdir()` in `fs/hfsplus/dir.c` calls
   `hfs_bnode_read(fd.bnode, &entry, fd.entryoffset, fd.entrylength)` without
-  checking that `fd.entrylength` fit `entry`.
-- `hfsplus_rename_cat()` in `fs/hfsplus/catalog.c` had the same pattern with
-  `src_fd.entrylength`.
-- The fix rejects `entrylength > sizeof(entry)` or a negative value.
+  checking that `fd.entrylength` fits the 248-byte `entry` union. Both readdir
+  copy sites are unguarded in the delivered module.
+- `hfsplus_rename_cat()` in `fs/hfsplus/catalog.c` has the same unguarded copy
+  with `src_fd.entrylength`.
+- The fix rejects `entrylength > sizeof(entry)` or a negative value. The exact
+  vendor module has none of the three checks; the B-tree reader supplies the
+  length from the on-disk record fields and `hfsplus_bnode_read()` copies the
+  full request without a cap.
 
-The upstream Linux **v3.1.10** source was checked directly and both bounds checks
-are absent. An ARM kernel based on vanilla 3.1.10 is therefore in the affected
-lineage. Wind River's `-WR3.0.2ax_standard` vendor branch may have backported
-the fix or other hardening; that must be checked in the actual APPKERN container,
-not assumed from the version string.
+The exact kernel is a fixed-base ARMv7 build (text at `0x80008000`) with
+`CONFIG_CC_STACKPROTECTOR` off and no KASLR. It has `CONFIG_HFSPLUS_FS=m` and
+`CONFIG_HFS_FS=m`. The compiled module has no stack-canary imports or checks.
+This removes two common mitigations; it does not by itself supply an exploit.
+
+The stock USB path is now bounded more tightly:
+
+- `ceconn` recognises `hfsplus` and can mount it under `/media/`.
+- Both stock `ceconn` configuration files set `MOUNT_READONLY=YES`, and the
+  mount call uses `MS_RDONLY|MS_NOSUID|MS_NOEXEC|MS_NOATIME`.
+- Linux 3.1 requests the plain filesystem name (`hfsplus`) when autoloading a
+  module; the delivered module tree and `/sbin/modprobe` make that path
+  available.
+- `vmostMMP` watches mount points and has recursive-scan code; `bullet` has
+  per-mount-point indexing paths. This is strong static evidence that an
+  inserted HFS+ volume would be enumerated, but that chain has not been
+  measured live.
+
+A read-only mount is sufficient for the `hfsplus_readdir()` bugs. The
+`hfsplus_rename_cat()` bug would require a writable mount and is not reachable
+through the stock mass-storage settings.
 
 ### Exploit hypothesis
 
 1. A crafted HFS+ filesystem image is written to a USB mass-storage device.
-2. EntryNav's media/automount stack would have to mount it. The earlier
-   white-screen observation is not sufficient evidence that HFS+ caused a
-   kernel fault: a display/service watchdog can produce a similar symptom.
-   Serial/UART, kernel or service logs are required to identify the failed
-   layer.
-3. A directory enumeration by the automounter, media scanner, Tracker indexer
-   or similar service reaches `hfsplus_readdir()` with an attacker-controlled
-   catalog `entrylength`.
-4. The oversized on-disk record is copied over a kernel stack object. That may
-   crash/hang the unit, or, with a carefully sized and
-   structured record, overwrite a return address or other control data.
-5. On the old ARM32 kernel, a ROP chain could potentially pivot to root. This is
-   a kernel exploit project requiring the exact kernel image, configuration,
-   KASLR/canary/NX state, symbol offsets and heap/stack grooming. No public
-   exploit code for this CVE was found in the sources reviewed.
+2. Insertion causes `ceconn` to auto-load `hfsplus` and mount the partition
+   read-only below `/media/`. A media indexer, or user selection of USB media,
+   then enumerates a directory and reaches `hfsplus_readdir()`.
+3. The catalog record length is attacker-controlled through the B-tree record
+   fields. With a length above 248 bytes, the copy overruns the stack union.
+   The saved return address is 852 bytes from the buffer start and there is no
+   canary.
+4. A naive oversized record is likely to crash before return: the overlay
+   reaches the live `hfs_find_data` before it reaches saved control data, and
+   every normal exit calls `hfs_find_exit()` with those overwritten fields.
+   Turning the overflow into controlled execution requires either preserving
+   enough of that object to survive cleanup or finding another corruption
+   target. That work has not been done.
+5. With a viable kernel primitive, the fixed base, absent canary and embedded
+   kallsyms would make a ROP-based approach a serious engineering project.
+   The attacker still needs a self-contained chain from the filesystem context
+   to root, not merely a local-user `commit_creds()` call. No public exploit or
+   EntryNav-specific PoC was found in the sources reviewed.
 
-This is attractive because it needs no F028, no SSH and no working password.
-It is also the kind of bug that can look like an unexplained UI freeze at first.
+This is attractive because it needs no F028, no SSH, no ENET and no EVFS flash,
+and a read-only mount would leave `/coding`, the SVK and CheckMemory untouched.
+The old white-screen observation is not evidence that this bug was reached:
+without a kernel stack trace it cannot be distinguished from a service,
+watchdog or unrelated media failure.
 
 ### Workqueue caveat
 
 The later HFS+ workqueue use-after-free fixed by commit
 `66072c29328717072fd84aaff3e070e3f008ba77` in 2018 is a different bug: it relies
-on `sbi->sync_work`, which is not in the vanilla 3.1 HFS+ driver. Do not assume
-the 2018 workqueue bug applies to EntryNav merely because the symptom appeared
-during a "workqueue test." If Wind River backported the newer sync work code,
-check that code directly; otherwise focus on the older unchecked-length bug.
+on `sbi->sync_work`, and the exact 3.1.10 source does not contain that code.
+Do not assume the 2018 workqueue bug applies here merely because the symptom
+appeared during a "workqueue test." Other later HFS+ CVEs were not assessed.
 
 ### Experiments that distinguish the layers
 
-- Use a benign file and the same file on FAT32 vs HFS+. If FAT32 does not crash,
-  the filesystem is implicated.
-- Mount an empty benign HFS+ image, then a malformed one, without playing media.
-  If merely mounting or listing crashes, focus on the kernel filesystem path.
-- Put a malformed `.mp3`/`.mp4` on FAT32. If only the media file crashes, the
-  parser is implicated rather than HFS+.
-- Capture serial/UART or persistent kernel logs during the failure. A stack
-  trace through `hfs_bnode_read`/`hfsplus_readdir` would be decisive.
+- On a spare, insert a clean HFS+ volume and confirm module load, the read-only
+  mount under `/media/`, and directory traversal by the stock scanner. This is
+  a benign reachability test.
+- Once the benign chain is understood, use minimal malformed catalog records to
+  establish reproducibility and capture kernel logs. A stack trace through
+  `hfs_bnode_read`/`hfsplus_readdir` would be decisive.
+- Use a benign file and the same file on FAT32 vs HFS+ as controls. If FAT32
+  does not fail, the filesystem is implicated.
+- Put malformed `.mp3`/`.mp4` files on FAT32 to distinguish a media-parser bug
+  from the filesystem bug.
+- Capture UART or persistent kernel logs during any failure. A white screen
+  alone is not attribution.
 
 All such tests should use a read-only image and a spare unit. A daily driver can
 hang and require recovery even when the bug is "only" a crash.
@@ -674,10 +706,12 @@ among the software paths.
    verify the full menu. E-Sys is not required for the EVFS write, but remains
    the relevant tool for the still-open F101 `TYPE_46`/SVK repair. A stock-EVFS
    brick-recovery path remains untested.
-3. If the EVFS route stalls, extract the matching APPKERN and HFS+ module and
-   check CVE-2012-2319 bounds/reachability. Reverse the exact KISU
-   recovery/install binaries and test staging reachability. Both remain
-   bench-only.
+3. The matching APPKERN, its configuration and `hfsplus.ko` are now extracted:
+   CVE-2012-2319 is present and the stock USB mount is read-only. Next prove a
+   benign HFS+ mount/enumeration on a spare, then assess whether the readdir
+   cleanup constraint can be overcome; no exploit exists yet. Reverse the
+   exact KISU recovery/install binaries and test staging reachability. Both
+   remain bench-only.
 4. If required for logging or an alternative surface, run the TRACE=01
    direct-Ethernet probe and fingerprint DLT and the other bound services.
    Do not expect SSH from TRACE alone.
