@@ -14,7 +14,26 @@ spare bench unit rather than the daily car.
 > yet have a tested brick-recovery path. BimmerSLO/entrynav1 now publishes this
 > 130.026.001 path as v1.0.0, alongside offline-built EVFS images for
 > `010.006.019` and `130.016.001`; only `130.026.001` has a reported bench boot.
-> This project has performed no vehicle writes.
+> The first consolidated implementation of the 130.026.001 workflow is in
+> [entrynav-ssh/](entrynav-ssh/README.md). This project has performed no vehicle
+> writes.
+
+## Implementation
+
+The first consolidated implementation lives in
+[entrynav-ssh/](entrynav-ssh/README.md). It combines the first developer's
+CLI, UDS transport and root-window flow with the second developer's per-car
+F15A, charger-voltage gate, post-flash cleanup, stock fallback, finalize and
+coding backup/restore, plus this project's corrected `2e575f98…` image builder
+and restore-kit checker. It is limited to BTLD `00001ABA` / EVFS
+`130.026.001` in this cut.
+
+The consolidated wrapper has passed offline tests only and has not been run
+end to end on a vehicle. BimmerSLO v1.0.0's newer multi-version EVFS profiles,
+Tkinter GUI and PSdZData-driven SSH Exploiter are documented in the
+[public upstream update](docs/public-upstream-update-2026-12-30.md) but are not
+part of this first implementation cut. This repository remains the evidence,
+hazard and recovery record for the code.
 
 ## Attack vectors at a glance
 
@@ -69,20 +88,24 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2026-12-30 | **L3 programming key validated.** The owner supplied it privately; it passed the developer client's captured-response self-test and an independent calculation. | Removes the cryptographic blocker. The key is not published, and this is not the L5 debug key. |
 | 2026-12-30 | **Public upstream update reviewed.** BimmerSLO published v1.0.0 with the 130.026.001 method, offline patches for two further EVFS versions, a GUI and a PSdZData-driven SSH Exploiter. We rebuilt all three published image hashes locally; only 130.026.001 has been booted. Xander's issue #1 now links the working public SSH method, and the 130.x root credential was posted there. A community ESP32 test of the supported USB-Ethernet adapters was negative in field and hybrid mode. | The EVFS route is now public, but the two new images are untested and the USB-Ethernet fallback has one negative emulation result. Per-car F15A, voltage gating and cleanup still come from the second developer's handoff. See the [upstream update](docs/public-upstream-update-2026-12-30.md). |
 | 2026-12-30 | **Apple-authentication variant findings.** Issue #2 reports `HasAppleAuth` as an AFS variant property and `API_APPLE_AUTH_CHIP_ON_OFF` as a readable/codable telematics item; a live 130.008 read shows it active. Physical chip population remains unmeasured. | A useful read-only CarPlay/iAP2 question, but not a shell, code-execution or projection result. See the [Apple-auth findings](docs/apple-auth-variant-2026-12-30.md). |
+| 2026-12-30 | **Consolidated 130.026.001 implementation added.** The first cut is in [entrynav-ssh/](entrynav-ssh/README.md): the first developer's CLI/UDS/root-window flow plus the second developer's per-car F15A, voltage gate, cleanup, finalize, stock fallback and coding backup/restore, using the corrected `2e575f98…` builder. | Code and offline tests are now in the research repository: 19 offline tests pass, but the consolidated wrapper has not been bench-tested end to end. BimmerSLO v1.0.0's multi-version/GUI/Exploiter features remain a later cut. |
 | 2026-12-30 | **HFS+ path assessed and parked.** The exact kernel and `hfsplus.ko` confirm CVE-2012-2319 with no stack protector or KASLR, but the read-only mount limits the reachable copy and no kernel console or persistent crash trace is available. | Static analysis is complete, but an exploit or harmless trigger cannot be validated on this unit. See the [HFS+ feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md). |
 | 2026-12-30 | **KISU extraction path identified.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` using libarchive 2.8.4 with unsafe path and symlink handling. Signature verification sits outside that scan chain, but the entry filter, ordering and trigger are unproven. | A credible userspace root-write candidate that needs no kernel exploit or UART. See the [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md). |
 | 2026-12-30 | **EVFS stock-restore method and checker added.** The stock image, NCD/CPS, six `/coding` files and F15A can be preserved and checked offline. Returning to field mode also requires restoring the original `/var` switch after coding repair. The stock reflash is unexecuted and the F101 SVK entry remains open. | Separates restorable coding from the unresolved SVK record and records the restore order for a bench test. See the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md). |
 
 **Bottom line:** the EVFS route now has successful reports from two developer
 units and a public v1.0.0 implementation for 130.026.001, but only that version
-has boot evidence. For our car, the next safe step is still careful: back up its
-coding, validate the full flash → cleanup → coding restore → stock restore
-sequence on a spare, and resolve the residual F101 `TYPE_46` entry. Brick
-recovery, cold-power persistence and the post-restore CheckMemory value remain
-unproven. Capture the original `/var` switch before finalizing so the return to
-field mode is exact. The public flow still defaults to a captured F15A and lacks
-the second developer's charger-voltage gate and automatic cleanup; those
-per-car safeguards remain mandatory in our own procedure.
+has boot evidence. The first consolidated implementation is in
+[entrynav-ssh/](entrynav-ssh/README.md) and has passed offline tests only. For
+our car, the next safe step is still careful: back up its coding, validate the
+full flash → cleanup → coding restore → stock restore sequence on a spare, and
+resolve the residual F101 `TYPE_46` entry. Brick recovery, cold-power
+persistence and the post-restore CheckMemory value remain unproven. Capture the
+original `/var` switch before finalizing so the return to field mode is exact.
+The public flow still defaults to a captured F15A and lacks the second
+developer's charger-voltage gate and automatic cleanup; those per-car
+safeguards are included in the consolidated implementation but remain untested
+as one live sequence.
 
 ## Key terms
 
