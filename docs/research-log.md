@@ -845,6 +845,11 @@ operational.
   branch to 2,046 and uses known-size LZMA1 without an EOPM. Both images were
   reported as bench-tested on their respective units. The exact index-tolerance
   difference is unresolved; our builder continues to target the second image.
+  Byte-level comparison adds that the first image stores the data-node CRC as
+  the plain CRC32 of the body rather than the inverted convention used in stock
+  and the second image, and it pads the node with `ff ff` rather than `00 00`.
+  The node body and LZO payload are otherwise identical; the decompressed UBIs
+  differ in exactly 11 bytes.
 - The public first-developer `restore` command is not a complete field-mode
   restore. It preflights F101 (so cannot help when the unit no longer reports
   the expected BTLD/EVFS), defaults F15A to the reference car, has no voltage

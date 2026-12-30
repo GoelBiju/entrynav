@@ -163,10 +163,10 @@ Do not mix the two patch-image variants or their paired tools:
 - the second developer's builder, and this repository's builder, produce
   `2e575f98…`.
 
-Both are bench-tested on their respective 130.026.001 units. The exact UBIFS
-index consistency difference between them is unresolved; this project uses
-the second image because it matches the second-car flashing and restore
-workflow.
+Both are bench-tested on their respective 130.026.001 units. The exact reason
+UBIFS tolerates the index/CRC differences in the first image is unresolved;
+this project uses the second image because it matches the second-car flashing
+and restore workflow.
 
 ## Restore order
 

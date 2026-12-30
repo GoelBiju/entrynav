@@ -17,8 +17,9 @@ The first developer's public MIT repository (BimmerSLO/entrynav1) has an
 independent builder that produces a different, bench-tested SWFL at SHA-256
 a44b39fb064cad42d995dd956989d62603fbc15b07bd5fc7f0c1e8aa0d82e7d5.
 That image leaves the active index branch at 2,043 while its data node reports
-2,046. Both images booted on their reported units; this tool deliberately
-follows the second developer's internally consistent build.
+2,046, stores a plain rather than inverted CRC32 in the node CRC field, and
+pads with 0xff. Both images booted on their reported units; this tool
+deliberately follows the second developer's internally consistent build.
 
 Build the helper once:
     cc -O2 -o tools/lzma1_noeos tools/lzma1_noeos.c -llzma

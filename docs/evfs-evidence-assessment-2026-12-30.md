@@ -239,11 +239,21 @@ The two patch images are both bench-tested but differ:
 
 - the first developer's public builder produces `a44b39…`. The manager's
   UBIFS data node reports 2,046 bytes while the active TNC index branch
-  remains at 2,043; the LZMA stream is EOS form with the known-size header
-  rewritten.
+  remains at 2,043; its stored data-node CRC is the plain CRC32 of the body
+  (`0x1c125e6a`) rather than the inverted convention used in the stock image;
+  the two pad bytes are `ff ff`; and the LZMA stream is EOS form with the
+  known-size header rewritten.
 - the second developer's builder produces `2e575f98…`. Both the data node and
-  its index branch are 2,046, and the stream is known-size LZMA1 without an
-  end marker.
+  its index branch are 2,046; its stored CRC (`0xe3eda195`) is the inverted
+  CRC32 of the same body; its pad bytes are `00 00`; and the stream is
+  known-size LZMA1 without an end marker.
+
+The data-node bodies and 1,998-byte LZO payloads are identical, as are the
+8-byte size prefix and 396-byte stock SWE descriptor. After decompression the
+two UBIs differ in only 11 bytes: the 4-byte data-node CRC, 2 padding bytes,
+the 4-byte index-node CRC and 1 byte of the target index-branch length. The
+fixed-slot LZMA streams differ at 223,800 byte positions because of the
+compression-mode difference.
 
 We reproduced both outputs with the local stock image and private Python
 environment. Both units are reported to have booted their respective images.

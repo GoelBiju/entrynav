@@ -117,9 +117,18 @@ shows the concrete difference:
 
 - `a44b39…` updates the manager's UBIFS data-node length to 2,046 but leaves
   the active TNC index branch at 2,043; its LZMA output is EOS form with a
-  rewritten known-size header.
+  rewritten known-size header. Its stored data-node CRC is the uninverted
+  CRC32 of the body, its two pad bytes are `ff ff`, and its index node retains
+  the stock CRC.
 - `2e575f98…` updates both the data node and its index branch to 2,046 and
-  uses a known-size LZMA1 stream without an end marker.
+  uses a known-size LZMA1 stream without an end marker. Its stored data-node
+  CRC is inverted like the stock image, its pad bytes are `00 00`, and its
+  index-node CRC is recomputed.
+
+The data-node bodies and LZO payloads are identical. After decompression the
+two UBIs differ in only 11 bytes (the two CRCs, two padding bytes and one
+index-length byte); the fixed-slot LZMA streams differ in 223,800 positions
+because of the compression-mode difference.
 
 Both images reportedly booted their respective units. The reason the first
 image is tolerated with the unchanged branch is not established, so we should

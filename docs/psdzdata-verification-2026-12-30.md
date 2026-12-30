@@ -68,9 +68,13 @@ required.” The first developer's public
 [BimmerSLO/entrynav1](https://github.com/BimmerSLO/entrynav1) builder
 independently produces the bench-tested `a44b39…` image. Inspection shows that
 image reports a 2,046-byte data node while its index branch remains 2,043, and
-its LZMA stream uses EOS form with the known-size header rewritten. Both
-hardware-tested images booted their own units. The exact UBIFS tolerance or
-compression difference that allows this is unresolved. We use the second
+its LZMA stream uses EOS form with the known-size header rewritten. Its stored
+data-node CRC (`0x1c125e6a`) is the plain CRC32 of the node body, while stock
+and the second image store the inverted CRC32 (`0xe3eda195`); its two pad bytes
+are `ff ff` where the second uses `00 00`. The node body and LZO payload are
+otherwise identical. Both hardware-tested images booted their own units. The
+exact UBIFS tolerance, CRC-encoding and compression differences that allow
+this are unresolved. We use the second
 developer's `2e575f98…` image because it is internally consistent and matches
 the second-car tooling. Our earlier, separate `7cb624db…` candidate is
 superseded and must not be used.
