@@ -23,7 +23,7 @@ not ready-to-run exploits. The table is ordered by current priority.
 |---|---|---|---|
 | **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** Reported successful on two developer units. The flash overwrites `/coding` and SVK, so backing up and restoring the car's own coding is mandatory. Our corrected builder reproduces the hardware-tested image; our own car is untested. | Back up the car's coding, clear residual flash modes, restore coding, and prove the full flow on a spare. |
 | **HFS+ USB image (CVE-2012-2319)** | Insert a crafted HFS+ filesystem that triggers an old Linux kernel memory bug. | **Strongest known-CVE lead; confirmed offline and parked.** The exact `hfsplus.ko` lacks the bounds checks and the kernel has no stack protector or KASLR. Stock `ceconn` auto-loads HFS+ and mounts it read-only. There is no exploit, and malformed testing needs a kernel trace that this unit cannot currently provide. | Use a UART-equipped spare bench or an emulated ARM32 test kernel; TRACE=1 and OBD diagnostics are not kernel-console substitutes. |
-| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strong secondary design-flaw lead.** A suspicious staging path exists, but no working update package or trigger is known. | Reverse the exact parser and recovery path on a bench. |
+| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strongest userspace candidate, not yet proven.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` with libarchive 0xE7 and prefix-plus-raw-path construction, omitting secure traversal and symlink flags. Signature verification is separate; the name filter and trigger are unresolved. | Validate the entry filter and pre-verification order in an isolated bench replica before any package touches a vehicle. |
 | **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance.** We have not measured which services bind. `TRACE=01` does not start SSH, and no remote exploit is proven. | If EVFS stalls, measure what binds and fingerprint DLT on TCP 3490. |
 | **Media and image parsing** | Malformed MP3, MP4 or cover art is parsed by old TagLib, GStreamer or image libraries. | **Unverified.** The public EntryNav2 cover-art result has not been shown to apply to EntryNav1. | Identify exact libraries, trigger paths and process privileges; fuzz only in a lab. |
 | **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** No public pinout; the exact SoC and boot-ROM protections still need confirmation. | Identify the board and SoC on a spare; require a full dump and recovery plan. |
@@ -59,6 +59,8 @@ diagnostic state that must be cleaned up or the display can stay dark.
 | 2026-12-30 | **EVFS builder corrected.** The corrected builder reproduces the second-car hardware-tested SWFL (`2e575f98…`), including the UBIFS index-branch update and no-end-marker LZMA1 stream. | The earlier `7cb624db…` candidate is superseded and must not be used. Our own car and brick recovery are still untested. |
 | 2026-12-30 | **L3 programming key validated.** The owner supplied it privately; it passed the developer client's captured-response self-test and an independent calculation. | Removes the cryptographic blocker. The key is not published, and this is not the L5 debug key. |
 | 2026-12-30 | **Public repositories rechecked.** Xander's repository and issue #1 were unchanged. Newer cited work covers emulation, HMI package mapping and CarPlay research. | No new EntryNav1 shell/root vector appeared; the current priorities still hold. |
+| 2026-12-30 | **HFS+ path assessed and parked.** The exact kernel and `hfsplus.ko` confirm CVE-2012-2319 with no stack protector or KASLR, but the read-only mount limits the reachable copy and no kernel console or persistent crash trace is available. | Static analysis is complete, but an exploit or harmless trigger cannot be validated on this unit. See the [HFS+ feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md). |
+| 2026-12-30 | **KISU extraction path identified.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` using libarchive 2.8.4 with unsafe path and symlink handling. Signature verification sits outside that scan chain, but the entry filter, ordering and trigger are unproven. | A credible userspace root-write candidate that needs no kernel exploit or UART. See the [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md). |
 
 **Bottom line:** the EVFS route now has successful reports from two developer
 units, not just one bench proof. For our car, the next safe step is still
@@ -123,6 +125,12 @@ CheckMemory value remain unproven.
 
 ### Other routes, plans and records
 
+- [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md) —
+  exact-binary extraction findings, signature-ordering questions and the
+  isolated tests needed before any package work.
+- [HFS+ USB feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md)
+  — the exact kernel and module findings, why read-only mounting limits the
+  path and why the track is parked.
 - [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
   route scorecard, DLT caveat and the direct-interface test runbook.
 - [Experiment register](docs/experiment-register.md) — itemized tests, evidence
@@ -148,6 +156,8 @@ docs/
   evfs-exploit-chain.md       # plus .png and .svg artwork
   evfs-reproduction-information-request.md
   psdzdata-verification-2026-12-30.md
+  hfsplus-usb-feasibility-2026-12-30.md
+  kisu-update-feasibility-2026-12-30.md
   external-carplay-lab-assessment.md
   artifact-request-130.026.001.md
   research-log.md

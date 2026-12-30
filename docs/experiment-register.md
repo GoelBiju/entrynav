@@ -498,6 +498,27 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
 
 ## Track K: KISU, SWUP/SWIP and recovery
 
+### Exact-binary status (2026-12-30)
+
+The matching PSdZData AppFS/EVFS supplied `kisuswagnt`, `kisuswman`,
+`kisurecovery`, `kisuconf.ini`, `SWIP_0_3_6.xsd` and libarchive 2.8.4. Both
+agent and manager services run as root; the agent has `CAP_DAC_OVERRIDE`.
+`kisuswagnt` scans USB media for `updNNNNN.bin`, SWIP XML and SWUP `.bin`
+files. Its `ControlCommandCheck` path extracts SWPC entries into
+`/tmp/kisu/control_command_chk/` and parses the SWIP `ctrlcommand` metadata.
+The extraction helper sets `archive_write_disk_set_options(0xE7)` and writes
+entries using a prefix plus the raw `archive_entry_pathname()`, without
+`ARCHIVE_EXTRACT_SECURE_NODOTDOT` or `ARCHIVE_EXTRACT_SECURE_SYMLINKS`.
+Signature helpers and A&S completion callbacks are separate from this
+scan/extraction chain, making pre-verification extraction a strong candidate;
+the effective ordering has not yet been verified dynamically.
+
+`kisurecovery` is now available and confirms root script execution
+(`/usr/bin/timeout -t 120 /bin/sh`, `ExecuteScript`, `system()`), staging paths
+`/aufs/kisu/install_area` and `/aufs/kisu/active_area`, and overlay selection
+through `do_mount_overlay`. Full details and hashes are in the
+[KISU feasibility assessment](kisu-update-feasibility-2026-12-30.md).
+
 - [ ] **K-01** Reverse the exact signed-update verifier: SWIP signature, SWUP
   hash, SWUP signature, format/corruption checks and their order. Public SGBD
   error codes include 0x40, 0x42, 0x43 and 0x44.
@@ -505,9 +526,12 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   signature-bypassed branch in `kisuswagnt`.
 - [ ] **K-03** Audit libarchive 2.8.4 XAR/symlink/path handling in the update
   extraction path; look for a way to stage files into `/aufs/kisu/install_area`.
+  Exact flag usage (`0xE7`) and raw entry-path concatenation are confirmed;
+  the archive-entry filter and an actual escape still need testing.
 - [ ] **K-04** Reverse `kisurecovery` selection of `install_area`/`active_area`,
-  trigger units, quoting and script execution. Obtain the binary before relying
-  on the reported `timeout -t 120 /bin/sh` string.
+  trigger units, quoting and script execution. The binary is now available and
+  root script execution and overlay selection are present; the exact script
+  names/inputs and privilege boundary remain to be traced.
 - [ ] **K-05** Check whether `istep_update_requested.log` or `kisu_session.log`
   can influence recovery. These are hypotheses, not findings.
 - [ ] **K-06** Confirm reachability of the observed `post_inst.scr` privileged
@@ -517,17 +541,19 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   signature/hash gates. Keep this distinct from HFS+.
 - [ ] **K-08** Only after an offline PoC, validate on a restorable unit. A
   failed write on the daily car is the highest software brick risk.
-- [ ] **K-09 Control-command trigger and privilege.** The latest public 130.x
-  analysis reports a second extraction path to
-  `/tmp/kisu/control_command_chk/` with no visible signature verification.
-  Identify the control command/UDS request or on-device trigger, its caller
-  UID, accepted archive format, and whether an attacker-controlled tar is
-  possible. Do not test it on the car.
-- [ ] **K-10 Archive traversal potential.** Verify the reported libarchive
-  options (`0xE7`) and `prefix + "/" + name` construction. Test `..`,
-  absolute paths and symlink/hardlink entries only in an isolated replica.
-  Determine whether writes can escape `/tmp/kisu/control_command_chk` into a
-  path later trusted by root or into `/var/opt/firewall/switch`.
+- [ ] **K-09 Control-command trigger and privilege.** Confirm the caller,
+  trigger and priority of the SWIP `ctrlcommand` check. The "control command"
+  is an XML element (`ctrlcommand`) with values `install`/`undo`/`reset`; the
+  caller is the root `kisuswagnt` SWPC scan, and the extraction helper is
+  identified. The menu/USB state gate and whether a hostile archive can reach
+  the scan remain open. Do not test it on the car.
+- [ ] **K-10 Archive traversal potential.** Test `..`, absolute paths and
+  symlink/hardlink entries only in an isolated replica. Determine whether
+  writes can escape `/tmp/kisu/control_command_chk` into a path later trusted
+  by root or into `/var/opt/firewall/switch`. The libarchive options (`0xE7`)
+  and `prefix + "/" + name` construction are confirmed. Extraction is
+  restricted to an entry-name vector built from package content; that filter
+  must be tested before either `..` or symlink traversal is claimed.
 - [ ] **K-11 `SIGNVERIFYOPTION` reality check.** Confirm from the exact
   `kisuswagnt` and `kisuconf.ini` which values map to full SHA-256 versus the
   SHA-1/“signature bypassed” branch, when it is read and whether the file is
@@ -543,6 +569,14 @@ the static gate requires session `0x60` plus SecurityAccess level `0x15`.
   00002465 EVFS), not from public update fragments or PSdZData Lite. After the
   SVK is read, extract the exact versions from PSdZData Full or an authorised
   dump before drawing conclusions about read-only-path behaviour.
+- [ ] **K-14 Pre-verification ordering.** Establish dynamically whether the
+  `ControlCommandCheck` extraction occurs before the SWIP signature is
+  accepted, including whether a callback or earlier state check outside the
+  scan function changes the order.
+- [ ] **K-15 Isolated archive-filter test.** With a legal format sample or a
+  synthetic archive, test the entry-name filter and `0xE7` extraction in a
+  disposable ARM/rootfs replica using harmless marker paths. Do not write a
+  persistent state file or attempt recovery execution until this passes.
 
 ## Track S: SWFL re-signing and signed modified firmware
 

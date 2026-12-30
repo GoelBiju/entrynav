@@ -29,7 +29,7 @@ backup/restore and cleanup are mandatory parts of the procedure.
 |---|---|---|---|
 | Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and SVK, requiring a pre-flash backup and post-flash restore, and that residual flash/CommunicationControl state can keep the display dark until cleanup. Our stock EVFS/manager hashes, corrected rebuild and L3 key are verified offline. | Our own car; tested brick recovery; final CheckMemory value; F101 `TYPE_46` placeholder after coding restore; cold-power persistence | **Highest-impact route; two developer units, bench/car validation still needed** |
 | Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
-| KISU recovery/update staging | `post_inst.scr` copies from staging as root. New public 130.x static analysis reports a second control-command extraction path with no visible signature-verify call and unsafe archive extraction options/path construction | Whether that path is reachable from a control command/USB and can write outside `/tmp/kisu/control_command_chk`; not exercised even by the author | **Strongest secondary design-flaw lead after EVFS; bench only** |
+| KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. | Whether a hostile SWPC reaches the scan before signature acceptance, and whether its traversal/symlink entry passes the entry-name filter. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
 | MP3/MP4/TagLib/GStreamer/image parsing | Old TagLib, Tracker extractor and GStreamer 0.10 components; EN1 `vmostMMP` has cover-art extraction/selection code and HMI links `libDevIL`. An EN2 lab report claims crafted PNG cover art reached the HMI decoder and gave QEMU-only root | Whether the EN2 bug exists in EN1's different HMI/decoder; automatic trigger; privileges; no public PoC or root cause | Focused cover-art/image-decoder track, unverified |
@@ -464,8 +464,9 @@ bound, then recover the DSI interface definitions/method table before probing.
 
 ## 4. KISU update/recovery: modified USB container hypothesis
 
-This is a secondary non-hardware lead behind the EVFS direct-flash route. It
-would still be high-payoff if a KISU trust-boundary mistake allowed a modified
+This is now the strongest userspace design-flaw lead, behind the EVFS
+direct-flash route in hardware proof but ahead of the parked HFS+ kernel work.
+It would be high-payoff if a KISU trust-boundary mistake allowed a modified
 update, and it remains worth examining if the EVFS bench test fails.
 
 ### New public static findings — 130.x, not yet on-car
@@ -500,6 +501,52 @@ from our own binary inspection and not from execution:
   `/opt/system/etc/*` (including KISU/firewall configuration). This makes FIS a
   weak obstacle to persistence after a write primitive, but does not provide
   the write primitive and does not disable signed-update verification.
+
+### Exact-binary confirmation — our inspection
+
+We have now extracted `kisuswagnt`, `kisuswman`, `kisurecovery`,
+`kisuconf.ini`, `SWIP_0_3_6.xsd` and `libarchive.so.2.8.4` from the matching
+130.026.001 AppFS/EVFS and checked the claimed extraction chain directly. Full
+offsets, hashes and the unresolved gates are in the
+[KISU feasibility assessment](kisu-update-feasibility-2026-12-30.md).
+
+- The KISU agent and manager run as **root**; the agent has
+  `CAP_DAC_OVERRIDE`. The agent scans USB media for `updNNNNN.bin`,
+  `swup_<hash>_<version>.bin` and `swip_<hash>_<version>.xml`.
+- The SWIP schema confirms that `ctrlcommand` is an XML element with values
+  `install`, `undo`, `reset` or empty. The public issue's "control command"
+  therefore lives in the update manifest rather than being a separate UDS
+  request. The schema's own `spcData/description` note says the description is
+  read only if a valid signature was found.
+- `ControlCommandCheck()` creates `/tmp/kisu/control_command_chk/` and calls
+  archive-extraction helpers. The low-level helper uses libarchive
+  `archive_write_disk_new()`, sets
+  `archive_write_disk_set_options(0xE7)`, takes the archive's raw
+  `archive_entry_pathname()`, prefixes it with the destination, and writes it
+  with `archive_write_header()`. `0xE7` omits both
+  `ARCHIVE_EXTRACT_SECURE_SYMLINKS` (`0x100`) and
+  `ARCHIVE_EXTRACT_SECURE_NODOTDOT` (`0x200`); libarchive 2.8.4 permits parent
+  directory creation and treats dot-dot rejection as an opt-in flag.
+- The helper is not indiscriminate: it extracts only entries whose raw
+  pathname matches a supplied list of package names. That filter is the
+  first gate: a traversal or symlink entry must still be admitted during
+  package-name discovery.
+- The SWIP/SWUP signature operations are separate functions and A&S callbacks;
+  no signature-verification call is present in the scan →
+  `ControlCommandCheck()` → extraction chain we traced. This makes extraction
+  before signature acceptance a strong candidate, but the effective order and
+  trigger still need a dynamic check on a bench.
+- `/sbin/kisurecovery` is present in EVFS and runs as root at boot when its
+  session/I-step log triggers exist. Its exact code contains
+  `/usr/bin/timeout -t 120 /bin/sh`, `ExecuteScript` messages, `system()` and
+  overlay/staging handling (`/aufs/kisu/install_area`,
+  `/aufs/kisu/active_area`, `do_mount_overlay`). The inputs that select script
+  names have not been traced.
+
+The exact path is now a concrete candidate for an arbitrary-file-write-as-root
+from a root service, needing no kernel exploit or UART. It is not yet an
+exploit: no SWPC sample or function harness was available, and the entry-name
+filter, pre-verification ordering and trigger are unproven.
 
 ### NBT Evo public-key replacement / debug flash is not an EN1 route
 
@@ -715,11 +762,12 @@ among the software paths.
    verify the full menu. E-Sys is not required for the EVFS write, but remains
    the relevant tool for the still-open F101 `TYPE_46`/SVK repair. A stock-EVFS
    brick-recovery path remains untested.
-3. The matching APPKERN, its configuration and `hfsplus.ko` are now extracted:
-   CVE-2012-2319 is present and the stock USB mount is read-only. HFS+ is
-   parked at static analysis until a UART-equipped spare bench or an emulated
-   ARM32 test kernel is available. Reverse the exact KISU recovery/install
-   binaries and test staging reachability as the next offline-to-bench track.
+3. KISU is the active userspace track. The exact agent contains a root-owned
+   libarchive extraction path with insecure traversal/symlink handling.
+   Confirm the entry-name filter and pre-verification ordering in a disposable
+   bench replica, then test only harmless marker targets. HFS+ is parked at
+   static analysis until a UART-equipped spare bench or an emulated ARM32 test
+   kernel is available.
 4. If required for logging or an alternative surface, run the TRACE=01
    direct-Ethernet probe and fingerprint DLT and the other bound services.
    Do not expect SSH from TRACE alone.

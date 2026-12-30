@@ -744,3 +744,33 @@ operational.
   kernel has no netconsole, pstore, ramoops, kexec or crash-dump support, so a
   panic leaves no persistent trace. HFS+ is parked at static analysis until a
   UART-equipped spare or an emulated ARM32 test kernel is available.
+
+## 2026-12-30 — KISU pre-verification extraction path identified
+
+- Located `kisuswagnt`, `kisuswman` and the full KISU configuration/schema in
+  the extracted 130.026.001 AppFS, and `/sbin/kisurecovery` in EVFS. The agent
+  and manager run as root; the agent has `CAP_DAC_OVERRIDE`.
+- Confirmed the agent's package names: SWPC `updNNNNN.bin`, SWIP XML files and
+  SWUP `.bin` files. The SWIP `ctrlcommand` is a manifest element with
+  `install`, `undo` or `reset`; it is not a separate UDS request.
+- The `ScanMntPointAndCtrlCmd` → `ControlCommandCheck` path creates
+  `/tmp/kisu/control_command_chk/` and calls a libarchive extraction helper.
+  That helper sets disk extraction options `0xE7` and constructs each entry's
+  destination from a prefix plus the raw archive pathname. `0xE7` omits
+  `ARCHIVE_EXTRACT_SECURE_SYMLINKS` and `ARCHIVE_EXTRACT_SECURE_NODOTDOT`;
+  the exact libarchive is 2.8.4.
+- The extraction is filtered by an entry-name vector discovered from package
+  content. Whether a traversal or symlink entry passes that filter is
+  unresolved. SWIP/SWUP signature functions and A&S callbacks are outside this
+  extraction chain, which makes pre-verification extraction a strong candidate
+  but not yet a dynamically proven ordering.
+- `kisurecovery` confirms root script invocation
+  (`/usr/bin/timeout -t 120 /bin/sh`, `ExecuteScript`, `system()`), staging
+  paths and overlay selection via `do_mount_overlay`. The exact script-selection
+  inputs have not been traced.
+- PSdZData supplies the exact binaries, XSD and config, but no SWPC/SWUP sample
+  or package-signing key. `kiswb/F020` is an HSQLDB software catalogue, not an
+  update container. Added the
+  [KISU feasibility assessment](kisu-update-feasibility-2026-12-30.md) and
+  updated README, attack-vector and Track K status. No update archive or
+  payload was built or run.
