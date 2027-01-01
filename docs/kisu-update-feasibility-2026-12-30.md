@@ -1,9 +1,13 @@
 # KISU update path: pre-verification extraction assessment (130.026.001)
 
-**Date:** 2026-12-30 (external observation added 2027-01-01)
-**Status:** offline static analysis of the exact AppFS/EVFS binaries. No update
-archive, exploit payload, function harness or vehicle test has been produced.
-The extracted binaries and configuration remain in ignored private storage.
+**Date:** 2026-12-30 (external observation added 2027-01-01; live USB
+verification added 2027-01-01)
+**Status:** static analysis of the exact AppFS/EVFS binaries, followed by a live
+root-level overwrite on the project car. The harmless marker test and final
+payload are recorded in the separate
+[USB research repository](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+The extracted binaries and raw vehicle evidence remain in ignored private
+storage.
 
 ## Bottom line
 
@@ -26,10 +30,17 @@ before any signature acceptance is visible in that call chain. If a suitable
 persistent target can be written, it could bypass the kernel-exploit and
 EVFS-flash paths entirely.
 
-This is **not yet a proven exploit**. Three gates remain untested: whether a
-hostile archive can reach the scan path, whether its entry name survives the
-filter, and whether the resulting in-memory signature failure occurs only after
-the write. No PoC or modified update package exists here.
+**Live resolution (2027-01-01):** the write is now demonstrated. On the project
+car, a PAX `UPDxxxxx.bin` with two regex-valid SWIP entries reached KISU's SWIP
+signature stage. A symlink entry and a hardlink-with-data entry (different SWE
+IDs) caused libarchive 2.8.4, under options `0xE7`, to replace an existing
+root-owned `/var/tmp` marker. The placeholder SWIPs then failed XML/schema
+validation and KISU recorded `Aborting installation`; no update or SWUP was
+installed. The test was
+observed while the car was deliberately in debug mode from the earlier EVFS
+work. A stock/field transition, the final debug-switch write and a cable-free
+interactive shell remain untested. See the public
+[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 A second, potentially stronger primitive exists in the EVFS recovery program:
 `/sbin/kisurecovery` runs as root and contains explicit script-invocation code
@@ -169,29 +180,33 @@ set.
 Because `OWNER` is enabled, root can restore archive-specified ownership and
 mode through the extraction. The service already has `CAP_DAC_OVERRIDE`.
 
-### The filter is the first unresolved gate
+### Name filter, resolved (2027-01-01)
 
 The low-level extraction is not indiscriminate. At `0x9230c`–`0x92368` it
 loops over a vector of names and compares each with the archive entry's raw
-pathname; only matching entries proceed. The `ControlCommandCheck` caller
-passes a vector that it has populated while discovering files in the SWPC, so
-the list is derived from package content rather than being a fixed root-owned
-allowlist. However, the exact name-discovery and matching rules for entries
-with path components have **not** been dynamically tested.
+pathname; only matching entries proceed. The candidates are archive entry
+names discovered by the SWIP scanner. The scanner regexes are compiled with
+flags `0xB`; on the target's glibc 2.15 that is
+`REG_EXTENDED|REG_ICASE|REG_NOSUB`, without `REG_NEWLINE`. The SWIP pattern is
+anchored and admits only the expected filename characters, so a `../` pathname
+does not pass.
 
-This matters in both directions:
+The extractor's weakness is instead **entry type confusion**: it tests the raw
+pathname but not the tar entry type. KISU's signature stage collects one latest
+SWIP version per 8-hex SWE ID and extracts the selected entries into
+`/tmp/kisu/` before validating their signatures. A PAX hardlink entry with a
+non-zero data size is honoured by libarchive 2.8.4. The working chain used:
 
-- If all archive entry names are collected and copied to the filter, a crafted
-  `../` entry can be extracted.
-- If only names matching a stricter SWIP pattern are collected, the attacker
-  must put the traversal component into a name that still satisfies that
-  pattern. The regex/wildcard code is present, but its anchoring and pathname
-  treatment need confirmation.
+1. a SWIP-named symlink pointing to an existing target file; and
+2. a SWIP-named hardlink-with-data, with a different SWE ID, whose link target
+   is the first entry's extracted path.
 
-That is why this is recorded as a vulnerability candidate, not a confirmed
-root primitive.
+Libarchive created the hardlink to the symlink inode and then opened it for
+truncate/write, following the symlink and replacing the target. A dummy
+SWUP-named entry was needed to pass the earlier package gate. No traversal
+pathname was needed.
 
-## Signature ordering: promising but not yet proven
+## Signature ordering: live extraction confirmed
 
 The normal signed-update gate is real. `kisuconf.ini` sets
 `[SIGNVERIFYOPTION]:1` (SHA-256), and its own comment says option `2` uses
@@ -214,28 +229,29 @@ The suspicious point is ordering:
   then asked to confirm or cancel. That is the intended gate. The extraction
   needed to inspect the XML happens before the user-facing description stage.
 
-The static evidence therefore points to package contents being extracted for
-control-command inspection before the signature has been accepted. This still
-must be confirmed dynamically on a test system, because a callback or earlier
-state check outside these functions could change the effective ordering.
+The static evidence pointed to package contents being extracted before signature
+acceptance. The 2027-01-01 live run confirmed the signature-stage ordering: DLT
+showed `Read Packages for SWIP signature`, the SWIP list processing, the
+extracted files and then `Aborting installation`, while the marker file had
+already been replaced as root. The extraction path is therefore exploitable
+before the placeholder SWIPs fail XML/schema validation.
 
 The likely trigger is the KISU agent's SWPC validation path, not plain mounting
 of a USB stick. The agent has explicit logs for checking whether the user
 selected the software-update menu and for processing USB attachment/startup
-state. The exact user-interaction requirement has not been measured. In
-practical terms, the test target is the moment the agent begins scanning the
-USB for a software update.
+state. In practical terms, the trigger was selecting **Update** in the Software
+Update menu.
 
-## What a successful write would be worth
+## What the write is worth
 
-If the filter and ordering gates resolve in the attacker's favour, the agent
-would write files as root outside its sticky `/tmp` directory. The project
-already knows that persistent debug/SSH state is controlled from `/var`, which
-is a writable ext4 mount (`rw,noexec,nosuid,nodev`), while the root filesystem
-and AppFS are read-only deployment images with a non-enforcing integrity
-detector. A persistent firewall or debug state
-file, or the KISU recovery staging directory, would be a substantially simpler
-end state than a kernel ROP chain.
+The live test showed that the agent writes files as root outside its sticky
+`/tmp` directory. The project already knows that persistent debug/SSH state is
+controlled from `/var`, which is a writable ext4 mount
+(`rw,noexec,nosuid,nodev`). The live mount check also shows the root UBIFS is
+mounted `rw`, while the AppFS under `/opt` is read-only and covered by a
+non-enforcing integrity detector. A persistent firewall or debug state file,
+or the KISU recovery staging directory, would be a substantially simpler end
+state than a kernel ROP chain.
 
 The recovery program is a particularly important second stage. Its exact
 binary contains:
@@ -280,30 +296,22 @@ package would be useful as a format sample, and it should remain private.
 
 ## Recommended next steps
 
-1. **Use the existing official packages for format observation only.** The
-   local analysis workspace already holds official `UPD07032`, `UPD07041`,
-   `UPD07044` and `UPD07052` packages containing real SWIP/SWUP wrappers.
-   They contain no `ctrlcommand` element, so they are baselines rather than
-   proof of that branch. Do not modify the originals or install a modified copy
-   on the daily car. The staged plan is in the
-   [KISU bench test plan](kisu-bench-test-plan-2026-12-30.md).
-2. **Validate the extraction primitive in isolation.** Exercise the archive
-   routine with harmless marker paths under a disposable filesystem, first with
-   a normal archive, then with a single `../` or symlink entry. Confirm whether
-   the entry filter admits it and whether libarchive writes where expected.
-   This needs an ARM/rootfs replica or a controlled bench, not a car.
-3. **Capture the state order.** On a bench with hybrid DLT logging, observe
-   whether the SWPC/control-command scan happens before the SWIP signature
-   completion/error and whether a user must open the software-update menu.
-4. **Only then test the smallest persistent target on a restorable spare.**
-   Stop at a harmless marker first. Do not use `/var/opt/firewall/switch` or the
-   EVFS/recovery state on the daily car or before a full storage backup and
-   tested restore.
-5. **Keep the HFS+ track parked.** KISU is a userspace root-service candidate
-   that need not depend on UART or kernel symbol work. If the extraction gate is
-   confirmed, it is the better near-term route; if the filter blocks traversal,
-   KISU returns to the normal signed-update problem and HFS+ remains the
-   stronger offline-known vulnerability.
+1. **Finish the USB-controlled state change.** Build a payload that overwrites
+   `/var/opt/firewall/switch` with `04 86`, then validate the
+   stock/field-mode transition and recovery path. This is different from the
+   completed harmless-marker write and remains untested on the car.
+2. **Build a no-extra-hardware shell transport.** The two leading options are
+   an existing boot/udev hook that executes a root command file from the USB
+   stick, or using the built-in `uap0` Wi-Fi hardware to provide an AP and SSH
+   path. Both need reversible tests with backup of every modified file.
+3. **Do not pursue new kernel drivers first.** The shipped kernel already has
+   ASIX, CDC ECM, CDC NCM and SMSC95xx USB-network support. Broadening udev
+   matching to existing driver aliases is lower risk than porting new kernel
+   modules to Linux 3.1.10. An ASIX AX88772B was confirmed to enumerate as
+   `usbDLink0` with `192.168.0.2/24`, but needs a normal Ethernet patch cable;
+   it is a development transport, not the preferred final UX.
+4. **Keep the HFS+ track parked.** KISU has now produced a live userspace root
+   file write that does not depend on UART or kernel-symbol work.
 
 ## References
 

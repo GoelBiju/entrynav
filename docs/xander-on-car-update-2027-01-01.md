@@ -219,7 +219,7 @@ our own bench.
 |---|---|
 | Modified-EVFS SSH route | **No change to priority.** Still the only route with reported successful SSH units and a public `130.026.001` implementation. Xander reports offline agreement but has not flashed its unit. |
 | TRACE/hybrid DLT | **Strengthened as a read-only observation path.** One author-reported live ENET capture now exists; DHCP is a documented setup requirement. Still no shell, and the physical USB adapters are untested. |
-| USB software update / KISU | **More evidence, not closed.** An on-car negative challenges naive USB-root delivery, but our exact binary still shows the USB scan and extraction chain. Trigger and ordering remain unresolved. |
+| USB software update / KISU | **Resolved by later live work.** A 2027-01-01 project-car test reached the SWIP signature extraction with a crafted `UPDxxxxx.bin` and replaced an existing root-owned `/var/tmp` marker before the placeholder SWIPs failed XML/schema validation. See the [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md). |
 | F028/L5 | **No new entry route.** The report reaches hybrid DLT through ISTA, not root, and confirms the offline L5 blocker. |
 | Remote D-Bus | Not promoted. The reported Unix-only bus is a local post-exploitation surface. |
 | `ceconn` fuzzing | Even less attractive on risk grounds; technical question remains open but lower priority. |

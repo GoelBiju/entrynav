@@ -240,8 +240,10 @@ UDS/HSFZ programming path used for EVFS.
 ### Update, integrity and factory modes
 
 `kisuswagnt` (agent) and `kisuswman` (manager) are root processes. Their normal
-flow verifies signed SWUP packages before installation; the suspicious
-control-command/SWIP extraction path is documented in the USB research
+flow verifies signed SWUP packages before installation. A separately verified
+SWIP-signature-stage extraction path in `kisuswagnt` can overwrite an existing
+writable file as root from a crafted USB package before the placeholder SWIPs
+fail XML/schema validation; the exploit chain and limits are documented in the USB research
 repository. The KISU partition and AppFS are read-only; `/var` and the live
 rootfs were writable in this debug state.
 

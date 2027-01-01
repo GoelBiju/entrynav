@@ -31,7 +31,7 @@ backup/restore and cleanup are mandatory parts of the procedure.
 |---|---|---|---|
 | Modified EVFS direct flash + debug-manager patch | Two developer reports describe success on matching 130.026.001 units, and on 2027-01-01 the owner's car completed the safety-guarded live sequence: raw-UDS EVFS flash with the stock SWE descriptor, automatic stock-EVFS restore, vehicle-coding restore, six-file `/coding` restore, normal mode audit and an unchanged 24-entry SVK. The developer runs showed that the flash overwrites `/coding` and the SVK record and can leave residual diagnostic/display state; the owner's run used the pre-flight complete backup. BimmerSLO v1.0.0 packages the path for `130.026.001` and has offline-built images for `010_006_019` and `130_016_001`; our rebuilds matched all three hashes, but only `130_026_001` has boot evidence. | Restore the captured original switch and verify SSH closes; test cold-power persistence, final CheckMemory and failed-flash recovery. Resolve the developer-unit F101 `TYPE_46` placeholder with E-Sys/SVKManager where applicable. | **Highest-confidence route; live-tested on the project car and reported on two developer units. Recovery remains unproven** |
 | Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+ but its mount policy is coding-derived; a live FAT32 witness mounted read-write despite `MOUNT_READONLY=YES`. HFS+ may therefore be mounted read-write and expose `hfsplus_rename_cat()`, but that is untested. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
-| KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. A live 2027-01-01 test showed KISU scanning a mounted clean FAT32 and found zero SWE names. | Whether a hostile SWPC reaches the scan before signature acceptance, whether its traversal/symlink entry passes the entry-name filter, and whether the live scan enters the extraction branch for a real SWIP. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
+| KISU update/recovery | The root-owned agent extracts SWIP entries from a USB `UPDxxxxx.bin` before validating their signatures. The extractor uses libarchive 2.8.4 with `0xE7`, prefixes the raw entry name with `/tmp/kisu/`, and filters by name but not entry type. On 2027-01-01, a PAX tar with two regex-valid SWIP names (a symlink and a hardlink-with-data, distinct SWE IDs) plus a dummy SWUP name replaced an existing root-owned `/var/tmp` marker. KISU then recorded `Aborting installation`. The test was observed while the car was deliberately in debug mode. | Final `/var/opt/firewall/switch` write and stock/field-mode transition are untested. The primitive only overwrites existing writable files and does not by itself provide an interactive shell; a USB-only command channel or built-in-WiFi shell remains to be built. | **Proven USB-delivered root file write; final no-cable shell still open** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs. Xander reports a live DLT read over ENET after TRACE, with a local DHCP lease; only that author-reported interface and port are described as observed. | Does TRACE=01 bind it on `usbDLink0` with a physical adapter? Is any bug remotely triggerable in the exact build? | Read-only recon is now reported working on ENET; exploit still uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
 | MP3/MP4/TagLib/GStreamer/image parsing | Old TagLib, Tracker extractor and GStreamer 0.10 components; EN1 `vmostMMP` has cover-art extraction/selection code and HMI links `libDevIL`. An EN2 lab report claims crafted PNG cover art reached the HMI decoder and gave QEMU-only root | Whether the EN2 bug exists in EN1's different HMI/decoder; automatic trigger; privileges; no public PoC or root cause | Focused cover-art/image-decoder track, unverified |
@@ -621,12 +621,13 @@ subsystem, not OpenSSH. Neither has a known exploit here, and no request was
 sent beyond the TCP handshake. They are post-debug candidates, not rootless
 entry points.
 
-## 4. KISU update/recovery: modified USB container hypothesis
+## 4. KISU update/recovery: USB root file-write exploit
 
-This is now the strongest userspace design-flaw lead, behind the EVFS
-direct-flash route in hardware proof but ahead of the parked HFS+ kernel work.
-It would be high-payoff if a KISU trust-boundary mistake allowed a modified
-update, and it remains worth examining if the EVFS bench test fails.
+The KISU path has now produced a live root-level file overwrite from USB on the
+project car, independent of the EVFS flash. The car was already in debug mode
+for observation, and the first write targeted only a harmless `/var/tmp`
+marker. The full chain and its remaining limits are in the
+[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 ### New public static findings — 130.x, not yet on-car
 
@@ -707,8 +708,32 @@ when the Update action is chosen. Xander's earlier report may reflect a
 different menu state or file layout; no raw log from that session is
 available for comparison. The namespace detail (`bmw.com/2008/spc.data.swip`)
 remains useful for constructing a valid test manifest. This does not prove
-that a real SWIP reaches the extraction/control-command branch: no SWIP or
-SWUP was present on the test stick, and `/tmp/kisu` stayed empty.
+that a real SWIP reaches the extraction/control-command branch by itself: no
+SWIP or SWUP was present on that clean stick, and `/tmp/kisu` stayed empty.
+A later crafted package did reach the extraction path; see
+[Live result (2027-01-01)](#live-result-2027-01-01) below.
+
+### Live result (2027-01-01)
+
+A PAX tar internally named `UPD99997.bin` reached KISU's
+`Read Packages for SWIP signature` stage. It contained two valid-format SWIP
+names with distinct SWE IDs:
+
+- `SWIP_00001E40_130_017_033.xml`, a symlink to an existing root-owned
+  `/var/tmp` marker;
+- `SWIP_00002450_130_017_034.xml`, a hardlink-with-data pointing at
+  `/tmp/kisu/SWIP_00001E40_130_017_033.xml`, with the replacement bytes as its
+  body;
+- a dummy `SWUP_...bin` entry to pass the earlier package gate.
+
+Libarchive 2.8.4 honoured the PAX hardlink-with-data entry, followed the first
+entry's symlink and replaced the marker content as root. DLT recorded the SWIP
+signature read and `Aborting installation`; no update was installed. The
+filter is regex-based and anchored, so raw `../` pathnames do not pass; the
+escape comes from the unchecked entry type and hardlink target. The raw DLT
+and vehicle-specific payloads remain private. The sanitized chain and generator
+are in the USB repository's
+[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 ### Exact-binary confirmation — our inspection
 
@@ -742,8 +767,9 @@ offsets, hashes and the unresolved gates are in the
 - The SWIP/SWUP signature operations are separate functions and A&S callbacks;
   no signature-verification call is present in the scan →
   `ControlCommandCheck()` → extraction chain we traced. This makes extraction
-  before signature acceptance a strong candidate, but the effective order and
-  trigger still need a dynamic check on a bench.
+  before signature acceptance a strong candidate. The live 2027-01-01 test
+  confirmed extraction at the SWIP-signature stage before rejection, with the
+  **Update** action as the trigger.
 - `/sbin/kisurecovery` is present in EVFS and runs as root at boot when its
   session/I-step log triggers exist. Its exact code contains
   `/usr/bin/timeout -t 120 /bin/sh`, `ExecuteScript` messages, `system()` and
@@ -751,10 +777,10 @@ offsets, hashes and the unresolved gates are in the
   `/aufs/kisu/active_area`, `do_mount_overlay`). The inputs that select script
   names have not been traced.
 
-The exact path is now a concrete candidate for an arbitrary-file-write-as-root
-from a root service, needing no kernel exploit or UART. It is not yet an
-exploit: no SWPC sample or function harness was available, and the entry-name
-filter, pre-verification ordering and trigger are unproven.
+The path is now a live-verified root file write from a root service, needing no
+kernel exploit or UART. A crafted archive replaced an existing root-owned
+`/var/tmp` marker. The final debug-switch write, stock/field-mode transition
+and a no-extra-hardware shell transport are still open.
 
 ### NBT Evo public-key replacement / debug flash is not an EN1 route
 

@@ -628,8 +628,12 @@ The extraction helper sets `archive_write_disk_set_options(0xE7)` and writes
 entries using a prefix plus the raw `archive_entry_pathname()`, without
 `ARCHIVE_EXTRACT_SECURE_NODOTDOT` or `ARCHIVE_EXTRACT_SECURE_SYMLINKS`.
 Signature helpers and A&S completion callbacks are separate from this
-scan/extraction chain, making pre-verification extraction a strong candidate;
-the effective ordering has not yet been verified dynamically.
+scan/extraction chain. A live 2027-01-01 test confirmed extraction before
+signature acceptance: a crafted USB package replaced a root-owned `/var/tmp`
+marker and KISU then recorded `Aborting installation`. No update was installed.
+The final debug-switch write and a no-extra-hardware shell transport remain
+open. See the
+[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 `kisurecovery` is now available and confirms root script execution
 (`/usr/bin/timeout -t 120 /bin/sh`, `ExecuteScript`, `system()`), staging paths
@@ -645,7 +649,9 @@ through `do_mount_overlay`. Full details and hashes are in the
 - [ ] **K-03** Audit libarchive 2.8.4 XAR/symlink/path handling in the update
   extraction path; look for a way to stage files into `/aufs/kisu/install_area`.
   Exact flag usage (`0xE7`) and raw entry-path concatenation are confirmed;
-  the archive-entry filter and an actual escape still need testing.
+  the archive-entry filter and an actual escape have now been tested: a
+  symlink/hardlink-with-data pair escapes `/tmp/kisu` to an existing writable
+  target. Staging into `/aufs/kisu/install_area` was not demonstrated.
 - [ ] **K-04** Reverse `kisurecovery` selection of `install_area`/`active_area`,
   trigger units, quoting and script execution. The binary is now available and
   root script execution and overlay selection are present; the exact script
@@ -658,20 +664,26 @@ through `do_mount_overlay`. Full details and hashes are in the
   container. Public SGBD uses SWUP/SWIP terminology; resolve naming and verify
   signature/hash gates. Keep this distinct from HFS+.
 - [ ] **K-08** Only after an offline PoC, validate on a restorable unit. A
-  failed write on the daily car is the highest software brick risk.
-- [ ] **K-09 Control-command trigger and privilege.** Confirm the caller,
+  failed write on the daily car is the highest software brick risk. *(The
+  2027-01-01 harmless marker test and offline replay were done on the owner's
+  car after full backups; the final switch/field-mode transition is still
+  unvalidated.)*
+- [x] **K-09 Control-command trigger and privilege.** Confirm the caller,
   trigger and priority of the SWIP `ctrlcommand` check. The "control command"
   is an XML element (`ctrlcommand`) with values `install`/`undo`/`reset`; the
   caller is the root `kisuswagnt` SWPC scan, and the extraction helper is
-  identified. The menu/USB state gate and whether a hostile archive can reach
-  the scan remain open. Do not test it on the car.
-- [ ] **K-10 Archive traversal potential.** Test `..`, absolute paths and
+  identified. The Update action reaches KISU package scanning and the signature
+  stage. The successful write used two distinct SWIPs (control command ignored)
+  plus a SWUP-named placeholder.
+- [x] **K-10 Archive traversal potential.** Test `..`, absolute paths and
   symlink/hardlink entries only in an isolated replica. Determine whether
   writes can escape `/tmp/kisu/control_command_chk` into a path later trusted
   by root or into `/var/opt/firewall/switch`. The libarchive options (`0xE7`)
   and `prefix + "/" + name` construction are confirmed. Extraction is
-  restricted to an entry-name vector built from package content; that filter
-  must be tested before either `..` or symlink traversal is claimed.
+  restricted to an entry-name vector built from package content. The anchored
+  regex names block `../`, but a regex-valid symlink plus hardlink-with-data
+  escapes to an existing writable file; this was proven on the car at the
+  signature stage using a `/var/tmp` marker.
 - [ ] **K-11 `SIGNVERIFYOPTION` reality check.** Confirm from the exact
   `kisuswagnt` and `kisuconf.ini` which values map to full SHA-256 versus the
   SHA-1/“signature bypassed” branch, when it is read and whether the file is
@@ -692,16 +704,21 @@ through `do_mount_overlay`. Full details and hashes are in the
   00002465 EVFS), not from public update fragments or PSdZData Lite. After the
   SVK is read, extract the exact versions from PSdZData Full or an authorised
   dump before drawing conclusions about read-only-path behaviour.
-- [ ] **K-14 Pre-verification ordering.** Establish dynamically whether the
+- [x] **K-14 Pre-verification ordering.** Establish dynamically whether the
   `ControlCommandCheck` extraction occurs before the SWIP signature is
   accepted, including whether a callback or earlier state check outside the
-  scan function changes the order.
-- [ ] **K-15 Isolated archive-filter test.** With a legal format sample or a
+  scan function changes the order. The 2027-01-01 live run extracted at the
+  SWIP-signature stage and replaced the marker before aborting.
+- [x] **K-15 Isolated archive-filter test.** With a legal format sample or a
   synthetic archive, test the entry-name filter and `0xE7` extraction in a
   disposable ARM/rootfs replica using harmless marker paths. Do not write a
   persistent state file or attempt recovery execution until this passes.
-  The exact sequence, existing package baselines and stop conditions are in the
-  [KISU bench test plan](kisu-bench-test-plan-2026-12-30.md).
+  The **Update** trigger was identified, the exact-2.8.4 Linux replay passed,
+  and the car test replaced only `/var/tmp/entrynav-kisu-probe-7f3a`. The
+  original test plan is in the
+  [KISU bench test plan](kisu-bench-test-plan-2026-12-30.md); the live outcome
+  is in the
+  [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 ## Track S: SWFL re-signing and signed modified firmware
 

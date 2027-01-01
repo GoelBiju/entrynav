@@ -1274,3 +1274,40 @@ operational.
 - This does not show a SWIP/SWUP extraction or a control-command path; no
   update package was on the stick. The live record is in the public
   [USB research repository](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/clean-usb-trigger-test-2027-01-01.md).
+
+## 2027-01-01 — KISU USB root file write and USB-Ethernet reconnaissance
+
+- A loose, signed `SWIP_00001E40_130_017_033.xml` on the USB root was ignored:
+  the Update scan looks for an `UPDxxxxx.bin` container.
+- KISU's entry-name regexes are compiled with flags `0xB`; the target glibc
+  2.15 interprets that as `REG_EXTENDED|REG_ICASE|REG_NOSUB`, not
+  `REG_NEWLINE`. A locally generated newline-name probe that had appeared valid
+  under macOS constants was rejected on the car before extraction.
+- A PAX `UPD99997.bin` with SWIP names `SWIP_00001E40_130_017_033.xml`
+  (symlink to `/var/tmp/entrynav-kisu-probe-7f3a`) and
+  `SWIP_00002450_130_017_034.xml` (hardlink-with-data pointing at the first
+  extraction path), plus a dummy `SWUP_0000ABCD_130_017_034.bin`, reached
+  `Read Packages for SWIP signature`. KISU extracted both SWIP entries into
+  `/tmp/kisu/` and the hardlink body replaced the root-owned marker. DLT then
+  recorded `Aborting installation`; no SWUP was installed.
+- The two SWIPs need distinct SWE IDs because KISU keeps only the latest version
+  per ID. The extraction helper uses libarchive 2.8.4 with options `0xE7`,
+  filters by pathname but not entry type, and omits secure symlink/no-dotdot
+  protection. The `../` regex gate blocks path traversal; the escape is a
+  regex-valid SWIP symlink plus a hardlink-with-data.
+- The test ran with the car already in deliberate debug mode and used a
+  harmless marker first. The final `/var/opt/firewall/switch` payload (`04 86`)
+  was built and replayed against the exact libarchive source but has not been
+  tested on the car. A stock/field-mode transition and a no-cable interactive
+  shell remain open. Details:
+  [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+- A debug-mode built-in ASIX AX88772B test adapter enumerated as USB
+  `0b95:772b`, bound `edimax_asix`, was renamed to `usbDLink0`, and received
+  `192.168.0.2/24`. It showed `NO-CARRIER` as expected without an Ethernet
+  patch cable. This validates the car-side USB-Ethernet route; the SSH link
+  was not tested because a standard RJ45 cable was unavailable.
+- The head unit also has SDIO Wi-Fi hardware (`uap0` on the Tegra SDIO bus),
+  `uaputl`, and an existing dnsmasq profile for `172.16.222.1/24`. The debug
+  firewall only allows DHCP/DNS on `uap0`. A built-in-AP SSH path is therefore
+  a candidate for a no-adapter interactive shell, while an in-band USB-stick
+  command runner is the fallback that requires no network.
