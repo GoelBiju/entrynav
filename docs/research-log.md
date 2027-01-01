@@ -1157,3 +1157,71 @@ operational.
   the new evidence and its limits. The two previously uncommitted local
   CarPlay/CCPA research documents were also added to this repository. No head
   unit, phone or vehicle was contacted, and no vehicle files were changed.
+
+## 2027-01-01 — Live EVFS run completed on the project car
+
+- Using the safety-guarded `entrynav-dev/entrynav1` fork, the owner completed
+  the EVFS unlock on the project's own 130.026.001 car. The run used the
+  pre-flight complete NCD/CPS + `/coding` backup, the charger-voltage gate, the
+  EVFS fast-mode path, automatic stock-EVFS/coding restore and the complete
+  `/coding` restore helper.
+- The run returned `STOCK RESTORE OK`, `CODING RESTORE OK`,
+  `FINAL MODE CHECK OK: normal`, an unchanged 24-entry SVK, and
+  `RESTORE OK: CAFD, NCD/CPS and /coding verified; HMI active`. E-Sys was not
+  required on this car.
+- The car remains in the deliberate debug state: `/var/opt/firewall/switch` is
+  `04 86`, stock `debug_mode_manager-3.9.0` has SHA-256 `85d94a…`, debug status
+  is active and root SSH was live. The private original-switch snapshot is
+  `08 24` mode `0600`, which is the value to restore later. The captured field
+  value differs from the generic `02 1D` reference.
+- The optional original-switch restore was not run. Cold-power persistence,
+  final CheckMemory and failed-flash recovery remain open. See
+  [live-evfs-run-2027-01-01.md](live-evfs-run-2027-01-01.md).
+
+## 2027-01-01 — USB-only research repository opened
+
+- Created and published
+  [entrynav-dev/entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+- The repository records the live KISU baseline, exact binary hashes, the
+  menu-gated USB scan trigger, safety gates and a staged test plan. A
+  credential-free SSH helper and offline tests are included; no credentials,
+  firmware or raw captures are committed.
+- Live KISU inspection confirmed `kisuswagnt`, `kisuswman`, `kisurecovery`,
+  `kisuconf.ini`, the SWIP XSD and libarchive 2.8.4 match the known
+  130.026.001 artifacts. The service runs as root; `/aufs/kisu` is read-only;
+  no USB mass-storage device was attached during the baseline.
+
+## 2027-01-01 — First root-level system map and attack-surface audit
+
+- With root SSH, collected the first full live inventory: systemd units,
+  users/groups, all TCP/UDP listeners with owners, interface addresses,
+  iptables filter/NAT/mangle tables, D-Bus names and setuid/setgid files.
+- The unit identifies as `tegraid=20.1.4.0.0` / hardware `p852` with a
+  Linux 3.1.10 Wind River ARMv7 userspace. DLT reports daemon `2.9.0`.
+- The firewall has default `DROP` policies. In debug mode, SSH 22 and DLT 3490
+  are reachable on ENET. Root-owned NATP listens on 2011/6010 and WiCoME `scp`
+  listens on 2021; their bindings and firewall chains make them new candidates
+  for static review. No listener was present on 3804, 3806, 48925, 65200 or
+  6801 during the capture, despite some allow rules.
+- Many other services bind on 0.0.0.0 but are dropped by the firewall. The
+  debug `usbDLink0` chain would expose additional listeners including vMOST
+  (1038) and `hifituner_srv` (20000); no physical USB adapter was present.
+- Wrote [system-architecture.md](system-architecture.md) and
+  [live-root-audit-2027-01-01.md](live-root-audit-2027-01-01.md). No request
+  was sent to the newly identified root services.
+
+## 2027-01-01 — Private pre-experiment system backup
+
+- Began raw backups over SSH with password-file authentication: NAND
+  `nanddump` data-only and OOB-only captures, eMMC `dd`, gzip transport and
+  per-file integrity checks.
+- Verified and retained nine artifacts before the owner left the car:
+  `mtd0`/`mtd1` clean and OOB, the 4 MiB eMMC header, `mmcblk0boot0/1`,
+  `/var` (`p1`) and `/home` (`p2`). The interrupted `p3` transfer failed gzip
+  integrity and was discarded.
+- Pending when the car is available: `p3`/`p4`/`p5`/`p6`, a logical rootfs
+  tar, and `mtd2`/`mtd3` rootfs/AppFS captures. The 25 GB navigation `p7`
+  partition is deferred for local storage reasons.
+- These are private data snapshots, not a tested restore method; no vehicle
+  image was written back. See
+  [private-backup-2027-01-01.md](private-backup-2027-01-01.md).

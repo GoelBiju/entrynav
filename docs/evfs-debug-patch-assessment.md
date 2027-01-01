@@ -5,9 +5,11 @@
 supplied by the owner, followed by a second screenshot reporting the stable
 phase. A developer report, flash/live logs and scripts followed on 2026-12-30.
 The proprietary firmware image was not included. The L3 key was supplied
-privately later and validated; it is not in the repository. The result has
-**not** been reproduced by this project. A second developer later reported
-success on a second car.
+privately later and validated; it is not in the repository. At the time of
+this assessment the result had not been reproduced by this project. A second
+developer later reported success on a second car, and the project car
+completed a guarded live run on 2027-01-01; see the
+[live run record](live-evfs-run-2027-01-01.md).
 
 **2026-12-30 update:** the developer supplied a report, flash/live logs and
 scripts, plus a 12-file manifest-verified evidence archive. That resolves the
@@ -15,7 +17,7 @@ E-Sys question: E-Sys was not a prerequisite for the successful unit. Sections
 below that describe the E-Sys-first uncertainty are superseded by
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 The L3 key has since been supplied privately and validated, and the exact EVFS
-hash match has been verified. Our own bench validation remains.
+hash match has been verified.
 
 **Second-car update:** a separate developer handoff reports the full flash,
 finalization and coding restore succeeding on a second F31 316d. The handoff

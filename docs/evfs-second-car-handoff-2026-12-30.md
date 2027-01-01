@@ -1,10 +1,12 @@
 # Second-car EVFS handoff assessment — 2026-12-30
 
-**Status:** a second developer has reported a successful EVFS bootstrap,
-finalization and coding restore on a second `130.026.001` vehicle. This project
-still has not flashed a vehicle. The handoff package is private and contains
-private keys, a root credential and vehicle-specific data; only this sanitized
-assessment is public.
+**Status:** a second developer reported a successful EVFS bootstrap,
+finalization and coding restore on a second `130.026.001` vehicle. At the date
+of this handoff the project had not flashed a vehicle; the project car
+completed a guarded live run on 2027-01-01. See the
+[live run record](live-evfs-run-2027-01-01.md). The handoff package is private
+and contains private keys, a root credential and vehicle-specific data; only
+this sanitized assessment is public.
 
 ## What was supplied
 

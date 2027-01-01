@@ -2,16 +2,18 @@
 
 **Date:** 2026-12-29 (updated 2027-01-01)
 
-**Status:** this project has not run any exploit or flash on a vehicle. A
-developer-supplied EVFS method has been checked offline against matching
-PSdZData, has a validated L3 key and is now reported successful on two
-developer units, including a second F31 car. Our own car is still untested and
-no brick-recovery path has been demonstrated.
+**Status:** the EVFS method is now live-tested on this project's car as well as
+reported on two earlier developer units. The 2027-01-01 run used the
+safety-guarded BimmerSLO fork, completed stock-EVFS and coding restore, matched
+the initial 24-entry SVK and left the car in deliberate debug mode. No other
+attack route has been demonstrated, and no brick-recovery path has been tested.
 Private artifacts and unpublished correspondence are excluded from this public
 document; sanitized assessments are in
 [evfs-debug-patch-assessment.md](evfs-debug-patch-assessment.md) and
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
-The latest findings are in
+The live execution is recorded in
+[live-evfs-run-2027-01-01.md](live-evfs-run-2027-01-01.md). The earlier
+second-car handoff remains in
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 
 The candidates discussed in the community are not one chain. They divide into
@@ -27,7 +29,7 @@ backup/restore and cleanup are mandatory parts of the procedure.
 
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
-| Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and the SVK record; NCD/CPS and `/coding` were restored, but the F101 SVK placeholder remained. Residual flash/CommunicationControl state can keep the display dark until cleanup. BimmerSLO published this path as v1.0.0 on 2026-12-30 and added offline-built images for `010_006_019` and `130_016_001`; our rebuilds matched all three published hashes, but only `130_026_001` has a bench boot. Our stock EVFS/manager hashes, both image builds, L3 key and offline restore-kit checker are verified. The two developers' 130.026.001 images differ (`a44b39…` and `2e575f98…`); the implementation now follows BimmerSLO's `a44b39…`, while the research toolkit retains the second image. | Back up the car's own coding, capture the original switch and test the stock reflash → coding restore → field-mode sequence on a spare. Resolve the F101 `TYPE_46` placeholder with E-Sys/SVKManager. Our car and brick recovery remain untested. | **Highest-impact route; two developer units and a public 130.026.001 release, but our bench validation is still needed** |
+| Modified EVFS direct flash + debug-manager patch | Two developer reports describe success on matching 130.026.001 units, and on 2027-01-01 the owner's car completed the safety-guarded live sequence: raw-UDS EVFS flash with the stock SWE descriptor, automatic stock-EVFS restore, vehicle-coding restore, six-file `/coding` restore, normal mode audit and an unchanged 24-entry SVK. The developer runs showed that the flash overwrites `/coding` and the SVK record and can leave residual diagnostic/display state; the owner's run used the pre-flight complete backup. BimmerSLO v1.0.0 packages the path for `130.026.001` and has offline-built images for `010_006_019` and `130_016_001`; our rebuilds matched all three hashes, but only `130_026_001` has boot evidence. | Restore the captured original switch and verify SSH closes; test cold-power persistence, final CheckMemory and failed-flash recovery. Resolve the developer-unit F101 `TYPE_46` placeholder with E-Sys/SVKManager where applicable. | **Highest-confidence route; live-tested on the project car and reported on two developer units. Recovery remains unproven** |
 | Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
 | KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. Xander's new on-car note says a SWIP on a USB root was not picked up and reports the real manifest namespace; the observation conflicts with our extracted USB scan routine. | Whether a hostile SWPC reaches the scan before signature acceptance, whether its traversal/symlink entry passes the entry-name filter, and how the reported negative fits the USB scan path. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs. Xander reports a live DLT read over ENET after TRACE, with a local DHCP lease; only that author-reported interface and port are described as observed. | Does TRACE=01 bind it on `usbDLink0` with a physical adapter? Is any bug remotely triggerable in the exact build? | Read-only recon is now reported working on ENET; exploit still uncertain |
@@ -45,7 +47,7 @@ superseded; the corrected versions are the ones used in this repository.
 
 | Topic | Earlier stage in the thread | Current state used here |
 |---|---|---|
-| EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | Two developer reports now document raw-UDS flashing of a modified EVFS with stock SWE descriptor, temporary root, stock-manager restoration and `/var` switch persistence on 130.026.001 units. The second car restores NCD/CPS and `/coding` from a pre-flash backup and clears residual flash modes to bring the display back; the SVK record was not fully restored. BimmerSLO/entrynav1 v1.0.0 now publicly packages the 130.026.001 path and has offline-built images for two further EVFS versions; only 130.026.001 has boot evidence. Our stock EVFS/manager hashes, corrected image build, L3 key and offline restore-kit checker are verified. Our own car, F101's `TYPE_46` placeholder and brick recovery remain open. |
+| EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | Two developer reports and the project's 2027-01-01 live run document raw-UDS flashing of a modified EVFS with the stock SWE descriptor, stock-manager restoration and `/var` switch persistence on 130.026.001 units. The project car restored NCD/CPS, `/coding`, normal mode fields and all 24 initial SVK entries. The second developer car cleared residual flash modes but its SVK placeholder remained. BimmerSLO/entrynav1 v1.0.0 packages the path and has offline-built images for two further versions; only 130.026.001 has boot evidence. Our stock EVFS/manager hashes, image builds, L3 key and offline restore-kit checker are verified. A failed-flash restore path and developer-unit F101 repair remain open. |
 | F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. Xander's newer README reports that ISTA can trigger F028 inside a programming session and open 3490, reaching the same hybrid state rather than root. |
 | `fw-debug-mode.service` / coding flag | Initial hope that a CAFD debug flag would enable `sshd` through `debug_mode_manager` | CAFD typo `000009C8` corrected to `00000DED`. The only debug-shaped CAFD name is unrelated Bluetooth tracing. `TRACE=01` gives hybrid/DLT, not debug. The systemd unit is an orphan with no `[Install]`; debug mode is selected by `/var/opt/firewall/switch` or `debug_mode_manager start`. |
 | Root password | Unbroken DES hash; a distributed cracking effort was requested | Solved and verified by multiple people against 130.016/130.026 shadows. On 2026-12-29 the plaintext was posted openly in Xander issue #1; this repository does not reproduce it. It is a post-entry credential, not a route. The older 010 image uses a different MD5-crypt hash. |
@@ -209,9 +211,9 @@ Three consequences of the report, and their current evidentiary status:
    log shows the prerequisite was the EVFS erase/write sequence with L3 auth,
    not a re-signed container.
 2. **The USB dongle is unnecessary for SSH on this path.** The developer's
-   report and live state show SSH on the ENET interface, and the report says
-   the debug firewall opens TCP 22 on `eth0` via `debug-input-hsfz`. We still
-   need to confirm the exact firewall profiles on our build.
+   report and live state show SSH on the ENET interface. Root inspection of
+   the project car confirms debug firewall rules opening TCP 22 and DLT 3490
+   on `eth0`; see the [live system analysis](system-architecture.md).
 3. **Persistence is just a two-byte switch in `/var`.** The developer's stable
    phase used stock program code, a separate ext4 `/var` mount and switch mode
    `0644 root:root`. Its survival across a real cold power loss and future
@@ -229,8 +231,9 @@ remained. The patched image was written by the custom raw-UDS
 client, using L3 SecurityAccess from the BTLD `00001ABA` key. That L3 key was
 supplied privately and passed the captured-response self-test; it stays out of
 Git. The stock EVFS/manager hashes, second-car image rebuild and tested image hash are
-verified. Our own car, a bench restore path and the F101 placeholder remain
-open. Exact scripts, raw logs and development details remain
+verified. The owner's car has since completed the guarded live sequence; a
+tested failed-flash restore path and the developer-unit F101 placeholder
+remain open. Exact scripts, raw logs and development details remain
 in ignored `reports/private/`; the sanitized evidence assessment is
 [evfs-evidence-assessment-2026-12-30.md](evfs-evidence-assessment-2026-12-30.md).
 
@@ -931,23 +934,23 @@ among the software paths.
    image (`2e575f98…`) byte-for-byte, and the first developer's public builder
    independently reproduces its bench-tested `a44b39…` image. The consolidated
    implementation uses BimmerSLO's latest builder and the `a44b39…` image.
-   Two developer units now report success, but our own car has not been tested.
-2. Before our own flash, read that car's own F15A, take a pre-flash NCD/CPS and
-   `/coding` backup, capture the original `/var` switch at the first root
-   window, and use a reviewed client that gates voltage and clears residual
-   flash modes. After flashing, restore the same car's coding and verify the
-   full menu. Use the second-car private client for its per-car F15A, voltage
-   gate and cleanup; do not substitute the first public CLI's default F15A.
+   Two developer units report success and the project car completed the
+   safety-guarded live sequence on 2027-01-01.
+2. The owner's car now has a complete pre-flight backup, restored coding and a
+   normal mode audit. Keep the captured original switch snapshot and restore
+   it once research access is no longer needed. Test cold-power persistence,
+   final CheckMemory and failed-flash recovery on a separate restorable bench.
    E-Sys is not required for the EVFS write, but remains the relevant tool for
-   the still-open F101 `TYPE_46`/SVK repair. The
+   a developer-unit F101 `TYPE_46`/SVK repair. The
    [stock-restore method](evfs-stock-restore-2026-12-30.md) defines the unwind
-   order; a bench execution and brick-recovery test remain outstanding.
-3. KISU is the active userspace track. The exact agent contains a root-owned
-   libarchive extraction path with insecure traversal/symlink handling.
-   Confirm the entry-name filter and pre-verification ordering in a disposable
-   bench replica, then test only harmless marker targets. HFS+ is parked at
-   static analysis until a UART-equipped spare bench or an emulated ARM32 test
-   kernel is available.
+   order; a brick-recovery test remains outstanding.
+3. USB-only delivery is the active follow-up track and now lives in
+   [entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+   The exact agent contains a root-owned libarchive extraction path with
+   insecure traversal/symlink handling. Confirm the entry-name filter and
+   pre-verification ordering in a disposable bench replica, then test only
+   harmless marker targets. HFS+ is parked at static analysis until a
+   UART-equipped spare bench or an emulated ARM32 test kernel is available.
 4. If required for logging or an alternative surface, repeat Xander's
    TRACE=01 ENET/DLT read (including the DHCP setup) and, separately, run the
    direct-USB probe with physical adapters. Fingerprint DLT and the other

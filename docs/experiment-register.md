@@ -7,24 +7,26 @@ the owner's 2015 BMW 318d. It is a research plan, not a promise that any route
 will work. Destructive or persistent payloads belong on a restorable bench
 unit, not the daily driver.
 
-**Current stage:** two developer units (the original bench unit and a second
-F31 car) now report a successful EVFS flash, finalization and debug SSH. The
-second run also showed that the raw flash overwrites `/coding` and the SVK and
-that residual flash/CommunicationControl state can keep the display dark until
-cleanup. The second-car hardware-tested image (`2e575f98…`) has been reproduced
-byte-for-byte by the research builder. The first developer's public builder
-produces a different, independently bench-tested `a44b39…` image. BimmerSLO
-published this work as v1.0.0 on 2026-12-30, with offline-built images for
-`010_006_019` and `130_016_001`; only 130.026.001 has a reported hardware boot.
-The consolidated implementation now uses BimmerSLO's latest builder and the
-`a44b39…` image; the research builder retains the second image for comparison.
-Our own car remains untested.
-The next safe step is a preflight NCD/CPS and `/coding` backup, followed by a
-spare-unit run with a proven stock-EVFS restore and the full cleanup/restore
-sequence. The [stock-restore method](evfs-stock-restore-2026-12-30.md) and
-offline kit checker now define that unwind, but the stock reflash is still
-unexecuted and the F101 SVK entry remains open. All other tracks are secondary
-unless that route fails.
+**Current stage:** on 2027-01-01 the EVFS route was exercised on the project's
+car. The safety-guarded BimmerSLO fork completed the live flash, automatic
+stock-EVFS restore, vehicle-coding restore, six-file `/coding` restore, normal
+mode audit and an unchanged 24-entry SVK. HMI and root SSH remain active in the
+deliberate debug state. The captured original switch has not been restored;
+cold-power persistence, final CheckMemory and failed-flash brick recovery
+remain open.
+
+Two developer units (the original bench unit and a second F31 car) supply the
+independent reports. The second car showed that the raw flash overwrites
+`/coding` and the SVK and that residual flash/CommunicationControl state can
+keep the display dark until cleanup. The second-car hardware-tested image
+(`2e575f98…`) is reproduced by the research builder; BimmerSLO's public builder
+produces the different `a44b39…` image used by the implementation. BimmerSLO
+v1.0.0 has offline-built images for `010_006_019` and `130_016_001`; only
+130.026.001 has boot evidence.
+
+All other exploit tracks remain secondary to the working EVFS route. USB-only
+delivery has its own repository and staged plan:
+[entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
 
 The first developer's public implementation at
 <https://github.com/BimmerSLO/entrynav1> is now v1.0.0 (`caa2486`). It includes
@@ -78,10 +80,12 @@ must be handled separately and only published with its owner's consent.
 - [x] **G-01** Read F101/SVK over ENET. Record HWEL, BTLD, CAFD, EVFS, AppFS,
   APPKERN, IBAD, FLSL, every SWFL version and I-Step.
   (Completed on the owner car; see owner-unit-baseline.md.)
-- [ ] **G-02** Back up NCD and read original TRACE. A coding backup is not a
+- [x] **G-02** Back up NCD and read original TRACE. A coding backup is not a
   firmware or NAND restore. *(2026-12-30: the second-car handoff supplies a
-  helper that backs up NCD/CPS and all `/coding` files, but our own car has not
-  yet been backed up. The raw EVFS flash is now known to overwrite them.)*
+  helper that backs up NCD/CPS and all `/coding` files. 2027-01-01: a complete
+  pre-flight NCD/CPS + `/coding` backup of the owner's car passed the offline
+  kit check and supported the live run. The raw EVFS flash is known to
+  overwrite them.)*
 - [ ] **G-03** Complete matching PSdZData extraction for the later tracks.
   Obtain EVFS 00002465, AppFS 00002466, APPKERN 0000246D and HMI packages as
   needed.
@@ -106,10 +110,21 @@ offset on the daily car.
 
 ## Track F: reported modified-EVFS direct flash and debug SSH
 
+**2027-01-01 live run:** the project car completed the safety-guarded
+BimmerSLO fork pipeline with its own complete NCD/CPS + `/coding` backup,
+charger-voltage gate, automatic stock-EVFS and coding restore, and the
+six-file coding helper. Results included `STOCK RESTORE OK`,
+`CODING RESTORE OK`, `FINAL MODE CHECK OK: normal`, an unchanged 24-entry SVK
+and `RESTORE OK: CAFD, NCD/CPS and /coding verified; HMI active`. Root SSH was
+left active with stock `debug_mode_manager-3.9.0` and switch `04 86`. See the
+[live run](live-evfs-run-2027-01-01.md). Failed-flash recovery and
+cold-power persistence remain outstanding.
+
 **2026-12-30 update:** a developer report plus a manifest-verified evidence
 archive (flash/live logs, scripts, hashes) was received and reviewed. It
 confirms the method on one matching 130.026.001 bench unit and establishes that
-E-Sys was not a prerequisite. Our car has not been reproduced. L3 key material
+E-Sys was not a prerequisite. At that stage the owner's car had not yet been
+flashed. L3 key material
 and proprietary firmware were not in the archive; the owner subsequently
 supplied the L3 key privately and it passed the captured-response self-test
 (not committed). See
@@ -122,13 +137,13 @@ from that car's own pre-flash backup, after which the full menu returned; the
 F101 SVK entry was not fully restored. The dark display was
 caused by residual flash/CommunicationControl state and was cleared by
 cleanup; the updated client does this automatically. An F101
-`SWFL_00002465` `TYPE_46` placeholder remains after coding restore. The
+`SWFL_00002465` `TYPE_46` placeholder remained after coding restore on that
+unit. The
 second developer's builder and our research builder reproduce the second car's
 hardware-tested SWFL (`2e575f98…`) byte-for-byte. The first developer's public
 builder reproduces its own bench-tested `a44b39…` image, which differs in its
 UBIFS index branch and LZMA form; the consolidated implementation now uses that
-upstream builder. Our own car, a brick-recovery run and cold-power testing
-remain open. See
+upstream builder. A brick-recovery run and cold-power testing remain open. See
 [evfs-second-car-handoff-2026-12-30.md](evfs-second-car-handoff-2026-12-30.md).
 
 **Public release (2026-12-30):**
@@ -306,7 +321,7 @@ change the L5/F028 or SWE-signing conclusions. See
   *(2026-12-30 resolved method: the second-car client reads each car's 13-byte
   F15A from F101 and aborts unless `2E F15A` is accepted. The second car had a
   different value and SVK composition and succeeded. Do not reuse a captured
-  value; our car's own preflight still has to be done.)*
+  value; the owner's car preflight was completed for the 2027-01-01 live run.)*
 - [ ] **F-25 Adapt and review the raw-UDS client.** The supplied scripts are
   Windows/PuTTY-oriented and use developer paths/IPs. Review the protocol and
   preconditions, parameterise the gateway discovery, and implement/adapt a
@@ -794,17 +809,19 @@ through `do_mount_overlay`. Full details and hashes are in the
    SWFL (`2e575f98…`) byte-for-byte; the first developer's public builder
    produces the separate bench-tested `a44b39…` image. The consolidated
    implementation now follows BimmerSLO's latest builder and `a44b39…` image.
-2. For our car, read its own F15A and take a pre-flight NCD/CPS plus `/coding`
-   backup before any flash. Review the supplied raw-UDS client, test on a spare
-   unit with a verified stock-EVFS restore, and keep the daily car out of the
-   first run.
-3. After the flash, clear residual flash/CommunicationControl modes and confirm
-   the display. Restore the original `debug_mode_manager`, write `/var` switch
-   `04 86`, restore the same car's coding and verify the full menu. Then test
-   stock-EVFS reflash, final CheckMemory, cold-power persistence and the F101
-   `TYPE_46` placeholder via E-Sys/SVKManager.
-4. If the EVFS bench path stalls, continue HFS+/CVE-2012-2319 from the exact
-   recovered kernel and `hfsplus.ko`: prove benign enumeration, then assess
-   the readdir exploitability constraint. Also continue KISU/recovery,
-   DLT/speech and media parsing as independent secondary tracks. None should
-   be made a prerequisite for the EVFS work.
+2. The owner's car has completed the guarded live flow with its own F15A,
+   pre-flight complete backup, coding restore and normal mode verification.
+   Restore the captured original switch once research access is no longer
+   needed, then confirm SSH closes. Test cold-power persistence, final
+   CheckMemory and failed-flash recovery on a separate bench with a proven
+   restore.
+3. The live run restored stock EVFS, vehicle coding and all six `/coding`
+   files, with an unchanged 24-entry SVK. The second developer car's F101
+   `TYPE_46` placeholder remains an E-Sys/SVKManager question on that unit;
+   the owner's car did not need it.
+4. USB-only delivery is now the active follow-up and has its own repository:
+   [entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+   HFS+/CVE-2012-2319 remains parked pending a UART-equipped bench or emulated
+   ARM32 test kernel. KISU/recovery, DLT/speech and media parsing remain
+   independent tracks, with DLT now a debug-provisioned service rather than a
+   pre-root route.

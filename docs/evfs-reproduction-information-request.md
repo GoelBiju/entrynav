@@ -42,7 +42,9 @@ Remaining questions are narrower:
 - whether the `/var` switch survives a real cold power loss and future updates;
 - **answered:** a second developer reports success on a second car with a
   different SVK/F15A composition. Raw logs referenced by the handoff were not
-  included, and our own car remains untested.
+  included. The owner's car was untested when this request was written and
+  completed a guarded live run on 2027-01-01; see the
+  [live run record](live-evfs-run-2027-01-01.md).
 
 The detailed questions and short message below are retained as the original
 2026-12-29 request. Do not resend the old E-Sys-first message; use the

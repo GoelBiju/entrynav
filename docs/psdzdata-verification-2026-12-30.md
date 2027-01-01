@@ -6,6 +6,12 @@ the v4.63.11 data set. It contains the EntryNav1 SWEs plus `psdzdata/security`,
 not a complete global PSdZData tree.  
 **Scope:** offline analysis only. Nothing was flashed or executed on a vehicle.
 
+**Update (2027-01-01):** the owner's car subsequently completed a guarded live
+EVFS run using these verified inputs, restored stock EVFS and coding, retained
+an unchanged 24-entry SVK and kept debug SSH active. The offline results below
+remain the evidence for the inputs; see the
+[live run record](live-evfs-run-2027-01-01.md).
+
 ## Verified matches
 
 - `swe/swfl/swfl_00002465.bin.130_026_001` exists at 30,223,722 bytes and has
@@ -168,17 +174,17 @@ E-Sys `resource.jar` would provide that path.
 
 ## What remains
 
-1. Reproduce the complete flow on our own bench unit or car: its own F15A,
-   pre-flash NCD/CPS and `/coding` backup, flash, cleanup and restore.
-2. Test stock-EVFS reflashing after the stable switch phase to restore
-   SWE/CheckMemory container integrity while retaining `/var`. The second-car
-   handoff prepared a recovery command but did not execute the recovery path.
-   The [stock-restore method](evfs-stock-restore-2026-12-30.md) and its offline
-   kit checker are now recorded; the bench execution remains open.
-3. Confirm cold-power-loss persistence and re-check CheckMemory after the final
-   manager/coding restore.
-4. Resolve the remaining F101 `SWFL_00002465` `TYPE_46` placeholder via
-   E-Sys/SVKManager; do not reflash for it. The coding helper archives the
-   F101/SVK data but does not restore that entry.
-5. Do not flash the daily car until the bench boot, coding restore and
-   brick-recovery paths are proven.
+1. The complete guarded flow was executed on the project car on 2027-01-01
+   with its own F15A, pre-flight backups, flash and restore. A separate bench
+   repeat remains useful.
+2. The integrated safety pipeline automatically restored the stock EVFS and
+   coding during that run. The standalone stock-restore method and full
+   field-mode return remain open; the second-car recovery command was not
+   executed.
+3. Cold-power persistence and the final `CheckMemory` value after the complete
+   manager/coding restore still need an explicit check.
+4. The second developer car's F101 `SWFL_00002465` `TYPE_46` placeholder
+   remains for E-Sys/SVKManager. The project car's final 24-entry SVK matched
+   its initial snapshot. Do not reflash for a placeholder.
+5. Failed-flash brick recovery is still untested. The new private partition
+   dumps are backup evidence, not a tested restore method.

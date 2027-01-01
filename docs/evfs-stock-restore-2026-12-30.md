@@ -1,12 +1,13 @@
 # EVFS stock restore and vehicle-coding preservation
 
 **Date:** 2026-12-30  
-**Status:** restore method and offline kit checker. No stock-EVFS reflash or
-end-to-end restore has been executed. Both the first developer's public
-restore command and the second developer's private stock fallback exist, but
-neither path has been bench-validated end to end. The first developer's public
-implementation is now v1.0.0 and builds three EVFS versions, but only
-130.026.001 has a reported boot.
+**Status:** restore method and offline kit checker. The project car's
+2027-01-01 safety-pipeline run completed an automatic stock-EVFS restore,
+vehicle-coding restore and normal mode audit. This document's standalone
+method and offline kit were not that live pipeline, and a failed-flash recovery
+has still not been tested. The optional original-switch restore was not run on
+the car, so it remains in deliberate debug state. See the
+[live run record](live-evfs-run-2027-01-01.md).
 
 ## Bottom line
 
@@ -96,11 +97,12 @@ At the first root window, **before the finalize step changes it**, record whethe
 research-only `/var` files that will need cleanup, such as investigator SSH
 keys, and inventory services or data installed under `/var`.
 
-The known field value is `02 1D`; the debug value is `04 86`. A missing file
-selects the field/default behaviour. Record the actual original state rather
-than assuming it was the field value. If it cannot be recorded, restoring a
-field-mode switch is a fallback, not proof that the exact original state was
-recovered.
+The debug value is `04 86`. Earlier reference material used `02 1D` as the
+field value. The project car's captured original switch was `08 24` with mode
+`0600`, so a single generic field value cannot be assumed for every car. A
+missing file selects the field/default behaviour. Use the exact original
+snapshot; if it cannot be recorded, restoring a field-mode switch is a
+fallback, not proof that the exact original state was recovered.
 
 The private finalize helper writes the debug switch; it does not preserve the
 previous value. Capture it first.

@@ -13,6 +13,13 @@ requests. `27 01` returned negative serviceNotSupportedInActiveSession.
 identifiers and is kept outside Git. Only component identifiers are recorded
 here.
 
+**Update (2027-01-01):** the owner's car subsequently completed the guarded
+live EVFS run, restored stock EVFS and vehicle coding with a complete
+pre-flight backup, and retained an unchanged 24-entry SVK. Debug SSH remains
+active. The earlier statement that no flash or reset had been performed
+describes this 2026-12-29 baseline only. See the
+[live run record](live-evfs-run-2027-01-01.md).
+
 ## Confirmed identifiers
 
 | Role | Identifier | Version |
@@ -91,7 +98,8 @@ published EntryNav1 results. SecurityAccess `27 01` returned NRC `0x7F`.
    sequence. E-Sys was not required for the patch. Our relevant
    HWEL/BTLD/CAFD/EVFS/AFS/APPKERN and 18 SWFL versions match the reference
    unit; our `00001DDF` navigation metadata version differs and our car has no
-   extra old TYPE_C0 entries. Our own car remains untested. PSdZData v4.63.11
+   extra old TYPE_C0 entries. At the time of this baseline the owner's car was
+   untested. PSdZData v4.63.11
    matches the stock EVFS/manager hashes, the research builder reproduces the
    second-car hardware-tested image, and the implementation now uses BimmerSLO
    v1.0.0's latest builder and `a44b39…` image. The supplied L3 key passed the

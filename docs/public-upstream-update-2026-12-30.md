@@ -256,5 +256,7 @@ on it.
 - **The Apple-authentication finding is a variant/coding question.** It can be
   checked read-only with E-Sys on the car; it does not supply root execution or
   a working CarPlay stack.
-- **Our own car and bench remain untouched.** No step in this update was
-  performed on a vehicle.
+- **At the time of this review, our own car and bench were untouched.** No
+  step in this update was performed on a vehicle. The guarded live EVFS run on
+  the project car happened afterwards, on 2027-01-01; see the
+  [live run record](live-evfs-run-2027-01-01.md).

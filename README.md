@@ -1,26 +1,31 @@
 # EntryNav Research
  
 Owner-authorised, evidence-led research into the first-generation BMW
-`HU_ENTRYNAV` infotainment unit ("EntryNav1") in a 2015 BMW 318d. The goal is to
-find a reliable, reversible route to a root shell on the unit, starting with a
-spare bench unit rather than the daily car.
+`HU_ENTRYNAV` infotainment unit ("EntryNav1") in a 2015 BMW 318d. The work
+began with a spare bench unit and has now exercised the EVFS route on the
+owner's car. This repository is the evidence, hazard and recovery record.
 
-> **Current status (2027-01-01):** the leading EVFS method has been reported
-> successful by two developers on two units: a bench unit and a second F31 test
-> car. The second run exposed two critical side effects: the flash overwrites
-> vehicle-specific `/coding` and SVK, and it leaves diagnostic state that can
-> keep the display dark until cleaned up. This project has rebuilt the known
-> image variants offline and the implementation now follows BimmerSLO's latest
-> EVFS builder; the project has not flashed its own car and does not yet have a
-> tested brick-recovery path. BimmerSLO/entrynav1 now publishes this
-> 130.026.001 path as v1.0.0, alongside offline-built EVFS images for
-> `010.006.019` and `130.016.001`; only `130.026.001` has a reported bench boot.
-> The first consolidated implementation of the 130.026.001 workflow is in
-> [entrynav-ssh/](entrynav-ssh/README.md). This project has performed no vehicle
-> writes. XanderSDK33's newest public update reports a live TRACE-enabled DLT
-> read over ENET and a "110"-label/`130_026_001` binary match, but its own
-> flash is still pending. Its USB-SWIP observation conflicts with our
-> evidence for the KISU USB scan path; see the
+> **Current status (2027-01-01):** the EVFS method has now been run on the
+> project's own car. The safety-guarded BimmerSLO fork completed the flash,
+> stock-EVFS restore, vehicle-coding restore and six-file `/coding` restore;
+> CAFD/NCD/CPS verified, both mode fields returned to normal, and the final
+> SVK matched the initial 24 entries. HMI and root SSH remain active.
+> The original `/var` switch has not yet been restored, so the car is in the
+> deliberate debug state. Cold-power persistence, final `CheckMemory` and
+> brick recovery remain unverified. See the
+> [live EVFS run](docs/live-evfs-run-2027-01-01.md).
+>
+> Two earlier developer units and BimmerSLO's public v1.0.0 release remain the
+> cross-check. The consolidated implementation in
+> [entrynav-ssh/](entrynav-ssh/README.md) is still offline-tested only; the
+> live run used the safety-fork pipeline. The flash's overwrite of `/coding`
+> and SVK on developer units, and its dark-display risk, remain documented.
+>
+> USB-only delivery is now a separate public research track:
+> [entrynav-dev/entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+> XanderSDK33's latest update reports a live TRACE/DLT read and a
+> "110"-label/`130_026_001` binary match but no third SSH flash; its USB-SWIP
+> observation conflicts with our KISU USB scan evidence. See the
 > [on-car update review](docs/xander-on-car-update-2027-01-01.md).
 
 ## Implementation
@@ -36,8 +41,9 @@ BimmerSLO's `a44b39…`; the builder can also produce the `010_006_019` and
 limited to BTLD `00001ABA` / EVFS `130.026.001` in this cut.
 
 The consolidated wrapper has passed offline tests only and has not been run
-end to end on a vehicle. BimmerSLO v1.0.0's Tkinter GUI and PSdZData-driven SSH
-Exploiter are documented in the
+end to end on a vehicle. The 2027-01-01 live run used the safety-guarded
+`entrynav-dev/entrynav1` fork, not this standalone wrapper. BimmerSLO v1.0.0's
+Tkinter GUI and PSdZData-driven SSH Exploiter are documented in the
 [public upstream update](docs/public-upstream-update-2026-12-30.md) but are not
 part of this first implementation cut. This repository remains the evidence,
 hazard and recovery record for the code.
@@ -49,12 +55,12 @@ not ready-to-run exploits. The table is ordered by current priority.
 
 | Route | Plain-English idea | Where it stands | Next step |
 |---|---|---|---|
-| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** Reported successful on two developer units and publicly packaged in [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0). The new release also has offline-built images for `010.006.019` and `130.016.001`; neither has been flashed. The flash overwrites `/coding` and the SVK record, so the car's own NCD/CPS and `/coding` backups are mandatory; the F101 SVK entry remains open. The two developers have different bench-tested 130.026.001 images (`a44b39…` and `2e575f98…`). The implementation now follows BimmerSLO's `a44b39…` image; the research builder retains the second developer's `2e575f98…` comparison. Our own car is untested. | Back up the car's coding, clear residual flash modes, restore coding, and prove the full flow on a spare. |
+| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary, exercised live on this project's car.** Reported on two earlier developer units and now run on 2027-01-01 with complete backup, coding restore, normal mode checks and an unchanged 24-entry SVK. [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0) packages the 130.026.001 path and has offline-built images for `010.006.019` and `130.016.001`; only 130.026.001 has boot evidence. The two developer 130.026.001 images differ (`a44b39…` and `2e575f98…`); the implementation follows `a44b39…`. Debug SSH remains active in the deliberate debug state; the original switch restore, cold-power persistence and brick recovery are untested. | Restore the captured original switch and verify SSH closes; complete cold-power and failed-flash recovery tests. |
 | **HFS+ USB image (CVE-2012-2319)** | Insert a crafted HFS+ filesystem that triggers an old Linux kernel memory bug. | **Strongest known-CVE lead; confirmed offline and parked.** The exact `hfsplus.ko` lacks the bounds checks and the kernel has no stack protector or KASLR. Stock `ceconn` auto-loads HFS+ and mounts it read-only. There is no exploit, and malformed testing needs a kernel trace that this unit cannot currently provide. | Use a UART-equipped spare bench or an emulated ARM32 test kernel; TRACE=1 and OBD diagnostics are not kernel-console substitutes. |
-| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strongest userspace candidate, not yet proven.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` with libarchive 0xE7 and prefix-plus-raw-path construction, omitting secure traversal and symlink flags. Signature verification is separate; the name filter and trigger are unresolved. Xander's on-car report says a SWIP on a USB root was not scanned, which conflicts with our extracted USB scan routine and does not close the track. | Validate the entry filter and pre-verification order in an isolated bench replica before any package touches a vehicle. |
-| **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance; not an SSH prerequisite.** `TRACE=01` does not start SSH and no remote exploit is proven. Xander reports a live DLT read over ENET after TRACE, using a local DHCP lease; this is not a third SSH result. A community ESP32 emulation of the supported ASIX/D-Link USB adapters did not bring up the interface in field or hybrid mode; a test with the physical dongles remains unexecuted. | Repeat the reported ENET/DLT capture and, for the USB path, use the physical adapters and measure what binds on both interfaces. |
+| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strongest userspace candidate, not yet proven.** Live inspection on 2027-01-01 confirmed the exact extracted KISU binaries on the car and showed the root agent's mounted-USB scan is gated by the Software Update menu state. The extraction path uses libarchive 0xE7 and prefix-plus-raw-path construction, omitting secure traversal and symlink flags. Signature verification is separate; the name filter and trigger are unresolved. | Follow the separate [USB delivery research](https://github.com/entrynav-dev/entrynav1-usb-research) through the offline extractor harness and bench-only trigger tests. |
+| **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Reconnaissance only; no pre-root path.** Xander reports a live DLT read over ENET after TRACE. Live root inspection on the project car confirms DLT `2.9.0` and shows debug mode opening SSH (22) and DLT (3490) on `eth0`; many other services bind on all interfaces but are dropped by the firewall. No remote exploit is proven. | Keep DLT for observation; audit the live firewall and service bindings before treating other ports as reachable. |
 | **Media and image parsing** | Malformed MP3, MP4 or cover art is parsed by old TagLib, GStreamer or image libraries. | **Unverified.** The public EntryNav2 cover-art result has not been shown to apply to EntryNav1. | Identify exact libraries, trigger paths and process privileges; fuzz only in a lab. |
-| **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y` (Tegra 2 family). XanderSDK33's public 110.x teardown found no async UART on its baseboard and places RCM USB0 on the hidden card-edge. Its latest README calls that unit most likely T20 but unresolved until an RCM PID read, and rules out Fusée Gelée on T20; that conclusion is provisional because the SoC was not read. No public card-edge pinout is known. | Work on a spare module; confirm that unit's SoC and RCM PID before using any physical result. |
+| **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** Live boot on the owner's unit reports `tegraid=20.1.4.0.0`, machine `p852`, and the exact kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`, confirming the Tegra 2/T20 family for this car. XanderSDK33's separate 110.x unit still lacks an RCM PID read; its baseboard has no async UART and RCM USB0 is on the hidden card-edge. No public card-edge pinout is known. | Work on a spare module; physical recovery remains unproven despite the SoC identification. |
 | **F028 / L5 debug activation** | Use BMW's official debug-enable workflow. | **Closed for offline owner tools.** It needs online backend authority and an L5 key that is not in the available offline data. Xander's new report says online ISTA can trigger F028 inside a programming session and reach the hybrid/DLT state, but not a shell. | None unless genuine online access is available. |
 
 **Operational warning:** the raw EVFS flash replaces the vehicle-specific
@@ -103,21 +109,21 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2026-12-30 | **Open-source CarPlay foundation verified locally.** The GPL-3 EntryNav2 `entry-carplay` core links against a 40-function mock EntryNav1 HAL from `SimonRenggli1/entrynav1-carplay`. We reproduced the host NCM, panel and mock tests and built a 32-bit ARM hard-float mock binary with glibc 2.7 symbols and no extra runtime libraries. | The remaining direct-wired CarPlay work is the real EntryNav1 display/audio/input HAL, not the phone protocol. This is a build proof, not a hardware test; CCPA remains the permissive route for Android Auto/both via its Unlicense protocol. See the [open-source basis](docs/carlink-entrynav1-build-plan-2026-12-30.md#open-source-basis-what-to-fork-and-what-to-write). |
 | 2027-01-01 | **Primary EntryNav1 projects reviewed.** `lerngaertenforchheim/ENTRY_NAV1-CARPLAY` reports wired-CarPlay video on one F31 with its older software decoder (no audio, artifacts, unstable sessions); the newer decoder is offline-only. Its public `carplay-en1` HAL for the GPL core exists but has not run end-to-end. `SirNumb/entrynav1-android-auto` is a new Unlicense AA client with QEMU/IDEmu work but no real-car/phone result; its open PR says the current tree has NEON and USB defects. The offline field also gained a first-hand report of original HmiMain3D in a separate 130.016.001 QEMU setup. | Only the CarPlay video report is a physical-car result, and it is partial. CarPlay video, no audio, and unvalidated Android Auto remain distinct evidence levels. See the [project review](docs/entrynav1-project-review-2027-01-01.md). |
 | 2027-01-01 | **XanderSDK33's on-car update reviewed.** The new README reports a live DLT capture over ENET after a TRACE coding change, with a local DHCP lease required, and matches the "110" unit's debug manager to the `130_026_001` hash. It adds a negative USB-root SWIP observation that conflicts with our extracted KISU scan path, keeps F028 as a hybrid/DLT path rather than root, and records open post-SSH AA/HUD goals. Its own results table still marks SSH as pending. | This strengthens the read-only TRACE/DLT path and the label-to-binary match without adding a third SSH unit. KISU remains open and the physical dongle/RCM paths remain unmeasured. See the [on-car update review](docs/xander-on-car-update-2027-01-01.md). |
+| 2027-01-01 | **EVFS live run completed on the project car.** Using the safety-guarded BimmerSLO fork, the full backup/unlock/stock-restore/coding-restore sequence completed; the final mode audit was normal, the SVK matched all 24 initial entries, CAFD/NCD/CPS and `/coding` verified, and the HMI returned. Stock debug manager and root SSH remain active with switch `04 86`. | Moves EVFS from developer-only evidence to a live-tested route on this car. Original switch restore, cold-power persistence, final CheckMemory and brick recovery are still open. See the [live run record](docs/live-evfs-run-2027-01-01.md). |
+| 2027-01-01 | **Public USB-only research opened.** The KISU/USB work now has its own repository with the live binary hashes, menu-gated scan evidence, safety gates and test plan. | Separates the unproven USB delivery chain from the working ENET/EVFS path. See [entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research). |
+| 2027-01-01 | **Root-level system map and attack-surface audit.** The debug root shell confirmed the software layout, DLT 2.9.0, the T20 platform, root service ownership and firewall handling. In debug mode SSH 22 and DLT 3490 are reachable on ENET; root-owned NATP on 2011/6010 and WiCoME `scp` on 2021 are additional candidates exposed by firewall chains. Ports 3804/3806 and 48925 had no live listener. | Replaces pre-root guesses with live socket/firewall evidence and identifies new post-debug audit targets. See the [system architecture](docs/system-architecture.md) and [live root audit](docs/live-root-audit-2027-01-01.md). |
+| 2027-01-01 | **Private system backup started and safely interrupted.** Verified captures include the two NAND config partitions, eMMC header/boot areas, `/var` and `/home`; the incomplete p3 transfer was discarded. | Preserves the current stock firmware and writable/debug state before further tests. Root filesystem, AppFS, KISU and remaining eMMC system volumes still need to be captured when the car is available. See the [backup record](docs/private-backup-2027-01-01.md). |
 
-**Bottom line:** the EVFS route has successful reports from two developer
-units and a public v1.0.0 implementation for 130.026.001, but only that version
-has boot evidence. Xander's latest report adds a live hybrid/DLT observation,
-not a third SSH unit. The first consolidated implementation is in
-[entrynav-ssh/](entrynav-ssh/README.md) and has passed offline tests only. For
-our car, the next safe step is still careful: back up its coding, validate the
-full flash → cleanup → coding restore → stock restore sequence on a spare, and
-resolve the residual F101 `TYPE_46` entry. Brick recovery, cold-power
-persistence and the post-restore CheckMemory value remain unproven. Capture the
-original `/var` switch before finalizing so the return to field mode is exact.
-The public flow still defaults to a captured F15A and lacks the second
-developer's charger-voltage gate and automatic cleanup; those per-car
-safeguards are included in the consolidated implementation but remain untested
-as one live sequence.
+**Bottom line:** the EVFS route is now live-tested on the project car as well
+as reported by two earlier developer units. The run restored stock EVFS,
+vehicle coding and all six `/coding` files, returned the mode fields to normal
+and matched the initial 24-entry SVK. The car remains in the deliberate debug
+state so research can continue. The next controls are to restore the captured
+original switch, verify cold-power behaviour and commit a tested recovery path;
+the final CheckMemory result and failed-flash brick recovery are still open.
+The repository's standalone [entrynav-ssh/](entrynav-ssh/README.md) wrapper
+remains offline-tested only; the live run used the safety-guarded fork.
+USB-only delivery is the separate next research track.
 
 ## Key terms
 
@@ -151,9 +157,15 @@ as one live sequence.
   evidence and open questions behind the table above.
 - [Owner unit baseline](docs/owner-unit-baseline.md) — the confirmed inventory
   for our car and what the `130.026.001` branch means.
+- [Magneti Marelli software architecture](docs/system-architecture.md) — the
+  live-root map of storage, systemd/PSM, HMI, navigation, speech,
+  connectivity, MOST middleware, update and security boundaries.
 
 ### The active EVFS route
 
+- [Live EVFS run on the project car](docs/live-evfs-run-2027-01-01.md) — the
+  2027-01-01 execution, verified restore results, current debug state and the
+  checks still outstanding.
 - [EVFS exploit-chain overview](docs/evfs-exploit-chain.md) — a six-stage
   visual and plain-language explanation of the temporary patch and the lasting
   `/var` switch.
@@ -175,6 +187,9 @@ as one live sequence.
 
 ### Other routes, plans and records
 
+- [USB-only delivery research](https://github.com/entrynav-dev/entrynav1-usb-research)
+  — the separate live KISU/USB baseline, menu-gated scan evidence, safety
+  gates, test plan and scripts.
 - [First developer's public EntryNav1 repository](https://github.com/BimmerSLO/entrynav1)
   — MIT-licensed v1.0.0 builder, UDS client, GUI, SSH Exploiter and end-to-end
   CLI, including a stock restore command. Its latest EVFS builder is the one
@@ -200,6 +215,12 @@ as one live sequence.
   path and why the track is parked.
 - [Shell-access assessment](docs/shell-access-assessment.md) — evidence table,
   route scorecard, DLT caveat and the direct-interface test runbook.
+- [Live root audit, 2027-01-01](docs/live-root-audit-2027-01-01.md) —
+  privileged service owners, sockets, firewall reachability, SUID inventory and
+  newly visible root-service candidates.
+- [Private system backup, 2027-01-01](docs/private-backup-2027-01-01.md) —
+  what was dumped after root access, integrity checks, partial status and the
+  still-pending firmware/navigation volumes.
 - [Experiment register](docs/experiment-register.md) — itemized tests, evidence
   grades, success signals and stop conditions.
 - [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
@@ -237,6 +258,10 @@ docs/
   external-carplay-lab-assessment.md
   carlink-entrynav1-build-plan-2026-12-30.md
   entrynav1-project-review-2027-01-01.md
+  live-evfs-run-2027-01-01.md
+  live-root-audit-2027-01-01.md
+  private-backup-2027-01-01.md
+  system-architecture.md
   xander-on-car-update-2027-01-01.md
   artifact-request-130.026.001.md
   research-log.md
