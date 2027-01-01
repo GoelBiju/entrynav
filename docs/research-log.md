@@ -1174,8 +1174,15 @@ operational.
   is active and root SSH was live. The private original-switch snapshot is
   `08 24` mode `0600`, which is the value to restore later. The captured field
   value differs from the generic `02 1D` reference.
-- The optional original-switch restore was not run. Cold-power persistence,
-  final CheckMemory and failed-flash recovery remain open. See
+- A separate post-run F101 read returned 24 entries and a response byte-identical
+  to the pre-flash backup, including the single BTLD record. This independently
+  confirms the SVK state reported by the run log.
+- The six live `/coding` files matched the pre-flash backup by MD5.
+- The car was revisited after its uptime had reset. Debug mode, stock debug
+  manager, switch `04 86` and root SSH were still present after that normal
+  reboot. A controlled long cold-power/battery-disconnect test has not been
+  done. The optional original-switch restore was not run; final CheckMemory
+  and failed-flash recovery remain open. See
   [live-evfs-run-2027-01-01.md](live-evfs-run-2027-01-01.md).
 
 ## 2027-01-01 — USB-only research repository opened
@@ -1198,11 +1205,13 @@ operational.
   iptables filter/NAT/mangle tables, D-Bus names and setuid/setgid files.
 - The unit identifies as `tegraid=20.1.4.0.0` / hardware `p852` with a
   Linux 3.1.10 Wind River ARMv7 userspace. DLT reports daemon `2.9.0`.
-- The firewall has default `DROP` policies. In debug mode, SSH 22 and DLT 3490
-  are reachable on ENET. Root-owned NATP listens on 2011/6010 and WiCoME `scp`
-  listens on 2021; their bindings and firewall chains make them new candidates
-  for static review. No listener was present on 3804, 3806, 48925, 65200 or
-  6801 during the capture, despite some allow rules.
+- The firewall has default `DROP` policies. In debug mode, SSH 22, DLT 3490,
+  and the root-owned NATP (2011/6010) and WiCoME `scp` (2021) services were
+  confirmed reachable by TCP connect from the ENET laptop. The downloaded live
+  field/hybrid profiles close the NATP and WiCoME ports, so those are
+  post-debug candidates rather than initial entry points. DLT is allowed by
+  field-hybrid; SSH is debug-only. No listener was present on 3804, 3806,
+  48925, 65200 or 6801 during the capture, despite some allow rules.
 - Many other services bind on 0.0.0.0 but are dropped by the firewall. The
   debug `usbDLink0` chain would expose additional listeners including vMOST
   (1038) and `hifituner_srv` (20000); no physical USB adapter was present.
@@ -1219,9 +1228,16 @@ operational.
   `mtd0`/`mtd1` clean and OOB, the 4 MiB eMMC header, `mmcblk0boot0/1`,
   `/var` (`p1`) and `/home` (`p2`). The interrupted `p3` transfer failed gzip
   integrity and was discarded.
-- Pending when the car is available: `p3`/`p4`/`p5`/`p6`, a logical rootfs
-  tar, and `mtd2`/`mtd3` rootfs/AppFS captures. The 25 GB navigation `p7`
-  partition is deferred for local storage reasons.
+- On return, completed all remaining critical captures. Sixteen retained
+  files passed integrity checks: p3-p6 eMMC, the logical rootfs tar, and
+  data-only mtd2/mtd3. Total retained data was about 4.1 GB.
+- The on-unit gzip path was CPU-bound, so the larger p3/p6/mtd2/mtd3 captures
+  were transferred raw with complete markers and rebuilt raw manifests.
+  OOB-only `nanddump` failed for mounted mtd2/mtd3 (`MEMREADOOB64` EINVAL,
+  `MEMREADOOB` EFAULT); their data-only images are not raw-NAND clones.
+- The approximately 26 GB navigation `p7` partition remains unbacked. A 2 TB
+  external disk has ample room, but the transfer is a multi-hour job and may
+  be done in a dedicated session.
 - These are private data snapshots, not a tested restore method; no vehicle
   image was written back. See
   [private-backup-2027-01-01.md](private-backup-2027-01-01.md).

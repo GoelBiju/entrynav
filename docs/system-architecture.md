@@ -18,7 +18,7 @@ while navigation and some media/connectivity components use service accounts.
 | RAM | 1 GB nominal; 859,632 kB reported by `/proc/meminfo` |
 | Kernel | Linux `3.1.10-WR3.0.2ax_standard` |
 | Init | systemd; PID 1 starts with `systemd.unit=start.target` |
-| C library/userland | Wind River Linux, glibc, BusyBox 1.18.4 tools |
+| C library/userland | Wind River Linux, glibc 2.15, BusyBox 1.18.4 tools |
 | Display | X server plus `LayerManagerService`, 800×480, and `HmiMain3D` |
 | Logging | GENIVI DLT daemon `2.9.0`, DLT system adapter, log and trace storage |
 | Remote access | OpenSSH 5.2 (`sshd`) only when debug mode is enabled |
@@ -29,6 +29,13 @@ The platform is old by design: it combines a 3.1 kernel with predominantly
 2015-era binaries and a 2019-era build. `PKEXEC`, polkit and several setuid
 helpers are present, but the service architecture is not a standard desktop
 Linux installation.
+
+Live `/proc/config.gz` and sysctl inspection confirms weak kernel hardening:
+no compiler stack protector, `CONFIG_STRICT_DEVMEM` unset, `CONFIG_DEVKMEM`
+enabled, unrestricted `kptr_restrict`/`dmesg_restrict`, and no visible
+SELinux/AppArmor LSM interface. This lowers the cost of post-exploitation
+reliability and information disclosure; it does not itself provide a remote
+entry primitive.
 
 ## 2. Storage and boot layout
 
@@ -282,13 +289,23 @@ platform services.
 Live firewall inspection showed default `DROP` policies with explicit chains
 for network interfaces, debug, connection services, navigation, speech and
 syn-flood limiting. The root audit discovered a wider debug exposure than the
-static pre-root work:
+static pre-root work.
+
+The field, field-hybrid and debug profiles are materially different:
+
+- **field** blocks DLT 3490 and SSH 22; the 3804/3806 allowances exist but no
+  process has been observed listening on either port;
+- **field-hybrid** opens DLT 3490 on `eth0` and `usbDLink0`, plus 3804/3806,
+  but still no SSH;
+- **debug** adds SSH, DLT and the wider diagnostic ports.
+
+In the observed debug state:
 
 - SSH 22 and DLT 3490 are reachable on ENET in the debug state;
 - root-owned NATP listens on 2011/6010 and is allowed by the debug/speech
-  firewall chain;
-- root-owned WiCoME `scp` listens on 2021 and is allowed by the connection
-  chain;
+  firewall chain (the field and hybrid profiles do not allow these ports);
+- root-owned WiCoME `scp` listens on 2021 and is allowed by the debug
+  connection chain (not in field or hybrid);
 - `usbDLink0` debug rules open additional ports including vMOST 1038 and
   `hifituner_srv` 20000;
 - many other processes bind on all interfaces but are dropped by the firewall.
@@ -332,7 +349,7 @@ boundary.
 |---|---|
 | Can a stock unit be rooted from a USB stick? | KISU SWIP trigger/extraction harness, then controlled bench tests; see the USB repository |
 | What new service-level candidates exist? | Static review of root NATP (2011/6010), WiCoME `scp` (2021), DLT 2.9.0 (3490) and the wider debug `usbDLink0` profile; no live fuzzing |
-| Can the current car return to field mode? | Restore the captured original switch snapshot and verify closed SSH/firewall; test cold power and final CheckMemory |
+| Can the current car return to field mode? | Restore the captured original switch snapshot and verify closed SSH/firewall; test controlled cold-power loss and final CheckMemory |
 | Can a failed flash be recovered? | Use the completed private partition backups as evidence, then prove a restore procedure on a spare |
 | Which kernel exposures remain? | HFS+ as the strongest known-CVE lead; needs UART/emulated kernel observability before hardware trials |
 | What is the long-term HUD/AA path? | After root, use the public EntryNav2/CarPlay/AA research; not an initial entry vector |
@@ -346,8 +363,8 @@ boundary.
   switch restoration.
 - NATP and WiCoME protocols were not exercised. Their privilege, open ports
   and firewall allowance make them candidates, not findings.
-- The 2027-01-01 private backup is incomplete because the owner left the car;
-  the remaining firmware/system volumes and the 25 GB navigation partition
-  still need to be captured when the unit is available.
+- The 2027-01-01 private backup covers the critical software/system volumes;
+  the approximately 26 GB navigation partition was not transferred and
+  mtd2/mtd3 OOB metadata was unavailable through the mounted-UBI ioctl.
 - FIS enforcement, LSM/grsecurity status and final recovery behaviour remain
   open.

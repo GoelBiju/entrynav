@@ -11,9 +11,10 @@ unit, not the daily driver.
 car. The safety-guarded BimmerSLO fork completed the live flash, automatic
 stock-EVFS restore, vehicle-coding restore, six-file `/coding` restore, normal
 mode audit and an unchanged 24-entry SVK. HMI and root SSH remain active in the
-deliberate debug state. The captured original switch has not been restored;
-cold-power persistence, final CheckMemory and failed-flash brick recovery
-remain open.
+deliberate debug state. A later normal reboot restored debug SSH with the
+switch still set to `04 86`. The captured original switch has not been
+restored; controlled cold-power-loss persistence, final CheckMemory and
+failed-flash brick recovery remain open.
 
 Two developer units (the original bench unit and a second F31 car) supply the
 independent reports. The second car showed that the raw flash overwrites
@@ -812,7 +813,7 @@ through `do_mount_overlay`. Full details and hashes are in the
 2. The owner's car has completed the guarded live flow with its own F15A,
    pre-flight complete backup, coding restore and normal mode verification.
    Restore the captured original switch once research access is no longer
-   needed, then confirm SSH closes. Test cold-power persistence, final
+   needed, then confirm SSH closes. Test controlled cold-power-loss persistence, final
    CheckMemory and failed-flash recovery on a separate bench with a proven
    restore.
 3. The live run restored stock EVFS, vehicle coding and all six `/coding`

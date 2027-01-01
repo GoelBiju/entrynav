@@ -40,17 +40,16 @@ USB-Ethernet test.
 ### Services that follow directly from firewall plus listener state
 
 The listener table and current debug firewall make the following services
-worth accounting for on `eth0`. Only SSH and DLT were actually exercised by the
-owner session; the others are implied by the saved rules and bindings and still
-need a direct connection test.
+reachable on `eth0`. A follow-up TCP-connect check from the laptop confirmed
+all five directly; no protocol request was sent to the application services.
 
 | Port | Listener | Running as | Firewall path | Evidence / status |
 |---:|---|---|---|---|
 | 22 | `sshd` | root | `debug-input-hsfz` | **Confirmed**: root login over ENET |
 | 3490 | `dlt-daemon` | logging | `debug-input-hsfz` | **Confirmed**: DLT capture and query; version `2.9.0` |
-| 2021 | `/opt/conn/WiCoME/subsystem/scp` | root | `conn-static-input` | Bound on all interfaces; not individually probed |
-| 2011 | `/opt/speech/natp/bin/natp` | root | `speech-input` | Bound on all interfaces; not individually probed |
-| 6010 | same `natp` process | root | `speech-input` | Bound on all interfaces; not individually probed |
+| 2021 | `/opt/conn/WiCoME/subsystem/scp` | root | `conn-static-input` in debug | **Confirmed open** by TCP connect; not exercised beyond handshake |
+| 2011 | `/opt/speech/natp/bin/natp` | root | `speech-input` in debug | **Confirmed open** by TCP connect; not exercised beyond handshake |
+| 6010 | same `natp` process | root | `speech-input` in debug | **Confirmed open** by TCP connect; not exercised beyond handshake |
 
 Important non-findings:
 
@@ -68,10 +67,27 @@ Important non-findings:
   those rules as stale/unproven for reachability.
 
 This changes the earlier static picture: in the observed debug state the
-root-owned NATP speech listener and the WiCoME `scp` listener are more
-reachable candidates than the unmaterialised 3804/3806/48925 services. They
-still require an interface and a protocol bug; binding alone is not a
-vulnerability.
+root-owned NATP speech listener and the WiCoME `scp` listener are directly
+reachable, unlike the unmaterialised 3804/3806/48925 services. They still
+require a protocol bug; binding alone is not a vulnerability.
+
+### Firewall profiles compared
+
+Comparing the downloaded live field, hybrid and debug rule files shows that
+these openings are mode-specific:
+
+| Service | Field | Field-hybrid | Debug |
+|---|---|---|---|
+| SSH 22 on ENET | closed | closed | open |
+| DLT 3490 | explicit DROP | accept on `eth0` and `usbDLink0` | accept |
+| 3804/3806 | accepted on `eth0` | accepted on both interfaces | accepted, plus debug chain |
+| NATP 2011/6010 | closed | closed | **open** via `speech-input` |
+| WiCoME `scp` 2021 | closed | closed | **open** via `conn-static-input` |
+| 48925 | allowed | allowed | allowed, but no listener observed |
+
+Thus NATP and WiCoME are **post-debug** candidates, not methods for reaching
+debug mode from field state. DLT is available in field-hybrid, consistent with
+the TRACE/DLT observation, but it does not provide SSH or a known exploit.
 
 ## Debug USB firewall is much broader
 
@@ -192,9 +208,89 @@ remote entry route by itself.
 - The live kernel command line reports `tegraid=20.1.4.0.0`, hardware `p852`,
   consistent with the Tegra 2/T20 family for this car.
 - 859,632 kB RAM reported by `/proc/meminfo`; two ARMv7 cores.
+- Live kernel security settings include `randomize_va_space=1`,
+  `kptr_restrict=0`, `dmesg_restrict=0` and `modules_disabled=0`.
+  `/proc/config.gz` has `CONFIG_CC_STACKPROTECTOR` and
+  `CONFIG_STRICT_DEVMEM` unset, while `CONFIG_DEVKMEM` and `CONFIG_KALLSYMS`
+  are enabled. No `/sys/kernel/security` LSM interface was present.
 - DLT daemon reports package `2.9.0 STABLE`, built Feb 7 2019. It is an old
   unauthenticated log service, but debug-provisioned reachability is not a
   pre-root vector. The exact TCP attack path still requires investigation.
+
+## Initial inspection of the newly reachable root services
+
+The binaries and configurations were copied to private storage and inspected
+offline. No protocol request was sent to either listener.
+
+### WiCoME `scp` (TCP 2021, root)
+
+- Live process:
+  `/opt/conn/WiCoME/subsystem/scp -f /mnt/share/conn/pss_config.cfg -s wicome_config -r /opt/conn/data`.
+- It is a 48,460-byte stripped 32-bit ARM ELF, **not OpenSSH `scp`**. The name
+  refers to the WiCoME `pss_config` SCP subsystem framework.
+- `/mnt/share/conn/pss_config.cfg` explicitly contains:
+
+  ```text
+  MonitorService.ReceiveEnable = 0
+  MonitorService.Port = 2021
+  MonitorService.MonitoringEnable = 1
+  ```
+
+- The configuration describes phone, network-access, Bluetooth, media and
+  DSI channels; the service log is `/var/log/WiCoME.log`. This looks like a
+  monitoring channel, but its exact command or data format, and whether it
+  accepts anything beyond a connection, are not established.
+- The binary has no stack canary and no RELRO; NX is enabled.
+
+### NATP (TCP 2011/6010, root)
+
+- Live process:
+  `/opt/speech/natp/bin/natp -f /opt/speech/natp/etc/natp_nav.cfg -s natp_config`.
+- It is a 41,208-byte stripped 32-bit ARM ELF. The configuration is a
+  1,181-line Nuance speech/audio routing file covering TTS, recognition,
+  recording, audio prompts and DSI-facing audio channels.
+- The executable and the WiCoME `scp` share a generic command/config framework
+  whose help text mentions DDS over TCP/IP (default port 2010) and GCF messages
+  over TCP/IP (default port 2011). Since 2011 is also the framework's default
+  `MonitorService` port, that listener is plausibly a trace/monitor channel;
+  6010 is not named in the open `natp_nav.cfg` and is more likely the
+  application/speech channel. The exact role of 2011 versus 6010 still needs
+  dynamic confirmation.
+- It has no stack canary and no RELRO; NX is enabled.
+- This is a more substantial root-owned voice engine than a small broker, and
+  the debug firewall exposes two of its ports. It is a higher-value static
+  review target than the monitor port, but still requires a protocol-level
+  vulnerability to become an exploit.
+
+### DLT (TCP 3490, `logging`)
+
+- `dlt-daemon` is 100,960 bytes stripped, with no stack canary and no RELRO;
+  NX is enabled.
+- Reported version is `2.9.0 STABLE`. The daemon is unauthenticated by design
+  and exposed only in hybrid/debug profiles, not field. Its exact remote
+  triggerability remains unresolved.
+- `2.9.0` is below the `2.18.6` fixed version for
+  [CVE-2020-36244](https://www.cisa.gov/news-events/ics-advisories/icsa-21-147-01).
+  The advisory describes a remote heap overflow, while the upstream fix
+  [commit `af734fe`](https://github.com/COVESA/dlt-daemon/commit/af734fe097ed379b0aa5fcf551886b1ce5098052)
+  checks ring-buffer growth in `dlt_buffer_push3()`.
+- Our local source comparison against `v2.9.0` found the vulnerable ring-buffer
+  code present. In that version, TCP client messages are acted on only when
+  parsed as DLT control requests; the affected client ring buffer is populated
+  from local DLT producers or when forwarding a message to a client fails.
+  How an unauthenticated TCP peer would force the oversized push is not
+  established. CISA marked no public exploit known.
+- This makes DLT a severity-relevant **hybrid-mode research target**, not a
+  confirmed initial entry. Do not send malformed messages to the live unit.
+
+No fuzzing, protocol parsing tests or exploitation attempts were performed
+against NATP, WiCoME, DLT or the speech/HMI services.
+
+| Binary | Size | SHA-256 |
+|---|---:|---|
+| `/opt/conn/WiCoME/subsystem/scp` | 48,460 | `68c99c77c82a59dd765f7ad9a5a2b22ff0412915e03a9de5e0fbd3b055f5d37a` |
+| `/opt/speech/natp/bin/natp` | 41,208 | `96ed7db5c2bbdf09ee100eff9c812a0d8b2ad58067bee4d01cd90bf44715ed05` |
+| `/usr/bin/dlt-daemon` | 100,960 | `f1370dcfc0516e976c88fd59e0fd284e5c9e67f2edf751a2e9f07f1066549f1c` |
 
 ## Updated route implications
 

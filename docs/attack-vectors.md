@@ -560,16 +560,18 @@ no port 22 in TRACE=01 is expected.
 ### DLT on 3490
 
 The 110-branch license metadata includes GENIVI DLT daemon and DLT system
-components, so this is an old 2.x-era stack. DLT is unauthenticated and supports
-control requests. The immediate value is information disclosure:
+components. The live `130.026.001` unit reports exact version `2.9.0 STABLE`.
+DLT is unauthenticated and supports control requests. The immediate value is
+information disclosure:
 
 - daemon/software version;
 - buffered startup logs;
 - component names, paths and service state.
 
-CVE-2020-36244 is a heap overflow in old dlt-daemon versions prior to 2.18.6.
-CISA describes it as remotely exploitable, but the original issue #265 describes
-the overflow in the client ring-buffer path reached by a connected local DLT
+CVE-2020-36244 is a heap overflow in old dlt-daemon versions prior to 2.18.6,
+which includes the live `2.9.0` version. CISA describes it as remotely
+exploitable, but the original issue #265 and our `v2.9.0` source inspection
+place the overflow in the client ring-buffer path reached by a connected local DLT
 producer and daemon state changes. A TCP client is normally a consumer/control
 peer, not a producer. Whether an unauthenticated TCP peer can force the daemon
 into that buffered path with attacker-controlled data is not established.
@@ -588,6 +590,30 @@ It reports only one in-binary command-execution sink, a `system()` call for a
 `cp -f` backup routine, and explicitly says whether any network-reachable DSI
 method feeds it attacker-controlled strings is unknown. First prove the port is
 bound, then recover the DSI interface definitions/method table before probing.
+
+### Live-root network surface — 2027-01-01
+
+Root inspection and direct TCP-connect checks on the project car found:
+
+- **Confirmed reachable on `eth0` in debug:** SSH 22, DLT 3490, NATP TCP
+  2011/6010 and WiCoME `scp` TCP 2021.
+- **No listener:** TCP/UDP 3804, TCP 3806, TCP 48925, TCP 65200 and TCP 6801.
+  The firewall allowances for those ports are not currently exploitable
+  services.
+- The root `Speech` process listened on TCP 53302, which the current debug
+  firewall did not allow; the separately exposed NATP process is a different
+  component.
+- The live field, hybrid and debug firewall files show that NATP 2011/6010 and
+  WiCoME 2021 are **debug-only** openings. Field blocks them and hybrid does
+  not include them. SSH is debug-only; DLT 3490 is allowed in hybrid and debug.
+- The old `dlt-daemon` reports version `2.9.0 STABLE`.
+
+The static details and limitations are in the
+[live root audit](live-root-audit-2027-01-01.md). NATP is a root Nuance
+speech/audio engine with several channels; WiCoME `scp` is a root monitoring
+subsystem, not OpenSSH. Neither has a known exploit here, and no request was
+sent beyond the TCP handshake. They are post-debug candidates, not rootless
+entry points.
 
 ## 4. KISU update/recovery: modified USB container hypothesis
 

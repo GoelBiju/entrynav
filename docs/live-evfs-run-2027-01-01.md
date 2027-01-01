@@ -69,6 +69,15 @@ Read-only root inspection confirmed:
   SHA-256 `85d94a165fa624a454a3de3e322c904ba3724e4cfba3a977825c4035ba609fc4`;
 - the restored `/coding` files were present and the HMI was running.
 
+A separate read-only F101 query over the diagnostic link after the run
+returned 24 SVK entries and a byte-identical response to the pre-flash
+snapshot, including its single BTLD record. This independently confirms the
+SVK state recorded by the run log.
+
+The six live `/coding` files (`APIX_CID`, `Audio_System`, `ExBox`, `HMI`,
+`System_Adjustment` and `Telefon_Telematik_Online`) likewise matched the
+pre-flash backup by MD5.
+
 The private original-switch snapshot from the first root window contains
 `08 24` with mode `0600`. That is the value to restore for factory-like
 behaviour on this car. The earlier generic reference to `02 1D` in the stock
@@ -94,7 +103,11 @@ restore note should not be used instead of the captured per-car value.
 - **Full brick recovery:** no failed-flash recovery or full-device restore has
   been tested. A data snapshot is not the same as a proven recovery procedure.
 - **Cold-power persistence:** long power-loss/Bus-Ruhe persistence of the
-  debug-switch state has not been tested.
+  debug-switch state has not been controlled-tested. The car was away from
+  the laptop and its uptime reset before the next session, yet debug mode and
+  root SSH returned with switch `04 86` and the stock manager still present.
+  That establishes survival across a normal reboot, not a controlled long
+  cold-power/battery-disconnect test.
 - **Final CheckMemory after the complete sequence:** not recorded as a live
   success signal in this run; confirm separately.
 - **Other firmware variants:** the online flow remains limited to
