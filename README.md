@@ -5,7 +5,7 @@ Owner-authorised, evidence-led research into the first-generation BMW
 find a reliable, reversible route to a root shell on the unit, starting with a
 spare bench unit rather than the daily car.
 
-> **Current status (2026-12-30):** the leading EVFS method has been reported
+> **Current status (2027-01-01):** the leading EVFS method has been reported
 > successful by two developers on two units: a bench unit and a second F31 test
 > car. The second run exposed two critical side effects: the flash overwrites
 > vehicle-specific `/coding` and SVK, and it leaves diagnostic state that can
@@ -17,7 +17,11 @@ spare bench unit rather than the daily car.
 > `010.006.019` and `130.016.001`; only `130.026.001` has a reported bench boot.
 > The first consolidated implementation of the 130.026.001 workflow is in
 > [entrynav-ssh/](entrynav-ssh/README.md). This project has performed no vehicle
-> writes.
+> writes. XanderSDK33's newest public update reports a live TRACE-enabled DLT
+> read over ENET and a "110"-label/`130_026_001` binary match, but its own
+> flash is still pending. Its USB-SWIP observation conflicts with our
+> evidence for the KISU USB scan path; see the
+> [on-car update review](docs/xander-on-car-update-2027-01-01.md).
 
 ## Implementation
 
@@ -47,11 +51,11 @@ not ready-to-run exploits. The table is ordered by current priority.
 |---|---|---|---|
 | **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary.** Reported successful on two developer units and publicly packaged in [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0). The new release also has offline-built images for `010.006.019` and `130.016.001`; neither has been flashed. The flash overwrites `/coding` and the SVK record, so the car's own NCD/CPS and `/coding` backups are mandatory; the F101 SVK entry remains open. The two developers have different bench-tested 130.026.001 images (`a44b39…` and `2e575f98…`). The implementation now follows BimmerSLO's `a44b39…` image; the research builder retains the second developer's `2e575f98…` comparison. Our own car is untested. | Back up the car's coding, clear residual flash modes, restore coding, and prove the full flow on a spare. |
 | **HFS+ USB image (CVE-2012-2319)** | Insert a crafted HFS+ filesystem that triggers an old Linux kernel memory bug. | **Strongest known-CVE lead; confirmed offline and parked.** The exact `hfsplus.ko` lacks the bounds checks and the kernel has no stack protector or KASLR. Stock `ceconn` auto-loads HFS+ and mounts it read-only. There is no exploit, and malformed testing needs a kernel trace that this unit cannot currently provide. | Use a UART-equipped spare bench or an emulated ARM32 test kernel; TRACE=1 and OBD diagnostics are not kernel-console substitutes. |
-| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strongest userspace candidate, not yet proven.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` with libarchive 0xE7 and prefix-plus-raw-path construction, omitting secure traversal and symlink flags. Signature verification is separate; the name filter and trigger are unresolved. | Validate the entry filter and pre-verification order in an isolated bench replica before any package touches a vehicle. |
-| **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance; not an SSH prerequisite.** `TRACE=01` does not start SSH and no remote exploit is proven. A community ESP32 emulation of the supported ASIX/D-Link USB adapters did not bring up the interface in field or hybrid mode; a test with the physical dongles remains unexecuted. | If revisiting the USB path, use the physical adapters and measure what binds on both interfaces. |
+| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Strongest userspace candidate, not yet proven.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` with libarchive 0xE7 and prefix-plus-raw-path construction, omitting secure traversal and symlink flags. Signature verification is separate; the name filter and trigger are unresolved. Xander's on-car report says a SWIP on a USB root was not scanned, which conflicts with our extracted USB scan routine and does not close the track. | Validate the entry filter and pre-verification order in an isolated bench replica before any package touches a vehicle. |
+| **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Fallback reconnaissance; not an SSH prerequisite.** `TRACE=01` does not start SSH and no remote exploit is proven. Xander reports a live DLT read over ENET after TRACE, using a local DHCP lease; this is not a third SSH result. A community ESP32 emulation of the supported ASIX/D-Link USB adapters did not bring up the interface in field or hybrid mode; a test with the physical dongles remains unexecuted. | Repeat the reported ENET/DLT capture and, for the USB path, use the physical adapters and measure what binds on both interfaces. |
 | **Media and image parsing** | Malformed MP3, MP4 or cover art is parsed by old TagLib, GStreamer or image libraries. | **Unverified.** The public EntryNav2 cover-art result has not been shown to apply to EntryNav1. | Identify exact libraries, trigger paths and process privileges; fuzz only in a lab. |
-| **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y` (Tegra 2 family). XanderSDK33's public 110.x teardown found no async UART on its baseboard and places RCM USB0 on the hidden card-edge; its latest README now calls that unit most likely T20 but unresolved until an RCM PID read. No public card-edge pinout is known. | Work on a spare module; confirm that unit's SoC and RCM PID before using any physical result. |
-| **F028 / L5 debug activation** | Use BMW's official debug-enable workflow. | **Closed for offline owner tools.** It needs online backend authority and an L5 key that is not in the available offline data. | None unless genuine online access is available. |
+| **Hardware UART / boot ROM / storage access** | Open the module and use debug pins, UART, boot-ROM features or NAND/eMMC access. | **Physical fallback.** The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y` (Tegra 2 family). XanderSDK33's public 110.x teardown found no async UART on its baseboard and places RCM USB0 on the hidden card-edge. Its latest README calls that unit most likely T20 but unresolved until an RCM PID read, and rules out Fusée Gelée on T20; that conclusion is provisional because the SoC was not read. No public card-edge pinout is known. | Work on a spare module; confirm that unit's SoC and RCM PID before using any physical result. |
+| **F028 / L5 debug activation** | Use BMW's official debug-enable workflow. | **Closed for offline owner tools.** It needs online backend authority and an L5 key that is not in the available offline data. Xander's new report says online ISTA can trigger F028 inside a programming session and reach the hybrid/DLT state, but not a shell. | None unless genuine online access is available. |
 
 **Operational warning:** the raw EVFS flash replaces the vehicle-specific
 `/coding` files and resets the SVK. A backup of the exact car's NCD/CPS and
@@ -95,10 +99,15 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2026-12-30 | **HFS+ path assessed and parked.** The exact kernel and `hfsplus.ko` confirm CVE-2012-2319 with no stack protector or KASLR, but the read-only mount limits the reachable copy and no kernel console or persistent crash trace is available. | Static analysis is complete, but an exploit or harmless trigger cannot be validated on this unit. See the [HFS+ feasibility assessment](docs/hfsplus-usb-feasibility-2026-12-30.md). |
 | 2026-12-30 | **KISU extraction path identified.** The exact root-owned agent extracts SWPC entries into `/tmp/kisu/control_command_chk/` using libarchive 2.8.4 with unsafe path and symlink handling. Signature verification sits outside that scan chain, but the entry filter, ordering and trigger are unproven. | A credible userspace root-write candidate that needs no kernel exploit or UART. See the [KISU feasibility assessment](docs/kisu-update-feasibility-2026-12-30.md). |
 | 2026-12-30 | **EVFS stock-restore method and checker added.** The stock image, NCD/CPS, six `/coding` files and F15A can be preserved and checked offline. Returning to field mode also requires restoring the original `/var` switch after coding repair. The stock reflash is unexecuted and the F101 SVK entry remains open. | Separates restorable coding from the unresolved SVK record and records the restore order for a bench test. See the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md). |
+| 2026-12-30 | **Carlink/CCPA build decision recorded.** The Android Carlink app and the Fedora `carlink_linux` binary cannot run on the 130.026.001 runtime. The realistic wired path is either the retained direct-wired CarPlay payload (no dongle) or a small headless receiver for a CPC200-CCPA adapter, whose wired phone port covers both CarPlay and Android Auto. | No receiver has been built or tested. The untested display pipeline is the first gate for both routes; the dongle route then needs PC-side wired validation before a port. See the [Carlink build plan](docs/carlink-entrynav1-build-plan-2026-12-30.md). |
+| 2026-12-30 | **Open-source CarPlay foundation verified locally.** The GPL-3 EntryNav2 `entry-carplay` core links against a 40-function mock EntryNav1 HAL from `SimonRenggli1/entrynav1-carplay`. We reproduced the host NCM, panel and mock tests and built a 32-bit ARM hard-float mock binary with glibc 2.7 symbols and no extra runtime libraries. | The remaining direct-wired CarPlay work is the real EntryNav1 display/audio/input HAL, not the phone protocol. This is a build proof, not a hardware test; CCPA remains the permissive route for Android Auto/both via its Unlicense protocol. See the [open-source basis](docs/carlink-entrynav1-build-plan-2026-12-30.md#open-source-basis-what-to-fork-and-what-to-write). |
+| 2027-01-01 | **Primary EntryNav1 projects reviewed.** `lerngaertenforchheim/ENTRY_NAV1-CARPLAY` reports wired-CarPlay video on one F31 with its older software decoder (no audio, artifacts, unstable sessions); the newer decoder is offline-only. Its public `carplay-en1` HAL for the GPL core exists but has not run end-to-end. `SirNumb/entrynav1-android-auto` is a new Unlicense AA client with QEMU/IDEmu work but no real-car/phone result; its open PR says the current tree has NEON and USB defects. The offline field also gained a first-hand report of original HmiMain3D in a separate 130.016.001 QEMU setup. | Only the CarPlay video report is a physical-car result, and it is partial. CarPlay video, no audio, and unvalidated Android Auto remain distinct evidence levels. See the [project review](docs/entrynav1-project-review-2027-01-01.md). |
+| 2027-01-01 | **XanderSDK33's on-car update reviewed.** The new README reports a live DLT capture over ENET after a TRACE coding change, with a local DHCP lease required, and matches the "110" unit's debug manager to the `130_026_001` hash. It adds a negative USB-root SWIP observation that conflicts with our extracted KISU scan path, keeps F028 as a hybrid/DLT path rather than root, and records open post-SSH AA/HUD goals. Its own results table still marks SSH as pending. | This strengthens the read-only TRACE/DLT path and the label-to-binary match without adding a third SSH unit. KISU remains open and the physical dongle/RCM paths remain unmeasured. See the [on-car update review](docs/xander-on-car-update-2027-01-01.md). |
 
-**Bottom line:** the EVFS route now has successful reports from two developer
+**Bottom line:** the EVFS route has successful reports from two developer
 units and a public v1.0.0 implementation for 130.026.001, but only that version
-has boot evidence. The first consolidated implementation is in
+has boot evidence. Xander's latest report adds a live hybrid/DLT observation,
+not a third SSH unit. The first consolidated implementation is in
 [entrynav-ssh/](entrynav-ssh/README.md) and has passed offline tests only. For
 our car, the next safe step is still careful: back up its coding, validate the
 full flash → cleanup → coding restore → stock restore sequence on a spare, and
@@ -174,6 +183,9 @@ as one live sequence.
   — baseboard, UART and RCM investigation of the separate 110.x unit. The
   second developer's repository is a fork of it. The second car's private EVFS
   tooling is compared through the supplied handoff package.
+- [XanderSDK33's on-car update](docs/xander-on-car-update-2027-01-01.md) —
+  the reported live ENET/DLT read, the "110"/`130_026_001` binary match, the
+  conflicting USB-SWIP observation and the revised route verdicts.
 - [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md) — the
   stock image, coding/NCD/CPS restore order, `/var` switch cleanup and the
   unresolved F101 SVK entry.
@@ -192,6 +204,12 @@ as one live sequence.
   grades, success signals and stop conditions.
 - [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
   — what the public CarPlay lab did and did not demonstrate.
+- [Carlink/CCPA build plan](docs/carlink-entrynav1-build-plan-2026-12-30.md)
+  — why neither Carlink application binary is a drop-in, the direct-wired
+  CarPlay alternative, and the gated design for a headless CCPA receiver.
+- [EntryNav1 CarPlay/Android Auto project review](docs/entrynav1-project-review-2027-01-01.md)
+  — what the current public wired-CarPlay, Android Auto and offline HMI
+  projects have and have not demonstrated on hardware.
 - [130.026.001 artifact request](docs/artifact-request-130.026.001.md) —
   historical request, largely fulfilled by the verified local PSdZData set.
 - [Research log](docs/research-log.md) — dated work record and open questions.
@@ -217,6 +235,9 @@ docs/
   kisu-update-feasibility-2026-12-30.md
   kisu-bench-test-plan-2026-12-30.md
   external-carplay-lab-assessment.md
+  carlink-entrynav1-build-plan-2026-12-30.md
+  entrynav1-project-review-2027-01-01.md
+  xander-on-car-update-2027-01-01.md
   artifact-request-130.026.001.md
   research-log.md
 tools/

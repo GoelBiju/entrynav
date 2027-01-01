@@ -5,6 +5,12 @@
 and local offline rebuilds against our own PSdZData. No vehicle writes or live
 vehicle tests were performed for this review.
 
+**Later source revision:** XanderSDK33 subsequently published `a78037e`,
+including a reported live hybrid/DLT read and revised route verdicts. That
+delta is reviewed separately in
+[xander-on-car-update-2027-01-01.md](xander-on-car-update-2027-01-01.md).
+This document remains the record of the `8aafe66` review.
+
 **Sources reviewed**
 
 - [XanderSDK33/entrynav1 reverse engineering](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering)

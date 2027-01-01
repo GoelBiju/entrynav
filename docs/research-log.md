@@ -970,3 +970,190 @@ operational.
   the unchanged TNC index branch, plain CRC and EOS-form LZMA in that image.
 - Documents, implementation README, security notes, attribution and tests were
   updated. No vehicle writes were performed.
+
+## 2026-12-30 — Carlink/CCPA route assessed for the wired-phone goal
+
+- Distinguished the three things called "Carlink": the native Carlink Android
+  app (AAOS 10+, so an APK cannot run on EntryNav1); the Rust/Fedora
+  `carlink_linux` receiver (modern GStreamer 1.0, GTK4/libadwaita and
+  PipeWire/cpal, not runnable against the EN1 glibc 2.15 userland); and the
+  CPC200-CCPA adapter. The adapter's host-facing side is a vendor-class USB
+  device, while its female OTG port hosts a wired phone. It therefore removes
+  the head unit's missing USB-device role from the phone path.
+- The retained direct-wired EntryNav1 payload already targets the HU's own
+  Apple authentication chip and GStreamer 0.10 display path. Its published
+  gates remain unfulfilled because the display was dark during the earlier
+  runs. The same `gst-launch-0.10`/OMX/X display pipeline is required by both
+  the direct-wired and CCPA receiver routes.
+- Checked the matching firmware facts relevant to a receiver: glibc 2.15,
+  Xorg/X11, GStreamer 0.10.36, `nv_omx_h264dec` and
+  `nv_gl_eglimagesink`, plus ALSA PCM configuration. These support using
+  process-spawned GStreamer 0.10 for video without porting a modern GTK or
+  GStreamer 1.0 stack. The T20 H.264 Baseline limitation, display stacking,
+  audio-route ownership, input mapping and reverse/warning arbitration remain
+  separate gates.
+- Reviewed the public CCPA host protocol material and the `carlink_linux`
+  protocol/init/heartbeat/input code for a headless port. No EN1 receiver was
+  built or run. The next test is the retained display clip gate with the
+  display on; the next dongle-specific test is a wired-phone session on a PC
+  before any car-side port. The design, alternatives and stop conditions are
+  recorded in
+  [the Carlink build plan](carlink-entrynav1-build-plan-2026-12-30.md).
+- No vehicle writes were performed.
+
+### Follow-up: a third-party working CarLink app is reported
+
+- An owner reports that another developer has their own Casto-CarLink-style
+  application running on EntryNav. This is currently an unverified report, not
+  an inspected artifact. Casto's public compatibility page as of 2026-12-30
+  lists its CarLink product for NBT and says EntryNav is not yet supported, so
+  the reported work should be treated as a separate custom application.
+- If confirmed on the matching branch, it would show that launch, display and
+  audio/input integration can be solved on EN1. It would not by itself provide
+  an installer or prove safety/recovery. The questions to ask and the
+  checks to run before using it are recorded in the addendum of the
+  [Carlink build plan](carlink-entrynav1-build-plan-2026-12-30.md).
+- No new vehicle action was taken.
+
+### Open-source foundation checked
+
+- Reviewed the public NBT and EntryNav2 projects against the first-generation
+  target. The direct-wired CarPlay foundation is
+  [deathwalker80/entry-carplay](https://github.com/deathwalker80/entry-carplay),
+  GPL-3.0-only C99: Linux usbfs, the car's Apple authentication chip, iAP2,
+  user-space NCM/lwIP and AirPlay. Its EntryNav2 hardware layer sits behind
+  40 functions in five `cp_*_evo.c` files. Separate HMI/HUD pieces are
+  PolyForm NC and are not required for the core.
+- [SimonRenggli1/entrynav1-carplay](https://github.com/SimonRenggli1/entrynav1-carplay)
+  already separates those 40 functions and provides a mock EntryNav1 HAL.
+  We cloned it at `65d494a` with its pinned upstream submodule (`6377228`)
+  and built it locally. `make deps`, `make test` and `make arm` succeeded;
+  the host NCM, panel and mock tests passed, and the ARM artifact is a 32-bit
+  hard-float ELF using only libc/libpthread/libdl/librt/libm with GLIBC_2.7
+  as the highest symbol version found. GNU `readelf` was unavailable on this
+  Mac, so `make check` itself did not run; LLVM `objdump` was used for the
+  ELF inspection. This is a build result, not a hardware run.
+- [valinet/nbt-aacp](https://github.com/valinet/nbt-aacp) and
+  [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto)
+  provided the mature NBT behaviour and the GPL CarPlay lineage, but their
+  Android Auto parts and several other components are PolyForm
+  noncommercial and their platform code is QNX. EntryNav2's
+  [Jiraiya43/EntryNav2-Android-Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto)
+  is a thorough Linux protocol/platform reference but also PolyForm NC and
+  EntryNav2-specific.
+- The CCPA adapter route remains the permissively licensed alternative for
+  wired Android Auto or both phone types:
+  [carlink_linux](https://github.com/lvalen91/carlink_linux) is Unlicense and
+  the CCPA protocol documentation is MIT. Its protocol, init/heartbeat and
+  input logic can form a new EN1 daemon without depending on modern
+  GStreamer/GTK. The proposed fork path and source map are in the
+  [Carlink build plan](carlink-entrynav1-build-plan-2026-12-30.md#open-source-basis-what-to-fork-and-what-to-write).
+- No head unit was contacted and no vehicle files were changed.
+
+## 2027-01-01 — Primary CarPlay/Android Auto repositories reviewed
+
+- Reviewed the current heads of the three primary repositories and the six
+  offline projects identified by the owner. Full evidence, repository
+  comparison and caveats are in the
+  [project review](entrynav1-project-review-2027-01-01.md).
+- `lerngaertenforchheim/ENTRY_NAV1-CARPLAY` and
+  `entrynav-dev/ENTRY_NAV1-CARPLAY` share the same first three commits;
+  `lerngaertenforchheim` is three commits ahead (`64275dd`, 2026-12-31), while
+  community issues/PRs are active on the older `entrynav-dev` copy. The
+  older repository description says CarPlay is working; its README states
+  that only video in an older build works, without audio and with unstable
+  sessions.
+- The CarPlay project's author-reported physical-car result: visible
+  wired-CarPlay video on one 2018 F31 LCI, SW 130.026.001, 800×480, through
+  a third-party native 130 daemon/HMI plugin and an older software-decoder
+  chain. Artifacts, no audio, high latency, resets/crashes and occasional
+  reboots were reported. The newer FFmpeg `h264sb`/OMX-shim generation has
+  host/QEMU tests only; live audio/focus via vMOST/AudioProcess remains
+  unresolved. The third-party daemon/HMI plugin bundle is not published.
+- The same repository contains `carplay-en1/`, a public GPL-3 EntryNav1 HAL
+  for upstream `entry-carplay` (GStreamer 0.10 display, evdev touch, vMOST
+  socket, upstream ALSA/source audio). It is not the chain that produced the
+  reported video; it builds and has host tests but no end-to-end head-unit
+  result. An open PR against the older copy fixes an evdev touch loop bug
+  (one event replayed up to 16 times) and two tool warnings; it is not merged
+  and its touch fix needs porting to the newer head.
+- `SirNumb/entrynav1-android-auto` (Unlicense) appeared on 2026-12-31 with a
+  native C Android Auto client, QEMU/IDEmu setup and a `v0.1.0-alpha` binary
+  release. No physical-car or real-phone test is published; its own README
+  mixes current and planned hardware-decode/footprint claims. Open PR #2
+  says everything was tested on a PC only and identifies NEON code that
+  would SIGILL on Tegra 2, usbfs bulk-transfer loss, USB-mode side effects,
+  ALSA, picture blocking, OMX buffer ownership, TLS and input bugs. It is
+  unmerged and adds tests. The current main also depends on external
+  `micro_aap` and other sources not in the checkout.
+- Broader offline work: Tsherkin's Android Auto receiver runs encrypted
+  synthetic sessions and 60 generated frames on PC/public ARM QEMU but no
+  live phone; mathisverleye's MINI CarPlay lab reaches the real iPhone
+  certificate request but never completes authentication or projection;
+  alpgucuk's surface adapter is host-only with open ILM/stride/issues;
+  brobaini is synthetic replay; mahmoodali remains simulation plus HMI
+  package maps; Simon's mock HAL links the GPL core but has no driver.
+- New evidence in mahmoodali issue #2: a first-hand report of the original
+  HmiMain3D booting in a full-system Tegra2 QEMU setup for 130.016.001,
+  with offscreen Xorg, LayerManager and a dummy vMOST controller. Emulator
+  code is not yet published; it is not 130.026.001, has no CarPlay/audio/
+  camera integration, and has not been independently reproduced. It shows
+  original-HMI emulation is progressing but is not a physical-car result.
+- No head unit, phone or vehicle was contacted for this review. No vehicle
+  files were changed.
+
+## 2027-01-01 — XanderSDK33 on-car update and route corrections
+
+- Reviewed XanderSDK33's repository from the previously recorded `8aafe66`
+  through `a78037e` (README update dated 2026-12-30). The new heading says
+  the SSH path is verified and the on-car hybrid read is working, but the
+  README's own results table still marks the SSH root shell as "Not yet done
+  (flash pending)." It reports offline preparation and a live DLT read, not a
+  third flashed unit. See
+  [xander-on-car-update-2027-01-01.md](xander-on-car-update-2027-01-01.md).
+- The strongest new observation is a live DLT stream over ENET after setting
+  CAFD `00000DED` group `3004` byte `0x30040B` from `00` to `01`. The report
+  says a local one-lease, MAC-whitelisted DHCP server was mandatory; the HU
+  received `169.254.99.50` and TCP 3490 answered. The summary gives 260
+  seconds and 22,919 packets. No raw capture is linked, only 3490 is described
+  as observed, and no physical USB adapter was tested. The DHCP address
+  belongs to that setup and does not replace the `192.168.0.2` layout for the
+  supported USB-Ethernet adapters.
+- Xander reports that its unit labelled "110" has the same
+  `debug_mode_manager-3.9.0` hash as the `130_026_001` target:
+  `85d94a165fa624a454a3de3e322c904ba3724e4cfba3a977825c4035ba609fc4`.
+  That matches our existing stock-manager hash and supports applying
+  `130_026_001` research to that reported unit. It does not establish that
+  every "110" unit is identical or widen the validated flash profile. The
+  reported stock SWFL size/hash and local L3/L4 derivation also agree with
+  our earlier verification; Xander's flash remains unexecuted.
+- Xander's on-car DLT sessions are also reported as negative for a naive
+  SWIP-on-USB-root test. Its explanation is that KISU uses internal
+  `/aufs/kisu/swip` and did not map the USB mount; a hand-built SWIP was
+  rejected for using `magnetimarelli.com/...` instead of the reported
+  `bmw.com/2008/spc.data.swip` namespace. This conflicts with our exact
+  `kisuswagnt` analysis, which found mounted-USB scan entry points and the
+  libarchive/control-command extraction chain. No filtered log, mount trace
+  or manifest is linked. KISU remains an unresolved offline/bench track, not
+  a closed route.
+- The new route notes are consistent with our existing owner-route verdict:
+  F028 in extended/debug sessions returns `7F 31 7E`; an online ISTA session
+  inside programming mode is reported to trigger it and reach the hybrid/DLT
+  state, but not a shell. D-Bus is described as Unix-socket-only and thus a
+  local post-exploitation surface. The author stands down from `ceconn`
+  accessory fuzzing for brick-risk reasons; that is a risk decision, not a
+  technical closure.
+- The README now rules out Fusée Gelée on Tegra 2/T20 and removes it from its
+  viable routes, but still calls that unit most likely T20 and unresolved
+  until an RCM PID read. We record the conclusion as provisional. Card-edge
+  UART/RCM remains an unvalidated physical fallback in this repository until
+  the SoC and applicability are measured.
+- The update lists post-SSH Android Auto over USB, OEM-HUD turn-by-turn and
+  HUD speed-camera warnings as future goals. These are proposals, not entry
+  routes or demonstrated capabilities, and are recorded alongside the
+  separate [CarPlay/Android Auto project review](entrynav1-project-review-2027-01-01.md).
+- The README, attack-vector assessment, shell-access assessment, KISU
+  assessment, experiment register and upstream-update note were updated with
+  the new evidence and its limits. The two previously uncommitted local
+  CarPlay/CCPA research documents were also added to this repository. No head
+  unit, phone or vehicle was contacted, and no vehicle files were changed.

@@ -1,6 +1,6 @@
 # Attack-vector assessment
 
-**Date:** 2026-12-29 (updated 2026-12-30)
+**Date:** 2026-12-29 (updated 2027-01-01)
 
 **Status:** this project has not run any exploit or flash on a vehicle. A
 developer-supplied EVFS method has been checked offline against matching
@@ -29,8 +29,8 @@ backup/restore and cleanup are mandatory parts of the procedure.
 |---|---|---|---|
 | Modified EVFS direct flash + debug-manager patch | Two developer reports now describe success on matching 130.026.001 units: an original bench unit and a second F31 car. The second run confirms raw-UDS flashing with the stock SWE descriptor, temporary `CheckMemory` mismatch, debug-manager restoration and `/var` switch persistence. It also shows the flash overwrites `/coding` and the SVK record; NCD/CPS and `/coding` were restored, but the F101 SVK placeholder remained. Residual flash/CommunicationControl state can keep the display dark until cleanup. BimmerSLO published this path as v1.0.0 on 2026-12-30 and added offline-built images for `010_006_019` and `130_016_001`; our rebuilds matched all three published hashes, but only `130_026_001` has a bench boot. Our stock EVFS/manager hashes, both image builds, L3 key and offline restore-kit checker are verified. The two developers' 130.026.001 images differ (`a44b39…` and `2e575f98…`); the implementation now follows BimmerSLO's `a44b39…`, while the research toolkit retains the second image. | Back up the car's own coding, capture the original switch and test the stock reflash → coding restore → field-mode sequence on a spare. Resolve the F101 `TYPE_46` placeholder with E-Sys/SVKManager. Our car and brick recovery remain untested. | **Highest-impact route; two developer units and a public 130.026.001 release, but our bench validation is still needed** |
 | Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
-| KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. | Whether a hostile SWPC reaches the scan before signature acceptance, and whether its traversal/symlink entry passes the entry-name filter. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
-| DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs | Does TRACE=01 bind it on `usbDLink0`? Is any bug remotely triggerable in the exact build? | Recon first; exploit uncertain |
+| KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. Xander's new on-car note says a SWIP on a USB root was not picked up and reports the real manifest namespace; the observation conflicts with our extracted USB scan routine. | Whether a hostile SWPC reaches the scan before signature acceptance, whether its traversal/symlink entry passes the entry-name filter, and how the reported negative fits the USB scan path. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
+| DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs. Xander reports a live DLT read over ENET after TRACE, with a local DHCP lease; only that author-reported interface and port are described as observed. | Does TRACE=01 bind it on `usbDLink0` with a physical adapter? Is any bug remotely triggerable in the exact build? | Read-only recon is now reported working on ENET; exploit still uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
 | MP3/MP4/TagLib/GStreamer/image parsing | Old TagLib, Tracker extractor and GStreamer 0.10 components; EN1 `vmostMMP` has cover-art extraction/selection code and HMI links `libDevIL`. An EN2 lab report claims crafted PNG cover art reached the HMI decoder and gave QEMU-only root | Whether the EN2 bug exists in EN1's different HMI/decoder; automatic trigger; privileges; no public PoC or root cause | Focused cover-art/image-decoder track, unverified |
 | Card-edge UART + cracked password | Tegra UART/USB0/JTAG cross the daughterboard edge; password may match a login | No public pinout; exact branch/password must match | Hardware fallback |
@@ -46,13 +46,13 @@ superseded; the corrected versions are the ones used in this repository.
 | Topic | Earlier stage in the thread | Current state used here |
 |---|---|---|
 | EVFS patch / modified firmware | A modified SWFL was assumed to need a BMW package-signing key; debug/SSH was expected to require F028 or a runtime exploit | Two developer reports now document raw-UDS flashing of a modified EVFS with stock SWE descriptor, temporary root, stock-manager restoration and `/var` switch persistence on 130.026.001 units. The second car restores NCD/CPS and `/coding` from a pre-flash backup and clears residual flash modes to bring the display back; the SVK record was not fully restored. BimmerSLO/entrynav1 v1.0.0 now publicly packages the 130.026.001 path and has offline-built images for two further EVFS versions; only 130.026.001 has boot evidence. Our stock EVFS/manager hashes, corrected image build, L3 key and offline restore-kit checker are verified. Our own car, F101's `TYPE_46` placeholder and brick recovery remain open. |
-| F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. |
+| F028 | Thought to require a Programming/Coding session and possibly a seed/key shortcut | Corrected gate: session `0x60` plus SecurityAccess level `0x15`, RSA-1024/e=3 selector 5. L5 private key is not in E-Sys/PSdZData. Offline owner route closed; online ISTA/AOS remains the only untested authority. Xander's newer README reports that ISTA can trigger F028 inside a programming session and open 3490, reaching the same hybrid state rather than root. |
 | `fw-debug-mode.service` / coding flag | Initial hope that a CAFD debug flag would enable `sshd` through `debug_mode_manager` | CAFD typo `000009C8` corrected to `00000DED`. The only debug-shaped CAFD name is unrelated Bluetooth tracing. `TRACE=01` gives hybrid/DLT, not debug. The systemd unit is an orphan with no `[Install]`; debug mode is selected by `/var/opt/firewall/switch` or `debug_mode_manager start`. |
 | Root password | Unbroken DES hash; a distributed cracking effort was requested | Solved and verified by multiple people against 130.016/130.026 shadows. On 2026-12-29 the plaintext was posted openly in Xander issue #1; this repository does not reproduce it. It is a post-entry credential, not a route. The older 010 image uses a different MD5-crypt hash. |
-| SoC / RCM | The earlier notes alternated between T20 and T30 | The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`, supporting a Tegra 2/T20-family unit. XanderSDK33's latest 110.x teardown says that separate unit is also most likely T20 but unresolved until an RCM PID read; earlier T30 identification should not be relied on. Xander found no async UART on its baseboard. RCM access on the hidden card-edge is unexecuted. |
+| SoC / RCM | The earlier notes alternated between T20 and T30 | The exact 130.026.001 kernel selects `CONFIG_ARCH_TEGRA_2x_SOC=y`, supporting a Tegra 2/T20-family unit. XanderSDK33's latest 110.x teardown says that separate unit is also most likely T20 but unresolved until an RCM PID read; earlier T30 identification should not be relied on. Xander found no async UART on its baseboard and now rules out Fusée Gelée on T20, but that conclusion remains provisional until the SoC is read. RCM access on the hidden card-edge is unexecuted. |
 | SWFL readability | Unknown whether SWFL containers were encrypted and unreadable | SWE metadata blocks are signed, not encrypted. EVFS/AFS/kernel containers are readable offline for inspected 130.x versions. Exact matching versions still matter. |
-| TRACE coding | Initially only reference images showed `TRACE=01` | A live 130.026 car shipped at `00` and was coded to `01` with normal NCD (`10 41`, level `0x01`), clean readback and reboot. Hybrid/DLT can therefore be enabled by the owner. |
-| Direct USB-Ethernet network | Firmware-derived, then a negative community emulation test | Whether 3490/3804/3806/48925 bind on `usbDLink0` is still unmeasured with a physical dongle. A 2026-12-30 ESP32 test emulated the supported ASIX/D-Link identities in field and `TRACE=01` modes but never bound `asix.ko`; real adapters remain untested. This is optional reconnaissance, no longer an SSH prerequisite. |
+| TRACE coding | Initially only reference images showed `TRACE=01` | A live 130.026 car shipped at `00` and was coded to `01` with normal NCD (`10 41`, level `0x01`), clean readback and reboot. Xander now reports a live DLT stream on the ENET path after the same TRACE change, requiring a local DHCP lease. Hybrid/DLT can therefore be enabled by the owner; it remains logging, not SSH. |
+| Direct USB-Ethernet network | Firmware-derived, then a negative community emulation test | Whether 3490/3804/3806/48925 bind on `usbDLink0` is still unmeasured with a physical dongle. A 2026-12-30 ESP32 test emulated the supported ASIX/D-Link identities in field and `TRACE=01` modes but never bound `asix.ko`; real adapters remain untested. Xander's live DLT result used the separate ENET path, not this USB adapter. This is optional reconnaissance, no longer an SSH prerequisite. |
 | Apple authentication | Variant property/coding item, not a shell route | `HasAppleAuth` is true for the actual EntryNAV/EntryMED variants; `API_APPLE_AUTH_CHIP_ON_OFF` is readable/codable and was active in a live 130.008 read. Physical chip population is unmeasured. See [Apple-auth findings](apple-auth-variant-2026-12-30.md). |
 | USB-stick exploit | @cemck reported an exploit and emulator/UI hooks; a bench owner offered to test | Mechanism and PoC are not public in the thread. Treat as an unverified claim; the specific questions that would make it evaluable are listed under KISU below. |
 
@@ -484,6 +484,27 @@ to **both `eth0` and `usbDLink0`**, unlike earlier comments that emphasised only
 and the speech port without the USB dongle. The experiment should therefore
 probe both interfaces, while treating this as a static claim until measured.
 
+### Author-reported on-car DLT read over ENET (2026-12-30)
+
+Xander's latest README reports a live confirmation of that ENET path.
+On that F31, setting CAFD `00000DED` group `3004` byte `0x30040B` from `00` to
+`01` and rebooting made TCP 3490 reachable after the laptop supplied a DHCP
+lease. The report says the unit needs a one-lease, MAC-whitelisted DHCP server
+on the laptop and took `169.254.99.50`; without the DHCP offer, ping was
+intermittent and 3490 stayed closed. The resulting session was reported as
+260 seconds and 22,919 DLT packets, including ordinary Tracker/NIE userland
+logging. No raw capture or pcap is linked, and only 3490 is described as
+observed.
+
+This is useful support for a **read-only** hybrid/DLT path over the existing
+ENET connection, consistent with earlier live TRACE coding. It is not a USB
+dongle test: the physical ASIX/DUB-E100 path and the other ports remain
+unmeasured. The reported DHCP lease is particular to this laptop setup and
+must not replace the static `192.168.0.2/24` layout for `usbDLink0`; never
+bridge either diagnostic network to a normal LAN. See the
+[on-car update review](xander-on-car-update-2027-01-01.md) for the full
+provenance and limits.
+
 ### Community ESP32 emulation test — negative (2026-12-30)
 
 A community
@@ -616,6 +637,28 @@ later boot), but the public material does not establish that FIS caused the
 loop. The safe procedure restores the original manager before reboot; do not
 leave the temporary patch active. See the
 [upstream update](public-upstream-update-2026-12-30.md).
+
+### Author-reported USB-root negative and namespace detail (2026-12-30)
+
+Xander's newest README reports two live DLT sessions in which a USB stick
+mounted successfully, but a SWIP on its root was never scanned. The report
+says KISU's SWIP scan path was the internal `/aufs/kisu/swip` on
+`mmcblk0p5`, and that a `print_partitions` observation showed the USB mount
+was not mapped into KISU's namespace. A hand-built SWIP was rejected in about
+10 ms for a namespace mismatch: the test used a `magnetimarelli.com/...`
+value, while the report gives `bmw.com/2008/spc.data.swip` as the real schema
+namespace. It also restates that `SIGNVERIFYOPTION=1` requires a valid
+SHA-256/RSA signature and that no signing key is available.
+
+This is useful test input and a real challenge to the naive "drop a SWIP on
+the stick" version, but it is **not yet sufficient to close the USB path**.
+No filtered DLT extract, mount trace, SWIP sample or reproduction artifact is
+linked. Our exact-binary analysis still finds the mounted-USB scan entry
+points and the libarchive extraction call chain described above. The report
+and our static finding may describe different scan phases, events, paths or
+filesystems; without the underlying capture or a controlled bench run, the
+trigger and ordering remain unresolved. See the
+[on-car update review](xander-on-car-update-2027-01-01.md).
 
 ### Exact-binary confirmation — our inspection
 
@@ -869,8 +912,12 @@ among the software paths.
   read; earlier T30 identification should not be relied on. Do not transfer
   its pin or RCM assumptions to our 130.026.001 unit without matching the
   hardware. For our branch, T20 RCM support is not established and the
-  `fusee-launcher-new` path is not a pre-shell bootstrap. Treat RCM as an open
-  hardware investigation, not a known exploit.
+  `fusee-launcher-new` path is not a pre-shell bootstrap. Xander's newest
+  README removes Fusée Gelée from its viable routes and says CVE-2018-6242
+  does not apply to Tegra 2/T20; because the unit's SoC is still called most
+  likely rather than read, treat that as the author's provisional conclusion,
+  not a measured result for this branch. Treat RCM as an open hardware
+  investigation, not a known exploit.
 - The root password is a post-entry credential. It does not create an entry
   path and must be checked against the exact target shadow. Its plaintext was
   posted publicly in Xander issue #1 on 2026-12-29; this repository does not
@@ -901,9 +948,11 @@ among the software paths.
    bench replica, then test only harmless marker targets. HFS+ is parked at
    static analysis until a UART-equipped spare bench or an emulated ARM32 test
    kernel is available.
-4. If required for logging or an alternative surface, run the TRACE=01
-   direct-Ethernet probe and fingerprint DLT and the other bound services.
-   Do not expect SSH from TRACE alone.
+4. If required for logging or an alternative surface, repeat Xander's
+   TRACE=01 ENET/DLT read (including the DHCP setup) and, separately, run the
+   direct-USB probe with physical adapters. Fingerprint DLT and the other
+   bound services only on an authorised bench. Do not expect SSH from TRACE
+   alone.
 5. Map EN1's cover-art path first: TagLib/Tracker extraction, `vmostMMP` raw
    image handling, the HMI image decoder and its UID. Then fuzz image decoders
    and metadata parsers in local ARM/emulated builds once exact versions and

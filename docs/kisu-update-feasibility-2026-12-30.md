@@ -1,6 +1,6 @@
 # KISU update path: pre-verification extraction assessment (130.026.001)
 
-**Date:** 2026-12-30  
+**Date:** 2026-12-30 (external observation added 2027-01-01)
 **Status:** offline static analysis of the exact AppFS/EVFS binaries. No update
 archive, exploit payload, function harness or vehicle test has been produced.
 The extracted binaries and configuration remain in ignored private storage.
@@ -37,6 +37,23 @@ using `/usr/bin/timeout -t 120 /bin/sh` and the `system()` library call. The
 exact inputs that select those scripts have not been traced. A write into its
 trusted staging/log area would therefore be another route to root if one can be
 constructed.
+
+## External on-car observation to reconcile
+
+Xander's newest README reports two live DLT sessions in which a USB stick
+mounted but a SWIP on its root was not scanned. The report attributes this to
+KISU using the internal `/aufs/kisu/swip` path and says the USB mount was not
+mapped into its namespace. It also gives `bmw.com/2008/spc.data.swip` as the
+required SWIP XML namespace, after a hand-built manifest using a
+`magnetimarelli.com/...` namespace was rejected, and restates the SHA-256/RSA
+signature requirement. No filtered DLT extract, mount trace or manifest is
+linked.
+
+This conflicts with the USB scan entry points recovered from `kisuswagnt`
+below, but it may describe a different scan phase, event, path or filesystem.
+It is not enough to declare the USB trigger closed. Treat the reported
+namespace and negative result as test inputs for the isolated bench plan. See
+the [on-car update review](xander-on-car-update-2027-01-01.md).
 
 ## Exact components recovered
 

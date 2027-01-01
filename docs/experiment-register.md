@@ -1,6 +1,6 @@
 # Experiment register
 
-**Date:** 2026-12-29 (updated 2026-12-30)
+**Date:** 2026-12-29 (updated 2027-01-01)
 
 This is the working list of experiments for the first-generation EntryNav1 in
 the owner's 2015 BMW 318d. It is a research plan, not a promise that any route
@@ -38,6 +38,12 @@ clear the `/var` debug switch, and does not restore coding or SVK. The second
 developer's car-tooling repository is private; the supplied handoff package is
 the comparison source for its per-car F15A, voltage gate, cleanup and coding
 tooling. See the [public upstream update](public-upstream-update-2026-12-30.md).
+
+Xander's newest README separately reports a live DLT capture over ENET after
+`TRACE=01` (with a local DHCP lease), and a `"110"` label matching the
+`130_026_001` debug-manager binary. Its own flash is still pending, so this is
+not a third successful SSH unit. See the
+[on-car update review](xander-on-car-update-2027-01-01.md).
 
 Some private correspondence received during this project is intentionally not
 summarized in this public repository. Any unverified claim from that material
@@ -558,11 +564,15 @@ unexecuted. See the
   whether any path reaches a privileged executor. Do not assume from symbols.
 - [ ] **N-07** Do not expect 22/65200/8888 in field-hybrid mode. Plain-field
   Ethernet firewall rules and the `usbDLink0` hybrid profile are different.
-- [ ] **N-08 Hybrid on `eth0` as well as `usbDLink0`.** New public 130.x static
+- [ ] **N-08 Hybrid on `eth0` as well as `usbDLink0`.** Public 130.x static
   analysis says the hybrid rules open DLT/UDS/speech ports on both `eth0` and
   `usbDLink0`. After `TRACE=01` and reboot, scan the existing OBD/ENET `eth0`
   path first as well as the dongle interface; do not assume the DUB-E100 is
-  required for the services to be reachable. Treat as static until measured.
+  required for the services to be reachable. Xander's 2026-12-30 report says
+  a one-lease local DHCP server was required, the HU took `169.254.99.50`,
+  and 3490 then carried DLT (260 s, 22,919 packets). Only DLT/3490 is
+  described as observed; no raw capture is linked. Treat as author-reported
+  and repeat on a controlled bench before relying on the other ports.
 - [ ] **N-09 Speech/DSI protocol recovery.** If 48925 is bound, recover the
   Harman DSI method/interface definitions and `servicebroker` relationship.
   The public static analysis reports root UID, DAC-override/ptrace caps and a
