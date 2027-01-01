@@ -1241,3 +1241,36 @@ operational.
 - These are private data snapshots, not a tested restore method; no vehicle
   image was written back. See
   [private-backup-2027-01-01.md](private-backup-2027-01-01.md).
+
+## 2027-01-01 — Clean USB insertion, KISU trigger and read-write mount
+
+- Inserted a freshly FAT32-formatted USB stick with only macOS metadata files.
+  CEConn mounted `/dev/sda1` under `/media/<volume-uuid>`; the media stack
+  indexed it and found no playable files.
+- The mount was read-write with `nosuid,noexec,noatime`, although both CEConn
+  config files say `MOUNT_READONLY=YES`. DLT recorded the CEConn worker's
+  `coding_ro:false` mount configuration and flag 1034, which lacks
+  `MS_RDONLY`.
+- Static inspection of CEConn's `IsMountReadonly()` found a custom-environment
+  branch that uses a coding/runtime value instead of the configuration string.
+  This is not caused by the EVFS patch, debug manager, firewall or SSH. The
+  vehicle coding was restored from the pre-flash backup and matches, so the
+  read-write mount was most likely the car's original behaviour; a field-mode
+  comparison is still needed to prove that historically.
+- This invalidates the HFS+ assumption that CEConn mounts all removable
+  filesystems read-only. The HFS+ read-only-based reachability and
+  write-side-effect limits must be rechecked on a bench; no HFS+ image was
+  tried.
+- Insertion alone and opening the Software Update screen (Show current
+  version / Update / Restore) produced no KISU scan. Selecting **Update** made
+  KISU enter detection, scan `/media/<volume-uuid>`, set the SWE-name count to
+  zero and report `No Valid updated in the USB medium`. No `/tmp/kisu`
+  extraction directory or `control_command_chk` content was created.
+- The DLT sequence included `Read Packages for SWIP signature`, `Reading SWIP
+  signatures`, `ThreadScanDirectoryByFilter`, `Scan successful` and
+  `Finished ReadPackages:`. This resolves the earlier scan-location conflict:
+  KISU does scan the mounted USB path in this build. The previous on-car
+  negative may reflect a different menu state or file layout.
+- This does not show a SWIP/SWUP extraction or a control-command path; no
+  update package was on the stick. The live record is in the public
+  [USB research repository](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/clean-usb-trigger-test-2027-01-01.md).

@@ -7,6 +7,15 @@ to `a78037e` (2026-12-30). No vehicle test was performed for this review. We
 did not receive the raw DLT capture, a SWIP file, or logs from the reported
 flash attempt.
 
+**Later resolution (2027-01-01):** a live clean-FAT32 test on the project car
+showed KISU scanning the mounted USB path after the **Update** action was
+selected. That resolves the scan-location disagreement in favour of the
+extracted `kisuswagnt` behavior; Xander's negative may have been a different
+menu state or file layout. See the
+[live root audit](live-root-audit-2027-01-01.md) and the
+[USB research repository](https://github.com/entrynav-dev/entrynav1-usb-research).
+The rest of this document remains the assessment of Xander's README as written.
+
 **Sources**
 
 - [XanderSDK33's repository](https://github.com/XanderSDK33/bmw-entrynav1--entrynav-reverse-engineering),

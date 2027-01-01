@@ -5,13 +5,28 @@
 functional trigger or vehicle test has been performed. The extracted firmware
 and configuration files stay in ignored private storage and are not committed.
 
+**Live-mount update (2027-01-01):** a clean FAT32 USB stick was inserted on the
+project car and CEConn mounted it **read-write** (`rw,nosuid,noexec,noatime`),
+despite both configuration files saying `MOUNT_READONLY=YES`. CEConn's DLT log
+recorded `coding_ro:false` and mount flag 1034, which does not include
+`MS_RDONLY`. Its `IsMountReadonly()` code has a custom-environment branch that
+uses a coding-derived value instead of simply returning the configuration
+string. This was not caused by the EVFS patch, debug manager, firewall or SSH;
+the mount was performed by the stock CEConn worker.
+
+No HFS+ image has been mounted after this finding. Do not assume an HFS+ image
+will be mounted read-only, and do not test one on the car. The previous
+read-only assumption below blocked `hfsplus_rename_cat()` and bounded write
+side effects; both claims now need a controlled bench re-check.
+
 ## Bottom line
 
 The exact `130.026.001` firmware is vulnerable to **CVE-2012-2319**. Its
 `hfsplus.ko` has no upper-bound checks before the three catalog-record copies
 changed by the upstream fix, and the kernel was built without stack protector
-or KASLR. The stock media connector also recognises HFS+ and mounts it
-read-only, while the stock media software contains mount-watching and
+or KASLR. The stock media connector also recognises HFS+; its static code
+contains a read-only mount branch, but the coding-derived path may choose
+read-write. The stock media software contains mount-watching and
 recursive-indexing machinery that should enumerate the mounted tree.
 
 That is a materially stronger position than "the kernel version looks old":
@@ -161,11 +176,12 @@ The stock media connector (`ceconn`) explicitly supports HFS+:
 - the mass-storage worker creates the mount point under `/media/` and mounts
   the USB partition there.
 
-This means the **read-only** path is the stock one. `hfsplus_readdir()` is
-still exercised by reads; `hfsplus_rename_cat()` is not reachable through the
-stock mass-storage mount. The latter could become relevant only if the
-read-only configuration were changed or another privileged path mounted the
-image read-write.
+This code contains both read-only and read-write branches. The configuration
+files alone do not prove which one is selected: the live FAT32 witness on
+2027-01-01 was mounted read-write via the coding-derived path. `hfsplus_readdir()`
+is still exercised by reads, but whether `hfsplus_rename_cat()` is reachable
+through the stock HFS+ mount is now unresolved and must be tested on a
+disposable bench.
 
 ### Directory enumeration
 
@@ -185,14 +201,17 @@ notification → directory traversal**. That is a static-code inference, not a
 live observation. The exact point at which the stock indexer ceases to scan an
 unsupported or damaged filesystem has not been measured. Even without the
 automatic indexer, user selection of the USB media source would perform
-read-only directory enumeration. No audio/video decoding is required to reach
+directory enumeration. No audio/video decoding is required to reach
 `hfsplus_readdir()`.
 
 This makes the HFS+ route unusually attractive in principle: it needs no
-F028, no L3 key, no ENET and no EVFS flash, and a read-only mount does not
-overwrite `/coding`, the SVK or CheckMemory state. If a reliable root primitive
-were completed, the existing goal would be to reach the same runtime switch or
-debug mechanism without touching EVFS.
+F028, no L3 key, no ENET and no EVFS flash. Its predicted read-only mount would
+also avoid overwriting `/coding`, the SVK or CheckMemory state, but the live
+FAT32 result shows that CEConn's effective mount policy can select read-write.
+An HFS+ mount's actual flags must be measured on a bench before relying on any
+write-side-effect limit. If a reliable root primitive were completed, the
+existing goal would be to reach the same runtime switch or debug mechanism
+without touching EVFS.
 
 ## What the earlier white-screen observation does and does not show
 
@@ -210,10 +229,12 @@ white screen" remains an unverified inference.
 
 ## Safe next steps
 
-1. **Verify the benign chain on a spare, not the daily car.** Insert a clean
-   HFS+ USB volume, confirm module load, read-only mount under `/media/`, and
-   that the stock media scanner enumerates it. Capture UART/kernel logs and the
-   process/call context. This tests reachability without attempting corruption.
+1. **Verify the benign chain on a spare, not the daily car.** Insert an
+   expendable HFS+ USB volume, confirm module load, record the actual mount
+   flags under `/media/` and confirm whether the stock media scanner enumerates
+   it. Do not assume read-only. Capture UART/kernel logs and the process/call
+   context. If it mounts read-write, plan for possible filesystem writes and
+   do not use valuable media.
 2. **Use a disposable bench/emulated ARM32 kernel for crash development.**
    Confirm the exact three unchecked copies and the 248-byte target with a
    minimal malformed record in a controlled environment. The EntryNav image is

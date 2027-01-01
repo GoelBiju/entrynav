@@ -405,8 +405,9 @@ record length without a cap.
 
 The delivered kernel has `# CONFIG_CC_STACKPROTECTOR is not set`, no KASLR and a
 fixed text base of `0x80008000`; the module has no canary checks. The stock
-`ceconn` recognises HFS+, both stock configs set `MOUNT_READONLY=YES`, and the
-mount call uses `MS_RDONLY|MS_NOSUID|MS_NOEXEC|MS_NOATIME`. HFS+ is a module
+`ceconn` recognises HFS+. Both stock configs set `MOUNT_READONLY=YES`, but a
+2027-01-01 live FAT32 mount took the read-write branch (`coding_ro:false`,
+flag 1034), so the HFS+ mount mode is unverified. HFS+ is a module
 (`CONFIG_HFSPLUS_FS=m`) that Linux 3.1 can autoload by its filesystem name; the
 module tree and `modprobe` are present. `vmostMMP` watches mount points and has
 recursive-scan code; `bullet` has per-mount indexing paths. The automatic
@@ -438,11 +439,12 @@ reliable attribution.
   table are recovered from the exact image. Remaining: any runtime memory-
   permission checks, gadget selection and exact module/stack addresses for a
   candidate chain.
-- [ ] **H-03 Trigger chain.** Kernel autoload, `ceconn` HFS+ recognition, the
-  stock read-only mount flags and mount-watching/recursive-scan code are
+- [ ] **H-03 Trigger chain.** Kernel autoload, `ceconn` HFS+ recognition,
+  read-only/read-write mount branches and mount-watching/recursive-scan code are
   confirmed in binaries. Remaining: observe a benign HFS+ mount and directory
-  enumeration live on a spare, and establish whether insertion alone suffices
-  or user selection of the USB source is required.
+  enumeration live on a spare, record the actual mount flags, and establish
+  whether insertion alone suffices or user selection of the USB source is
+  required.
 - [ ] **H-04 Independent PoC.** Reproduce a minimal malformed HFS+ trigger on a
   spare or a controlled ARM32 test kernel before any car test. Start with a
   benign HFS+ control and retain UART/kernel logs. The earlier white-screen

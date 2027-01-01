@@ -38,7 +38,7 @@ exact inputs that select those scripts have not been traced. A write into its
 trusted staging/log area would therefore be another route to root if one can be
 constructed.
 
-## External on-car observation to reconcile
+## External on-car observation and live resolution
 
 Xander's newest README reports two live DLT sessions in which a USB stick
 mounted but a SWIP on its root was not scanned. The report attributes this to
@@ -49,11 +49,20 @@ required SWIP XML namespace, after a hand-built manifest using a
 signature requirement. No filtered DLT extract, mount trace or manifest is
 linked.
 
-This conflicts with the USB scan entry points recovered from `kisuswagnt`
-below, but it may describe a different scan phase, event, path or filesystem.
-It is not enough to declare the USB trigger closed. Treat the reported
-namespace and negative result as test inputs for the isolated bench plan. See
-the [on-car update review](xander-on-car-update-2027-01-01.md).
+This initially conflicted with the USB scan entry points recovered from
+`kisuswagnt` below. A live test on the project car on 2027-01-01 resolved the
+scan-location question: after inserting a clean FAT32 stick and selecting the
+**Update** action, KISU logged `mount location: /media/<volume>`, entered
+detection, ran `ThreadScanDirectoryByFilter`, found zero SWE names and
+reported no valid update. KISU therefore scans the mounted USB path in this
+exact build. The previous USB-root negative may reflect a different menu
+state or file layout; no raw log from that session was available.
+
+The namespace detail (`bmw.com/2008/spc.data.swip`) remains useful test input.
+No SWIP/SWUP was present on the clean stick, `/tmp/kisu` stayed empty, and
+the extraction/control-command branch remains untested. See the
+[on-car update review](xander-on-car-update-2027-01-01.md) and
+[USB research test record](https://github.com/entrynav-dev/entrynav1-usb-research).
 
 ## Exact components recovered
 

@@ -30,8 +30,8 @@ backup/restore and cleanup are mandatory parts of the procedure.
 | Candidate | Evidence so far | Main uncertainty | Priority |
 |---|---|---|---|
 | Modified EVFS direct flash + debug-manager patch | Two developer reports describe success on matching 130.026.001 units, and on 2027-01-01 the owner's car completed the safety-guarded live sequence: raw-UDS EVFS flash with the stock SWE descriptor, automatic stock-EVFS restore, vehicle-coding restore, six-file `/coding` restore, normal mode audit and an unchanged 24-entry SVK. The developer runs showed that the flash overwrites `/coding` and the SVK record and can leave residual diagnostic/display state; the owner's run used the pre-flight complete backup. BimmerSLO v1.0.0 packages the path for `130.026.001` and has offline-built images for `010_006_019` and `130_016_001`; our rebuilds matched all three hashes, but only `130_026_001` has boot evidence. | Restore the captured original switch and verify SSH closes; test cold-power persistence, final CheckMemory and failed-flash recovery. Resolve the developer-unit F101 `TYPE_46` placeholder with E-Sys/SVKManager where applicable. | **Highest-confidence route; live-tested on the project car and reported on two developer units. Recovery remains unproven** |
-| Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+, auto-loads the module and mounts it read-only; stock media code contains mount-watching and recursive-scan paths. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
-| KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. Xander's new on-car note says a SWIP on a USB root was not picked up and reports the real manifest namespace; the observation conflicts with our extracted USB scan routine. | Whether a hostile SWPC reaches the scan before signature acceptance, whether its traversal/symlink entry passes the entry-name filter, and how the reported negative fits the USB scan path. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
+| Crafted HFS+ image → kernel bug | The exact 130.026.001 `hfsplus.ko` lacks the CVE-2012-2319 bounds checks at both `hfsplus_readdir()` copies and in `hfsplus_rename_cat()`. The exact kernel has no stack protector or KASLR. Stock `ceconn` recognises HFS+ but its mount policy is coding-derived; a live FAT32 witness mounted read-write despite `MOUNT_READONLY=YES`. HFS+ may therefore be mounted read-write and expose `hfsplus_rename_cat()`, but that is untested. | No exploit or benign HFS+ trigger has been run; the readdir cleanup path obstructs a naive return-address overwrite; automatic enumeration is inferred statically. The exact build has no netconsole/pstore/kexec crash logging, and this project lacks physical UART access. | **Highest known-CVE candidate; confirmed offline, parked pending a UART-equipped bench or emulated test kernel** |
+| KISU update/recovery | The exact root-owned agent scans USB packages and extracts SWIP metadata into `/tmp/kisu/control_command_chk/`. The extraction helper uses libarchive 2.8.4 with `0xE7` and sets each entry path to prefix plus raw archive path, omitting the `SECURE_NODOTDOT` and `SECURE_SYMLINKS` flags. `kisurecovery` in EVFS also contains root script execution and overlay selection. A live 2027-01-01 test showed KISU scanning a mounted clean FAT32 and found zero SWE names. | Whether a hostile SWPC reaches the scan before signature acceptance, whether its traversal/symlink entry passes the entry-name filter, and whether the live scan enters the extraction branch for a real SWIP. No archive or harness has been run. | **Strongest userspace root-write candidate; offline/bench only** |
 | DLT on TCP 3490 in field-hybrid | Old GENIVI DLT daemon; unauthenticated control channel; historical memory-safety CVEs. Xander reports a live DLT read over ENET after TRACE, with a local DHCP lease; only that author-reported interface and port are described as observed. | Does TRACE=01 bind it on `usbDLink0` with a physical adapter? Is any bug remotely triggerable in the exact build? | Read-only recon is now reported working on ENET; exploit still uncertain |
 | Speech/DSI or 3804/3806 services | Firewall permits them once an interface exists; root/DSI symbols are present in the stack | Whether they bind to the USB-Ethernet interface; protocol and ownership unknown | High if live-open |
 | MP3/MP4/TagLib/GStreamer/image parsing | Old TagLib, Tracker extractor and GStreamer 0.10 components; EN1 `vmostMMP` has cover-art extraction/selection code and HMI links `libDevIL`. An EN2 lab report claims crafted PNG cover art reached the HMI decoder and gave QEMU-only root | Whether the EN2 bug exists in EN1's different HMI/decoder; automatic trigger; privileges; no public PoC or root cause | Focused cover-art/image-decoder track, unverified |
@@ -288,8 +288,11 @@ This removes two common mitigations; it does not by itself supply an exploit.
 The stock USB path is now bounded more tightly:
 
 - `ceconn` recognises `hfsplus` and can mount it under `/media/`.
-- Both stock `ceconn` configuration files set `MOUNT_READONLY=YES`, and the
-  mount call uses `MS_RDONLY|MS_NOSUID|MS_NOEXEC|MS_NOATIME`.
+- Both stock `ceconn` configuration files set `MOUNT_READONLY=YES`, and a
+  read-only branch uses `MS_RDONLY|MS_NOSUID|MS_NOEXEC|MS_NOATIME`. However,
+  the live FAT32 mount on 2027-01-01 took the read-write branch through a
+  coding-derived value (`coding_ro:false`, flag 1034). The HFS+ mount mode is
+  therefore unverified.
 - Linux 3.1 requests the plain filesystem name (`hfsplus`) when autoloading a
   module; the delivered module tree and `/sbin/modprobe` make that path
   available.
@@ -298,16 +301,17 @@ The stock USB path is now bounded more tightly:
   inserted HFS+ volume would be enumerated, but that chain has not been
   measured live.
 
-A read-only mount is sufficient for the `hfsplus_readdir()` bugs. The
-`hfsplus_rename_cat()` bug would require a writable mount and is not reachable
-through the stock mass-storage settings.
+A read-only mount is sufficient for the `hfsplus_readdir()` bugs. If the same
+read-write path applies to HFS+, `hfsplus_rename_cat()` would also be
+reachable; that must be tested on a disposable bench, not assumed.
 
 ### Exploit hypothesis
 
 1. A crafted HFS+ filesystem image is written to a USB mass-storage device.
 2. Insertion causes `ceconn` to auto-load `hfsplus` and mount the partition
-   read-only below `/media/`. A media indexer, or user selection of USB media,
-   then enumerates a directory and reaches `hfsplus_readdir()`.
+   below `/media/`. Its effective mount policy must first be measured; a live
+   FAT32 witness was read-write. A media indexer, or user selection of USB
+   media, then enumerates a directory and reaches `hfsplus_readdir()`.
 3. The catalog record length is attacker-controlled through the B-tree record
    fields. With a length above 248 bytes, the copy overruns the stack union.
    The saved return address is 852 bytes from the buffer start and there is no
@@ -326,6 +330,8 @@ through the stock mass-storage settings.
 
 This is attractive because it needs no F028, no SSH, no ENET and no EVFS flash,
 and a read-only mount would leave `/coding`, the SVK and CheckMemory untouched.
+That last condition is no longer assured: a live FAT32 mount took the
+read-write branch, so the HFS+ write-side-effect limit must be rechecked.
 The old white-screen observation is not evidence that this bug was reached:
 without a kernel stack trace it cannot be distinguished from a service,
 watchdog or unrelated media failure.
@@ -667,7 +673,7 @@ loop. The safe procedure restores the original manager before reboot; do not
 leave the temporary patch active. See the
 [upstream update](public-upstream-update-2026-12-30.md).
 
-### Author-reported USB-root negative and namespace detail (2026-12-30)
+### USB-root report and the live resolution (2026-12-30 / 2027-01-01)
 
 Xander's newest README reports two live DLT sessions in which a USB stick
 mounted successfully, but a SWIP on its root was never scanned. The report
@@ -679,15 +685,30 @@ value, while the report gives `bmw.com/2008/spc.data.swip` as the real schema
 namespace. It also restates that `SIGNVERIFYOPTION=1` requires a valid
 SHA-256/RSA signature and that no signing key is available.
 
-This is useful test input and a real challenge to the naive "drop a SWIP on
-the stick" version, but it is **not yet sufficient to close the USB path**.
-No filtered DLT extract, mount trace, SWIP sample or reproduction artifact is
-linked. Our exact-binary analysis still finds the mounted-USB scan entry
-points and the libarchive extraction call chain described above. The report
-and our static finding may describe different scan phases, events, paths or
-filesystems; without the underlying capture or a controlled bench run, the
-trigger and ordering remain unresolved. See the
-[on-car update review](xander-on-car-update-2027-01-01.md).
+This was a useful challenge to the naive "drop a SWIP on the stick" version,
+but the live project-car test on 2027-01-01 resolved the core scan-location
+question the other way. With a clean FAT32 stick, merely inserting it or
+opening the Software Update screen produced no scan. After selecting
+**Update**, KISU logged:
+
+```text
+mount location: /media/<volume>
+Change the Agent State to detection state
+Read Packages for SWIP signature:
+Reading SWIP signatures
+ENTER ThreadScanDirectoryByFilter
+Scan successful
+No Valid updated in the USB medium
+```
+
+The log then reported zero SWE names and finished with no valid update.
+Thus the root agent **does scan the mounted USB path** in this exact build
+when the Update action is chosen. Xander's earlier report may reflect a
+different menu state or file layout; no raw log from that session is
+available for comparison. The namespace detail (`bmw.com/2008/spc.data.swip`)
+remains useful for constructing a valid test manifest. This does not prove
+that a real SWIP reaches the extraction/control-command branch: no SWIP or
+SWUP was present on the test stick, and `/tmp/kisu` stayed empty.
 
 ### Exact-binary confirmation — our inspection
 

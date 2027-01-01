@@ -199,7 +199,10 @@ service broker/DSI. It is not the same thing as KISU or the debug shell.
 
 `ceconn` is the USB/media/phone connector. It runs as root with
 `CAP_SYS_ADMIN`, `CAP_DAC_OVERRIDE` and `CAP_CHOWN` and is the service that
-mounts removable media and handles device/accessory events.
+mounts removable media and handles device/accessory events. A live clean FAT32
+test mounted read-write via CEConn's coding-derived `coding_ro:false` branch
+despite `MOUNT_READONLY=YES`; removable-media mount policy is therefore not
+uniformly read-only.
 
 The connectivity domain also includes:
 
