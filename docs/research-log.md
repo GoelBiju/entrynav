@@ -1311,3 +1311,32 @@ operational.
   firewall only allows DHCP/DNS on `uap0`. A built-in-AP SSH path is therefore
   a candidate for a no-adapter interactive shell, while an in-band USB-stick
   command runner is the fallback that requires no network.
+
+## 2027-01-01 — Built-in Wi-Fi AP test and antenna constraint
+
+- The SDIO module is a Marvell SD8688-B1/RF868X/FP44. The vendor `uaputl`
+  accepts a WPA2-PSK/AES-CCMP profile and reports the radio on and BSS
+  started. The driver's transmitted-frame counter advances while the BSS is
+  started and stops when the radio is turned off. The interface still reports
+  no carrier, and no external client joined it.
+- The first client test used the laptop's live scan. `networksetup` returned
+  `Could not find network` and the laptop remained on its previous Wi-Fi;
+  therefore no DHCP or SSH step was reached. The temporary firewall and AP
+  changes were runtime-only and cleaned up; no persistent car file changed.
+- [valinet/nbt-aacp](https://github.com/valinet/nbt-aacp/blob/main/docs/WIRELESS-LOCAL-WIFI.md)
+  and [PR #72](https://github.com/valinet/nbt-aacp/pull/72) use the same
+  SD8688-B1/RF868X/FP44 class of module. They report that the **car's Wi-Fi
+  antenna is required**: with it a phone at the dashboard was measured around
+  -43 dBm; without it, one car was at -80 to -87 dBm at the head unit and
+  another's AP was not visible to a laptop at all. Their
+  [onboard Wi-Fi implementation](https://github.com/valinet/nbt-aacp/blob/main/src/wifi/wifi_onboard.c)
+  also records a driver state where the BSS reports started and successful but
+  is not on the air until `sys_cfg_ap_mac_address` is explicitly set after
+  `ifconfig up`.
+- A retry using that known-good-style bring-up sequence and an explicit AP MAC
+  address was still running when the car became unreachable (off/asleep). Its
+  completion and final AP state are unverified.
+
+The built-in AP is therefore not a universal no-extra-hardware route. The
+USB-stick command runner is the primary transport under implementation; the
+built-in AP remains optional on cars known to have the Wi-Fi antenna.

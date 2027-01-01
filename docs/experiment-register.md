@@ -632,7 +632,9 @@ scan/extraction chain. A live 2027-01-01 test confirmed extraction before
 signature acceptance: a crafted USB package replaced a root-owned `/var/tmp`
 marker and KISU then recorded `Aborting installation`. No update was installed.
 The final debug-switch write and a no-extra-hardware shell transport remain
-open. See the
+open. The primary transport now being pursued is an in-band USB command
+runner; the first built-in Wi-Fi AP client test did not produce a client
+connection and appears antenna-dependent. See the
 [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 `kisurecovery` is now available and confirms root script execution
