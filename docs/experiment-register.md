@@ -16,9 +16,10 @@ mode audit and an unchanged 24-entry SVK. Debug SSH operated under stock
 closed and the car was left in field mode. A KISU-installed udev runner was
 verified in that field state. The USB debug-restoration branch, a KISU
 debug-switch payload and a clean field-mode KISU installation of the hook were
-then verified; the car was returned to field mode after the final test.
-Controlled cold-power-loss persistence, final CheckMemory and failed-flash
-brick recovery remain open.
+then verified; the car was returned to field mode after the final test. The
+test hook was later removed and the original 96 rule restored. Controlled
+cold-power-loss persistence, final CheckMemory and failed-flash brick recovery
+remain open.
 
 Two developer units (the original bench unit and a second F31 car) supply the
 independent reports. The second car showed that the raw flash overwrites
@@ -643,8 +644,9 @@ with OBD SSH and DLT closed. The USB debug-restoration branch and a KISU
 debug-switch payload both restored debug mode from field mode. With the
 original 96 rule in place, KISU installed the hook again from field mode; it
 ran a stick script as root after one manual restart. The abort-only package
-needed two **Update** selections. Cold-power persistence, final CheckMemory
-and failed-flash recovery remain open. The built-in Wi-Fi AP also failed a
+needed two **Update** selections. The test hook was later removed and the
+original 96 rule restored. Cold-power persistence, final CheckMemory and
+failed-flash recovery remain open. The built-in Wi-Fi AP also failed a
 second explicit-AP-MAC client test and appears antenna-dependent. See the
 [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 

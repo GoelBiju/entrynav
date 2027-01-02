@@ -45,7 +45,8 @@ installed runner was verified in field mode with OBD SSH/DLT closed. A USB
 restore-debug branch and a KISU debug-switch payload then returned debug mode
 from field mode. With the original 96 rule in place, KISU installed the hook
 again from field mode and it ran a stick script as root after one manual
-restart. See the public
+restart. The hook was subsequently removed and the original 96 rule restored.
+See the public
 [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 **Test-package limits (2027-01-02):** in the rule-install test, KISU's
@@ -313,7 +314,8 @@ package would be useful as a format sample, and it should remain private.
    `08 24` switch was restored through the debug root shell on 2027-01-02 and
    the resulting field mode verified. A USB `restore-debug` branch and a KISU
    payload then restored debug mode; the car was returned to field mode after
-   the final test. Controlled cold-power persistence, final CheckMemory and
+   the final test. The test hook was subsequently removed and the original 96
+   rule restored. Controlled cold-power persistence, final CheckMemory and
    failed-flash recovery remain untested.
 2. **Harden the no-extra-hardware shell transport.** An existing udev rule
    overwritten through KISU was demonstrated on 2027-01-02 as an all-USB batch

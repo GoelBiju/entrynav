@@ -1412,9 +1412,31 @@ car; it remains optional only on cars known to have the Wi-Fi antenna.
   installed rule and switch state became active only after a manual head-unit
   restart. This is a property of the test flow, not a normal signed update.
   The live payloads, stick scripts and vehicle-specific evidence stay private.
-- **State after these tests.** The car was left in field mode with the
-  original `08 24` switch, OBD SSH (22) and DLT (3490) closed, UDS discovery
-  working, and the KISU-installed udev hook present. The stick holds the
-  instrumented runner and proof files, with no KISU package left on it.
-  Cold-power persistence, final CheckMemory and failed-flash recovery remain
-  untested.
+- **State after these tests.** At this point the car was in field mode with
+  the original `08 24` switch, OBD SSH (22) and DLT (3490) closed, UDS
+  discovery working, and the KISU-installed udev hook present. The stick held
+  the instrumented runner and proof files, with no KISU package left on it.
+  The subsequent uninstall is recorded below.
+
+## 2027-01-02 — Test hook removed and car returned to clean field mode
+
+- The installed KISU udev hook was used one final time with the one-shot USB
+  `restore-debug` marker to regain debug root. The car then had the 1294-byte
+  hook rule and the original 581-byte backup.
+- The original rule was copied back to
+  `/etc/udev/rules.d/96-ethDLink.rules` and udev reloaded. The restored file
+  was 581 bytes and matched the known original. Searches of
+  `/etc/udev/rules.d`, `/lib/udev/rules.d` and `/run/udev/rules.d` found no
+  runner reference or hook comment; the other rule files were unchanged. This
+  removed the persistent USB root command channel.
+- Test packages, the runner copy, proof files, switch-test files and the
+  backup copy in `/var/tmp` were removed. Only the unrelated `seamlog` system
+  file remained.
+- The switch was set back to `08 24`, then the head unit was rebooted. Final
+  field mode was confirmed with OBD SSH and DLT closed. After that boot the
+  USB stick's last proof was unchanged (no new runner output), confirming the
+  hook no longer runs; its remaining test files were removed on the Mac.
+- Final state: field mode, original 96 rule, no udev hook, no test files or
+  USB stick in the car, and OBD SSH/DLT closed. The earlier EVFS/coding/SVK
+  restore remains in place. The proposed E-Sys factory-image flash was not
+  performed.
