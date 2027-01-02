@@ -205,6 +205,10 @@ unsupported slice groups, or contain a parse ambiguity. Do not convert an
 
 ## Preconditions on the unit
 
+- The last recorded vehicle state (2027-01-02) is field mode with OBD SSH and
+  DLT closed, the original 96 udev rule restored and the KISU USB hook
+  removed. Regain debug root deliberately before this test and plan the
+  return to field mode; do not treat the AA staging files as a root route.
 - Known working root SSH state for the target car, or a bench unit.
 - The target software branch is the tested 130.026.001 environment.
 - Stock HMI, `ceconn`, `vmostd` and the display are working before starting.

@@ -32,6 +32,37 @@ No CCPA/Carlink dongle, MMI box, extra screen or replacement head unit.
 The no-purchase decision excludes the CCPA/Carlink adapter. It is retained
 only as protocol/software reference, not as a recommended receiver.
 
+## Start here
+
+1. **Plan how to regain root on the car.** The last recorded vehicle state
+   (2027-01-02) is field mode, OBD SSH/DLT closed, the original 96 udev rule
+   restored and the KISU USB hook removed. The AA test needs the documented
+   debug root state; restore it deliberately with the
+   [EVFS route](../live-evfs-run-2027-01-01.md) or the
+   [USB-only delivery route](../../usb-research/README.md), with a plan to
+   return to field mode afterward. Do not install anything from this AA work
+   on the car while doing that.
+2. **If the phone and IDEmu are available, do the P0 capture first.** Run the
+   current `en1_aa` release with the real phone through IDEmu, set
+   `EN1_AA_DUMP_H264` and run the analyzer. This is real-phone/emulated-HMI
+   evidence and may reveal whether the phone sends Baseline or High before a
+   car trip.
+3. **Then do the P1 decoder/USB test.** Follow the
+   [first physical hardware test plan](entrynav1-android-auto-hardware-test-plan-2027-01-02.md):
+   hardware build first, software build separately, no `EN1_ILM_LAYER`, no
+   boot service and no audio/display experiment in the same session.
+4. **In parallel, ask upstream for the build source.** Request the exact
+   `micro_aap` GPL source revision/archive and offer to test the current
+   [PR #3](https://github.com/SirNumb/entrynav1-android-auto/pull/3) on the
+   car. Without that source, external contributors can test the release and
+   contribute docs/tests but cannot reliably rebuild decoder or display
+   changes.
+
+The first useful milestone is a captured real-phone profile plus evidence
+that the chosen decoder did or did not return frames on the car. Display,
+input, audio and safety follow in the order shown by the
+[car-validation matrix](entrynav1-android-auto-car-test-matrix-2027-01-02.md).
+
 ## Documents
 
 - [Android Auto avenues and QEMU landscape](entrynav1-android-auto-avenues-2027-01-02.md)
