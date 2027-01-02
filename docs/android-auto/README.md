@@ -92,3 +92,15 @@ source-level changes to decoder/display code.
   methods were separated from physical hardware claims.
 - **2027-01-02:** physical car test deferred. No car, phone or vehicle was
   contacted while preparing the plan.
+- **2027-01-02:** reviewed [BimmerSLO/entrynav1#3](https://github.com/BimmerSLO/entrynav1/issues/3)
+  (7 comments, no newer activity). Its original AOA/iAP2-splice and
+  openauto-style proposals predate and are superseded by the direct SirNumb
+  client. It confirms the maintainer's real-phone session was in IDEmu, not a
+  car, and records the licence change plus Xander's request for the exact
+  `micro_aap`/mbedTLS/nanopb/ILM build inputs — consistent with the source
+  caveat above. Xander's proposed dual-BT and BT-A2DP loopback modules remain
+  unverified add-ons; the BT-A2DP route is recorded as a possible later audio
+  fallback. One discrepancy remains: a 2026-12-31 maintainer comment says a
+  graceful `ByeByeRequest` is sent, while the current README and source say
+  `micro_aap` has no call for it and only an incoming goodbye is observed.
+  Treat clean outgoing shutdown as unverified until code or a test settles it.

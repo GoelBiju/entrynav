@@ -1526,3 +1526,28 @@ review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-revi
   its profile against the measured decoder envelope. Its offline tests pass.
   No car, phone or vehicle was contacted during these reviews or the test
   preparation.
+
+## 2027-01-02 — BimmerSLO Android Auto/HUD roadmap issue reviewed
+
+- Read [BimmerSLO/entrynav1#3](https://github.com/BimmerSLO/entrynav1/issues/3)
+  in full: 7 comments, last updated 2027-01-01 03:15 UTC. It adds no newer
+  physical Android Auto result.
+- The thread predates the public AA release. Its original proposals — reuse
+  the iPhone iAP2/AOAP transport or run an openauto-style head — are
+  superseded by the direct SirNumb client. SirNumb's own comments confirm the
+  real Samsung Galaxy Z Flip5 session was inside IDEmu, with host RTX GL over
+  virtio-serial and ADB/TCP rather than physical USB AOA/NVOMX.
+- The thread records the licence correction (core Unlicense; third-party
+  dependencies retain their own licences) and Xander's request for the
+  `micro_aap`/mbedTLS/nanopb/ILM build inputs. This is consistent with the
+  unresolved public-source gap for the GPL `micro_aap` revision.
+- Xander proposed two adjacent modules: `dual-bt` and `bt-a2dp-bridge`. They
+  are not part of the public AA tree and have no on-car test. The BT-A2DP
+  loopback is now recorded as a later fallback audio idea in the
+  [car-validation matrix](android-auto/entrynav1-android-auto-car-test-matrix-2027-01-02.md),
+  not as a primary route.
+- Discrepancy logged: a 2026-12-31 maintainer comment says the client sends a
+  graceful `ByeByeRequest`, but the current README and source say `micro_aap`
+  has no call for it and only observe a phone-initiated goodbye. The lifecycle
+  test now requires an explicit shutdown/reconnect check. This does not
+  change the next decoder/USB car test.

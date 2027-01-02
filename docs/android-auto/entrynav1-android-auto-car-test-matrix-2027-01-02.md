@@ -162,6 +162,13 @@ output and the AudioRoutingManager connection. That helper source is still
 not published. A raw `dev_a4a` device name is not evidence that the volume
 knob or speaker routing works.
 
+A second, later-reserve idea from the BimmerSLO roadmap thread is a
+BT-A2DP loopback bridge (Xander's proposed `bt-a2dp-bridge` module). It would
+take the easier Bluetooth media path instead of the vMOST/A4A register route.
+It is not in the public AA tree and has no on-car evidence; if the A4A route
+cannot be made to work, it would need its own latency, codec, volume/focus,
+call-priority and coexistence tests.
+
 Once a concrete AA audio path exists, test in this order:
 
 1. media playback through the car speakers;
@@ -188,6 +195,12 @@ result:
 - phone unplug/replug and `--reconnect`;
 - phone reboot/AA restart;
 - `MENU`/background and return;
+- graceful and abrupt shutdown: stop while media is active and observe whether
+  the phone sees a clean session end, whether AA restarts cleanly and whether
+  any stale session/notification remains. The current code closes the
+  transport; a 2026-12-31 roadmap comment claims an outgoing
+  `ByeByeRequest`, but the current README/source says `micro_aap` has no call
+  for it. Do not assume a clean phone-side goodbye until this is tested;
 - interface restart/head-unit sleep or ignition cycle, later;
 - process exit leaves HMI, USB and display services usable.
 
