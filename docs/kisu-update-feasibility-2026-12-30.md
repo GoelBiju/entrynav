@@ -300,13 +300,15 @@ package would be useful as a format sample, and it should remain private.
    `/var/opt/firewall/switch` with `04 86`, then validate the
    stock/field-mode transition and recovery path. This is different from the
    completed harmless-marker write and remains untested on the car.
-2. **Build a no-extra-hardware shell transport.** The primary option is now an
-   existing boot/udev hook that executes a root command file from the USB
-   stick. The built-in `uap0` Wi-Fi AP is optional and antenna-dependent: it
-   can be configured, but its first client test did not find it, and a public
-   project using the same SD8688 module reports that the car's Wi-Fi antenna
-   is required. Any such change needs reversible tests with a backup of every
-   modified file.
+2. **Finish the no-extra-hardware shell transport.** An existing udev rule
+   overwritten through KISU was demonstrated on 2027-01-02 as an all-USB batch
+   root command runner: it survived a reboot and executed a script from a
+   FAT32 stick as root, with the car in deliberate debug mode. The remaining
+   gate is a stock/non-debug KISU install and recovery test, plus hardening the
+   runner; it is not an interactive PTY. The built-in `uap0` Wi-Fi AP was tested
+   again with an explicit AP MAC and remained invisible; it is antenna-dependent
+   and was closed for this car. Any change needs reversible tests with a backup
+   of every modified file.
 3. **Do not pursue new kernel drivers first.** The shipped kernel already has
    ASIX, CDC ECM, CDC NCM and SMSC95xx USB-network support. Broadening udev
    matching to existing driver aliases is lower risk than porting new kernel

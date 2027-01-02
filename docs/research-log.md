@@ -1337,6 +1337,32 @@ operational.
   address was still running when the car became unreachable (off/asleep). Its
   completion and final AP state are unverified.
 
-The built-in AP is therefore not a universal no-extra-hardware route. The
-USB-stick command runner is the primary transport under implementation; the
-built-in AP remains optional on cars known to have the Wi-Fi antenna.
+The built-in AP is therefore not a universal no-extra-hardware route. A second
+client test on 2027-01-02 with the explicit-AP-MAC setup described above also
+failed with `Could not find network`, so the built-in AP is closed for this
+car; it remains optional only on cars known to have the Wi-Fi antenna.
+
+## 2027-01-02 — All-USB udev root command runner demonstrated
+
+- With the car in deliberate debug mode, an all-USB root command channel was
+  demonstrated using udev 173. A temporary block-device rule on FAT32
+  partition insertion launched a detached root handler, which waited for
+  CEConn to mount the stick and then executed a harmless script from the stick.
+  A real remove/reinsert cycle produced output on the stick containing
+  `uid=0(root)`.
+- The tested rule was appended to the existing
+  `/etc/udev/rules.d/96-ethDLink.rules` (preserving the two USB-Ethernet
+  rules) and delivered through KISU. Two **Update** selections were required:
+  the first extraction pass left only the symlink, and the second wrote the
+  rule. KISU then rejected the placeholder SWIPs and aborted; no update was
+  installed. The temporary test rule was removed, leaving the original backup
+  on the car and locally.
+- The head unit was rebooted with the stick inserted. The installed rule
+  persisted, loaded at boot and executed the stick script as root; the output
+  file again showed `uid=0(root)`. The test and install were performed while
+  the car was in deliberate debug mode, with OBD ENET root available as a
+  fallback.
+- The remaining gate is a stock/non-debug validation of the KISU install and
+  runner with a recovery plan. The channel is batch-style, not an interactive
+  PTY, and the final debug-switch payload remains untested. The live KISU
+  payloads, stick scripts and vehicle-specific evidence stay private.
