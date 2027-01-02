@@ -813,6 +813,54 @@ through `do_mount_overlay`. Full details and hashes are in the
   contain more. Enumerate loaded plugins from rootfs before choosing targets.
   Exclude FLIC unless new evidence changes its status.
 
+## Track A: app packaging, catalog and USB delivery
+
+See [apps/README.md](../apps/README.md) for the ownership boundary, format
+rationale and phased plan. These tasks are mostly future work; the first item
+is the decision record, not an implemented installer.
+
+- [x] **A-01 Record component ownership.** Keep the host GUI, catalog,
+  selection and USB preparation in the host-side USB tool. Keep the car-side
+  installer and package format in `entrynav-tools/appmgr`. Leave app runtimes
+  in their own repositories and reserve the car-side Apps page for an HMI
+  plugin consumer of installed state. Do not merge appmgr into the host USB
+  tool or move the host GUI into the car-side repository.
+- [ ] **A-02 Prove a staged prototype bundle.** Use the KISU hook once to copy
+  the Android Auto release binaries and probe into `/tmp/aa-test` and launch
+  the bounded hardware-decoder test. No appmgr install, service, HMI plugin
+  change or persistent state. Use ENET/SSH only for development observation.
+  This demonstrates the host-bundle → USB → root trigger path.
+- [ ] **A-03 Bootstrap appmgr and its narrow trigger.** Use the root hook once
+  to place a release-pinned appmgr and restricted USB trigger in persistent
+  storage. Confirm the hook is no longer needed for routine installs and that
+  the trigger does not accept arbitrary scripts.
+- [ ] **A-04 Validate a real persistent install.** Install the existing Dev
+  Tools HMI-plugin package through appmgr. Verify the HMI loader accepts the
+  persistent executable path, the plugin survives a cold reboot, and
+  uninstall/removal is clean. Do this before adding a projection service.
+- [ ] **A-05 Add the host Apps view.** Read a pinned release catalog, verify
+  hashes/signatures, prepare a FAT32 stick and read the appmgr result. Keep it
+  separate from the three lifecycle tasks. The car performs no repository
+  fetch.
+- [ ] **A-06 Extend the package contract to signed service bundles.** Add
+  hash/signature verification, declared service units and start/restart
+  policy, dependencies/conflicts, narrow device-rule capabilities, health
+  checks, upgrade and rollback. Keep installation declarative; do not add
+  arbitrary installer scripts. Recheck the current base-rootfs shell-only
+  format constraint before introducing JSON on the car.
+- [ ] **A-07 Package a projector stack only after its own gates.** Create a
+  shared projector-core package plus CarPlay/Android Auto provider bundles
+  after the respective display, audio, input, safety, recovery and licensing
+  questions are understood. Installer success does not establish projection
+  correctness.
+- [ ] **A-08 Add a car-side installed-apps page.** Only after a stable appmgr
+  service interface exists, add an HMI-plugin page for installed versions,
+  status, launch and removal. Respect the current Settings-page limitation.
+- [ ] **A-09 Define the complete removal story.** The current hook removal
+  does not remove an appmgr trigger or installed apps. Decide how the host
+  lifecycle, appmgr and the car UI account for each root mechanism and every
+  installed package.
+
 ## Track W: hardware fallback
 
 - [ ] **W-01** Locate card-edge UART/console on a spare module or with a

@@ -148,6 +148,7 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2027-01-02 | **Android Auto: no-new-hardware route and public IDEmu environment.** Direct wired AA via `SirNumb` is the primary route; Tsherkin is the offline test/pixel reference. The public IDEmu EntryNav1 fork runs the stock HMI and the author reports a real Samsung phone session there. CCPA/Carlink is reference-only because it requires a dongle. | No physical Android Auto result. Real USB AOA, NVOMX, ALSA, display timing and camera remain unverified. See the [Android Auto index](docs/android-auto/README.md). |
 | 2027-01-02 | **Android Auto car test prepared, not run.** H.264 dump analysis, decoder test procedure and wider car-validation matrix were added. | The next car session tests USB/decoder baseline; the plan explicitly avoids conflating a decoded-frame log with correct pixels, visible display, audio or safety. See the [hardware test plan](docs/android-auto/entrynav1-android-auto-hardware-test-plan-2027-01-02.md). |
 | 2027-01-02 | **Real Android Auto phone captured in IDEmu.** The current `en1_aa` client with a Samsung SM-S928B (Android 17, AA 18.2.664664-release) received Baseline Profile 3.1, 800×480, CAVLC, no 8×8, no B frames. The dump has 1,476 picture starts (1 IDR, 1,475 P); ffprobe agrees. Android Auto's map/music UI was visible on the emulated HMI and the stock menu returned on stop. | Real-phone/emulated-HMI evidence only; physical USB AOA, NVOMX, pixels and car display remain untested. The profile result means the car hardware-decode test is now a validation, not a profile search. See the [Android Auto index](docs/android-auto/README.md). |
+| 2027-01-02 | **App packaging and USB delivery boundaries planned.** The host GUI, app catalog and USB preparation stay host-side; `entrynav-appmgr` remains the car-side installer and package-format owner in `entrynav-tools`; app runtimes remain in their own repositories. KISU remains bootstrap/recovery, with a staged Android Auto prototype before appmgr service bundles. | Planning only: no app catalog UI, signed package, service-bundle installer, restricted USB trigger or car-side Apps page exists yet. See [apps/README.md](apps/README.md). |
 
 **Bottom line:** the EVFS route is now live-tested on the project car as well
 as reported by two earlier developer units. The run restored stock EVFS,
@@ -231,6 +232,9 @@ USB-only delivery is the next research track, recorded in [usb-research/](usb-re
 - [USB-only delivery research](usb-research/README.md)
   — the live KISU/USB baseline, menu-gated scan evidence, safety gates, test
   plan and scripts.
+- [App packaging and USB delivery plan](apps/README.md) — host versus car-side
+  ownership, the package/catalog model, the staged Android Auto prototype and
+  the later service-bundle and car-side Apps-page work.
 - [First developer's public EntryNav1 repository](https://github.com/BimmerSLO/entrynav1)
   — MIT-licensed v1.0.0 builder, UDS client, GUI, SSH Exploiter and end-to-end
   CLI, including a stock restore command. Its latest EVFS builder is the one
@@ -284,6 +288,7 @@ USB-only delivery is the next research track, recorded in [usb-research/](usb-re
 
 ```text
 entrynav-ssh/             # consolidated 130.026.001 implementation and its tests
+apps/                     # app packaging, catalog and USB delivery planning
 docs/
   identifying-your-unit.md
   owner-unit-baseline.md

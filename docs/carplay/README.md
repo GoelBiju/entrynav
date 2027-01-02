@@ -46,6 +46,9 @@ decoder.
 
 ## Documents
 
+- [App packaging and USB delivery plan](../../apps/README.md) — future
+  service-bundle model for projection stacks; the current CarPlay chain is
+  non-persistent research code and is not yet packaged.
 - [CarPlay next actions, 2027-01-02](entrynav1-carplay-next-actions-2027-01-02.md)
   — prioritized publication, reproducibility, correctness, performance and
   safety work after the best run.

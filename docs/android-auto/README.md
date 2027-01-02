@@ -71,6 +71,9 @@ Display, input, audio and safety follow in the order shown by the
 
 ## Documents
 
+- [App packaging and USB delivery plan](../../apps/README.md) — how the
+  staged Android Auto test fits the longer-term host-prepared package path;
+  the first car test remains a `/tmp` run, not an appmgr installation.
 - [Android Auto avenues and QEMU landscape](entrynav1-android-auto-avenues-2027-01-02.md)
   — route comparison, shared CarPlay platform findings, IDEmu/EntryNavLab
   evidence and why direct wired AA is the primary route.

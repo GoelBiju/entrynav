@@ -1591,3 +1591,42 @@ review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-revi
   camera priority or car safety. It does remove "which profile does the
   phone send?" as an unknown for this phone/AA version and makes the P1 car
   hardware-decode test worthwhile.
+
+## 2027-01-02 — App packaging and USB delivery boundaries recorded
+
+- Added [apps/README.md](../apps/README.md) as a planning area for packaging
+  EntryNav1 applications and services for USB delivery.
+- Boundary decision: the host GUI, app catalog/selection, USB preparation and
+  result display stay with the host-side USB tool. The GUI is not moved into
+  the car-side tools repository. The three Install / Return to field mode /
+  Uninstall tasks remain separate from a future Apps area.
+- Boundary decision: `entrynav-appmgr` remains the car-side root installation
+  engine in `entrynav-tools`, not a module of the host USB transport. A future
+  car-side Apps page is an HMI-plugin consumer of installed state and a narrow
+  appmgr service interface; it is not a package downloader or installer.
+  CarPlay, Android Auto and similar runtimes remain in their own repositories.
+- The KISU hook is the root trigger and one-time bootstrap/recovery path. It
+  is not the routine per-application installer. Normal delivery requires a
+  restricted appmgr USB trigger, result file, package verification and a
+  lifecycle that accounts for removing both mechanisms.
+- Format decision: use and extend appmgr's shell-friendly `manifest`,
+  `files.tsv` and payload layout. The inspected base rootfs has `sh`, `bash`,
+  `awk` and `sed`, but no Python/`jq`/Node parser; JSON is acceptable for a
+  host-side catalog but should not become a car-side dependency. The catalog
+  and version selection stay on the host, and the car never fetches code from
+  GitHub.
+- Projection apps are not simple HMI-plugin packages. The target model is a
+  shared projector-core package plus separate CarPlay/Android Auto service
+  bundles containing daemons, libraries, HMI plugin assets, service units,
+  configuration and licence metadata. Service bundles, signatures/hashes,
+  upgrades, rollback and a restricted trigger remain future appmgr work; the
+  current appmgr is unsigned, HMI-plugin-only and has none of those features.
+- Prototype sequence: first stage and run the Android Auto test kit under
+  `/tmp` through the KISU hook, using ENET/SSH only as a development aid; then
+  bootstrap appmgr and install the existing Dev Tools HMI plugin persistently;
+  then add the host Apps/catalog preparation view; then service-bundle support
+  and the CarPlay/Android Auto packages. A car-side generic Apps page is later
+  and does not block the first packaging demonstration.
+- No app catalog, host Apps page, package signature, service-bundle installer,
+  USB app trigger or car-side Apps page was implemented by this record. No
+  car, head unit, phone or USB action was performed.

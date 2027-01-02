@@ -265,6 +265,9 @@ not print VIN fields, manifest prose, signatures or payload bytes. Use
 
 - [EntryNav research](../README.md) —
   EVFS route, KISU extraction analysis, HFS+ assessment and experiment register.
+- [App packaging and USB delivery plan](../apps/README.md) — how the root hook
+  is intended to bootstrap the car-side installer, and the separate rules for
+  the host GUI, app catalog, packages and future car-side Apps page.
 - [KISU pre-verification extraction assessment](../docs/kisu-update-feasibility-2026-12-30.md)
 - [KISU bench test plan](../docs/kisu-bench-test-plan-2026-12-30.md)
 - [Live root audit](../docs/live-root-audit-2027-01-01.md)
