@@ -1,8 +1,8 @@
 # EntryNav1 Android Auto research
 
 **Status date:** 2027-01-02. No physical EntryNav1 Android Auto session has
-been recorded. The car test is prepared and deferred until the car is
-available.
+been recorded. The real-phone P0 capture in IDEmu is complete; the car test
+is prepared and deferred until the car is available.
 
 **Constraint:** use the existing Android phone and head unit over wired USB.
 No CCPA/Carlink dongle, MMI box, extra screen or replacement head unit.
@@ -20,14 +20,20 @@ No CCPA/Carlink dongle, MMI box, extra screen or replacement head unit.
   vMOST/iDrive input, menu triggering, reconnect and host tests.
 - **Strongest emulated evidence:** IDEmu now has a public EntryNav1 fork with
   the stock HMI in QEMU; the author reports a real Samsung Galaxy Z Flip5
-  session with Waze/Spotify and focus-ring input. This is still emulation,
-  not physical USB AOA, NVOMX, ALSA/vMOST or display timing.
+  session with Waze/Spotify and focus-ring input. Our own P0 capture used a
+  Samsung SM-S928B (Android 17, Android Auto 18.2.664664-release) and showed
+  the Android Auto map/music UI at 800×480. This is still emulation, not
+  physical USB AOA, NVOMX, ALSA/vMOST or display timing.
 - **No physical AA result.** The next hardware test is the decoder/USB
   baseline; it has not been run.
-- **Current design questions:** which H.264 profile the phone actually sends;
-  whether the T20 hardware decoder returns correct frames; how AA video is
-  presented without taking over the HMI layer; how iDrive input is isolated
-  from the hidden HMI; and how AA audio joins the A4A/F4/CM/JACK route.
+- **Profile result:** the tested phone/AA version negotiated **H.264 Baseline
+  Profile 3.1, 800×480, CAVLC, no 8×8 transform and no B frames**. This is
+  inside the measured T20 decoder envelope. Other phones/AA versions still
+  need their own capture.
+- **Remaining design questions:** whether the T20 hardware decoder returns
+  correct frames; how AA video is presented without taking over the HMI
+  layer; how iDrive input is isolated from the hidden HMI; and how AA audio
+  joins the A4A/F4/CM/JACK route.
 
 The no-purchase decision excludes the CCPA/Carlink adapter. It is retained
 only as protocol/software reference, not as a recommended receiver.
@@ -42,11 +48,11 @@ only as protocol/software reference, not as a recommended receiver.
    [USB-only delivery route](../../usb-research/README.md), with a plan to
    return to field mode afterward. Do not install anything from this AA work
    on the car while doing that.
-2. **If the phone and IDEmu are available, do the P0 capture first.** Run the
-   current `en1_aa` release with the real phone through IDEmu, set
-   `EN1_AA_DUMP_H264` and run the analyzer. This is real-phone/emulated-HMI
-   evidence and may reveal whether the phone sends Baseline or High before a
-   car trip.
+2. **P0 is complete for the tested phone.** The Samsung SM-S928B session in
+   IDEmu produced Baseline Profile 3.1, CAVLC, no 8×8 and no B frames. The
+   hardware decode path is therefore worth testing on the car. A different
+   phone or Android Auto version should be captured again through the same
+   `EN1_AA_DUMP_H264` path.
 3. **Then do the P1 decoder/USB test.** Follow the
    [first physical hardware test plan](entrynav1-android-auto-hardware-test-plan-2027-01-02.md):
    hardware build first, software build separately, no `EN1_ILM_LAYER`, no
@@ -58,9 +64,9 @@ only as protocol/software reference, not as a recommended receiver.
    contribute docs/tests but cannot reliably rebuild decoder or display
    changes.
 
-The first useful milestone is a captured real-phone profile plus evidence
-that the chosen decoder did or did not return frames on the car. Display,
-input, audio and safety follow in the order shown by the
+The profile half of the first milestone is complete; the remaining half is
+evidence that the chosen decoder did or did not return frames on the car.
+Display, input, audio and safety follow in the order shown by the
 [car-validation matrix](entrynav1-android-auto-car-test-matrix-2027-01-02.md).
 
 ## Documents
@@ -80,6 +86,9 @@ input, audio and safety follow in the order shown by the
   the measured EntryNav1 decoder envelope.
 - [Cross-project CarPlay/Android Auto review](../entrynav1-project-review-2027-01-01.md)
   — broader repository evidence and current limits.
+- [P0 real-phone capture in IDEmu](p0-idemu-real-phone-2027-01-02.md)
+  — sanitized evidence: Baseline profile, SPS/PPS, frame counts and shutdown
+  behavior. Raw frames and UI screenshots remain private.
 
 The transfer-only test kit (release binaries, probe, analyzer and plans)
 lives outside this repository; binaries are not committed to the public
@@ -131,15 +140,29 @@ source-level changes to decoder/display code.
   `micro_aap`/mbedTLS/nanopb/ILM build inputs — consistent with the source
   caveat above. Xander's proposed dual-BT and BT-A2DP loopback modules remain
   unverified add-ons; the BT-A2DP route is recorded as a possible later audio
-  fallback. One discrepancy remains: a 2026-12-31 maintainer comment says a
-  graceful `ByeByeRequest` is sent, while the current README and source say
-  `micro_aap` has no call for it and only an incoming goodbye is observed.
-  Treat clean outgoing shutdown as unverified until code or a test settles it.
+  fallback. A 2026-12-31 maintainer comment said a graceful `ByeByeRequest`
+  is sent. The later real-phone IDEmu run logged exactly that on shutdown,
+  so the comment is confirmed for the release; the README's “No goodbye to
+  the phone” limitation is stale. Physical USB shutdown/reconnect still
+  needs a car test.
 - **2027-01-02:** local P0 pre-car setup reached a verified stock-HMI boot.
   The EntryNav1 image was built from the four authorized 130.026.001 SWFLs
   with the public IDEmu fork, and the unmodified `HmiMain3D` reached the
   normal 800×480 main menu. The guest contains the bundled `en1_aa` software
-  build. This is emulator evidence; the real-phone capture is still pending.
+  build. This is emulator evidence; the real-phone capture was still pending
+  at that point and was completed later the same day.
   The builder also needed a compatibility fallback for ubi-reader 0.8.12,
   which renamed `process_reg_file` to `_process_reg_file`; that build fix
   should be offered upstream to IDEmu.
+- **2027-01-02:** P0 real-phone capture completed in IDEmu using the current
+  `en1_aa` software build and a Samsung SM-S928B (Android 17, Android Auto
+  18.2.664664-release). The session showed the Android Auto map/music UI at
+  800×480 and produced a 1,047,601-byte H.264 dump with 1,476 picture starts
+  (1 I/IDR, 1,475 P, 0 B). SPS/PPS and `ffprobe` agree: **Baseline Profile
+  3.1, profile_idc 66, constraints 0x80, CAVLC, 8×8 mode off**. This is
+  inside the measured T20 hardware envelope. It is real-phone/emulated-HMI
+  evidence, not a physical-car decode test.
+- **2027-01-02:** the same run's shutdown log contained
+  `[AA] sending graceful ByeByeRequest`, confirming that the release attempts
+  a graceful goodbye. The README's “No goodbye to the phone” limitation is
+  stale for this binary. Physical USB shutdown/reconnect remains a car test.

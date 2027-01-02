@@ -30,6 +30,12 @@ FIXTURES = {
         "6764000dacb20283f60220000003002000000781e28549",
         "68ebc3cb22c0",
     ),
+    # Parameter sets from the real Samsung SM-S928B Android Auto session
+    # captured in IDEmu on 2027-01-02 (AA 18.2.664664-release, Android 17).
+    "real_aa_20270102": (
+        "6742801fda0320f69a8080808368509a80",
+        "68ce06f2",
+    ),
 }
 
 
@@ -68,6 +74,20 @@ class ParameterSetParseTests(unittest.TestCase):
         self.assertEqual(pps["entropy_coding"], "CABAC")
         self.assertTrue(pps["entropy_coding_mode_flag"])
         self.assertTrue(pps["transform_8x8_mode_flag"])
+
+    def test_real_phone_aa_stream_is_baseline(self) -> None:
+        sps_hex, pps_hex = FIXTURES["real_aa_20270102"]
+        sps = analyzer.parse_sps(bytes.fromhex(sps_hex))
+        pps = analyzer.parse_pps(bytes.fromhex(pps_hex))
+        result = analyzer.analyze(annex_b(sps_hex, pps_hex))
+        self.assertEqual(sps["profile"], "Baseline")
+        self.assertEqual(sps["profile_idc"], 66)
+        self.assertEqual(sps["constraint_flags"], 0x80)
+        self.assertEqual(sps["level"], "3.1")
+        self.assertEqual((sps["width"], sps["height"]), (800, 480))
+        self.assertEqual(pps["entropy_coding"], "CAVLC")
+        self.assertFalse(pps["transform_8x8_mode_flag"])
+        self.assertEqual(result["hardware_envelope"], "within")
 
     def test_parse_slice_prefix_rejects_non_slice_nal(self) -> None:
         self.assertIsNone(analyzer.parse_slice_prefix(bytes.fromhex("67ffff")))

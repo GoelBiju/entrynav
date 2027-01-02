@@ -1,7 +1,7 @@
 # EntryNav1 Android Auto: car-validation matrix
 
-**Status:** planning only, 2027-01-02. No physical Android Auto test has been
-run.
+**Status:** P0 real-phone/IDEmu capture complete, 2027-01-02. P1 onward have
+not been run; no physical Android Auto test has been run.
 
 **Constraint:** existing Android phone and EntryNav1 hardware only. Wired USB.
 No dongle, MMI box, extra screen or new head unit.
@@ -14,7 +14,7 @@ This document covers the wider sequence and what each result unlocks.
 
 | Order | Test | Main question | Readiness |
 |---|---|---|---|
-| P0 | IDEmu + real phone capture | What H.264 profile does this phone send to the current client? | Can be done before the car if IDEmu and the phone are available |
+| P0 | IDEmu + real phone capture | What H.264 profile does this phone send to the current client? | **Complete:** Samsung SM-S928B negotiated Baseline 3.1, 800×480, CAVLC, no 8×8/B frames |
 | **P1** | **USB/AOA + hardware decoder baseline** | Does the physical EntryNav1 hardware decoder initialize and return frames? | **Next car session.** Kit and runbook ready |
 | P1b | Read-only display/platform reconnaissance | Which layers and video planes own the stock display, and how do they change on HMI/camera transitions? | Needs a read-only ILM/display probe; no surface injection |
 | P2 | Visible AA display and focus | What is the smallest change that shows AA without taking over the HMI layer? | Blocked on P1b and a candidate display path |
@@ -38,11 +38,13 @@ AA stream in the public IDEmu EntryNav1 environment first.
 - Record phone, AA version and whether the stream is Baseline or
   CABAC/8×8/High.
 
-This is real-phone/emulated-HMI evidence, not a car result, but it tells us
-whether the physical `en1_aa_hw` run is likely to be meaningful. If the phone
-sends High/CABAC, the hardware decoder is not expected to produce a picture;
-the work then becomes codec negotiation in the client or a software-decoder
-path.
+**Completed 2027-01-02:** the Samsung SM-S928B session produced a
+1,047,601-byte dump with 1,476 picture starts (1 IDR, 1,475 P, 0 B). SPS/PPS
+and ffprobe agree on Baseline Profile 3.1, 800×480, CAVLC, no 8×8. This is
+inside the measured T20 hardware envelope, so the car test is now a hardware
+decode/pixel-validation test rather than a search for the phone's profile.
+This is real-phone/emulated-HMI evidence, not a car result. Repeat P0 only
+if changing the phone or Android Auto version.
 
 ## P1 — the next car session: decoder and transport
 
@@ -61,7 +63,7 @@ exactly. The short version is:
 
 - whether Android Auto's USB AOA path works on the real USB host;
 - whether the NVIDIA decoder initializes and returns frames;
-- whether the phone negotiates Baseline/Main-CAVLC or High/CABAC/8×8;
+- whether the T20 decoder handles the captured Baseline/CAVLC stream;
 - whether OpenH264 works as a fallback and how much CPU it uses;
 - whether the stock HMI remains intact after the client exits.
 
@@ -197,10 +199,10 @@ result:
 - `MENU`/background and return;
 - graceful and abrupt shutdown: stop while media is active and observe whether
   the phone sees a clean session end, whether AA restarts cleanly and whether
-  any stale session/notification remains. The current code closes the
-  transport; a 2026-12-31 roadmap comment claims an outgoing
-  `ByeByeRequest`, but the current README/source says `micro_aap` has no call
-  for it. Do not assume a clean phone-side goodbye until this is tested;
+  any stale session/notification remains. The IDEmu run's shutdown log
+  contains `[AA] sending graceful ByeByeRequest`, so the release does attempt
+  a graceful goodbye; its README's “No goodbye” limitation is stale.
+  The physical USB behavior still needs verification;
 - interface restart/head-unit sleep or ignition cycle, later;
 - process exit leaves HMI, USB and display services usable.
 

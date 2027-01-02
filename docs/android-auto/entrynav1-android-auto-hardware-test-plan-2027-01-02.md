@@ -63,9 +63,14 @@ teardown or recovery-mode experiment is needed.
 
 Android Auto may be different. Its head-unit video configuration can request
 `MEDIA_CODEC_VIDEO_H264_BP` (H.264 Baseline); OpenAuto advertises that profile.
-The direct AA client's actual service-discovery message has not yet been
-captured from a real phone on a head unit. The dump from this test will settle
-it.
+The P0 capture on 2027-01-02 already settled this for the tested phone:
+inside IDEmu, the current `en1_aa` with a Samsung SM-S928B (Android 17,
+Android Auto 18.2.664664-release) received **H.264 Baseline Profile 3.1,
+800×480, CAVLC, no 8×8, no B frames**. That stream is inside the measured
+T20 hardware envelope. The physical `en1_aa_hw` test is therefore no longer
+asking whether this phone sends High; it is testing whether the real T20
+decoder and buffer/GL path return correct frames for that Baseline stream.
+Other phones/AA versions still need their own dump capture.
 
 For the software fallback, the [same issue thread reports](https://github.com/salihsavuran/EntryNav-Research/issues/4#issuecomment-8250976123)
 synthetic, unpaced emulated-ARM results around 42-49 fps at 800×480 for
@@ -81,6 +86,10 @@ Current evidence boundary:
 
 - IDEmu EntryNav1 now boots the stock HMI publicly and has been exercised by
   its author with a real Samsung Galaxy Z Flip5.
+- Our P0 run used a real Samsung SM-S928B in IDEmu and obtained a
+  1,047,601-byte Baseline dump with 1,476 picture starts (1 IDR, 1,475 P,
+  0 B), matching ffprobe. The UI was visible on the emulated HMI and returned
+  to the stock menu after AA stopped. This is still emulated HMI evidence.
 - That is a real-phone, emulated-HMI result. It is not a physical EntryNav1
   VDE, ALSA/vMOST or live-LayerManager result.
 - No public physical-head-unit Android Auto session was found.

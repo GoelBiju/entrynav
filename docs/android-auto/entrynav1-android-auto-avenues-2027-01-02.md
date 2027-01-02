@@ -13,6 +13,13 @@ deprioritised. The primary route uses only the existing Android phone, the
 head unit's USB host port, display, audio and input. CCPA remains a protocol
 and software reference.
 
+**P0 update (2027-01-02):** the current `en1_aa` client and a real Samsung
+SM-S928B in IDEmu negotiated **H.264 Baseline Profile 3.1, 800×480, CAVLC,
+no 8×8, no B frames**, inside the measured T20 decoder envelope. The map and
+music UI was visible in the emulated HMI and returned to the stock menu on
+stop. The profile question is resolved for this phone/Android Auto version;
+physical USB/NVOMX/audio/display validation is still pending.
+
 ## Verdict
 
 **No — for an Android Auto owner, the CarPlay project should not be the lead
@@ -35,8 +42,8 @@ QEMU is valuable as a development harness. It is not a substitute for the
 head-unit gate. The earlier statement that no public original-HMI EntryNav1
 emulator existed is now superseded: `SirNumb/IDEmu` has a public EntryNav1
 fork that boots the stock `HmiMain3D` in QEMU from user-supplied firmware, and
-the author reports a real Android phone session against it. That is still an
-isolated emulator, not physical USB/display/audio hardware.
+the author reports and we reproduced a real Android phone session against it.
+That is still an isolated emulator, not physical USB/display/audio hardware.
 
 ## Evidence map
 
@@ -128,9 +135,9 @@ Why this is the best lead:
 - It avoids extra Carlink hardware if it works.
 
 Its main risk is that **nothing has run on a physical EN1 head unit**. The
-public evidence is an author-reported real Samsung phone session against
-IDEmu's emulated stock HMI. The QEMU/IDEmu path depends on host GLES, virtual
-serial, simulated audio and simulated vMOST.
+public evidence includes the author's and our real Samsung phone sessions
+against IDEmu's emulated stock HMI. The QEMU/IDEmu path depends on host GLES,
+virtual serial, simulated audio and simulated vMOST.
 
 First gate order:
 
@@ -156,13 +163,14 @@ Android Auto is more favourable here. Its head-unit video codec enumeration
 explicitly includes `MEDIA_CODEC_VIDEO_H264_BP`, and established AA
 implementations such as OpenAuto advertise H.264 Baseline. If `en1_aa`
 requests H.264 Baseline and the NVOMX path accepts the real stream, it may
-avoid software decoding entirely. The repository also contains an OpenH264
-path for cases where the phone sends a harder profile or hardware decode is
-unusable. The first real session should capture the SPS/PPS and record which
-decoder path (NVOMX or OpenH264) actually ran and at what frame rate. Do not
-assume the CarPlay software-decoder requirement automatically applies to
-Android Auto, and do not assume the hardware path works until that capture
-exists.
+avoid software decoding entirely. The P0 real-phone IDEmu run confirmed that
+the tested phone/version does request **Baseline 3.1, CAVLC, no 8×8, no B
+frames**; it produced 1,476 picture starts in a 1,047,601-byte dump. Thus the
+first car run is no longer a search for the phone's profile but a physical
+validation of the T20 NVOMX/display path. The repository also contains an
+OpenH264 path for other phones or if hardware decode is unusable. Do not
+assume the CarPlay software-decoder requirement applies to Android Auto, and
+do not assume the hardware path works until the car returns correct frames.
 
 The full [EntryNav-Research issue #4](https://github.com/salihsavuran/EntryNav-Research/issues/4)
 thread, reviewed on 2027-01-02, adds context rather than a physical AA result:

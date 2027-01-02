@@ -32,6 +32,13 @@ the author reports a real Android phone session against it. Physical-unit
 USB, decoder, ALSA and display timing remain unproven. See the
 [Android Auto avenues analysis](android-auto/entrynav1-android-auto-avenues-2027-01-02.md).
 
+**2027-01-02 P0 result:** our IDEmu run with the current `en1_aa` release
+and a real Samsung SM-S928B (Android 17, Android Auto 18.2.664664-release)
+captured H.264 **Baseline Profile 3.1, 800×480, CAVLC, no 8×8, no B frames**
+(1,476 picture starts; ffprobe agrees). The AA map/music UI was visible on the
+emulated HMI and the stock menu returned on stop. This is real-phone/emulated
+HMI evidence; physical USB, NVOMX, audio and car display remain untested.
+
 **Scope:** the repositories identified as the primary projects:
 
 - `SirNumb/entrynav1-android-auto` (Android Auto);
@@ -100,7 +107,7 @@ already “tested and valid” needs narrowing.
 | Repository | What it is | Strongest evidence | Current limit |
 |---|---|---|---|
 | `entrynav-dev/entrynav1-carplay` | GPL-3 source for wired CarPlay on 130.026.001; current repository | **Physical-car report (2027-01-02):** audio, responding volume, moving video and iDrive input together for ~4 min at 15 fps/2 threads on one F31. **2027-01-01:** clean video/input for ~45 min at 20 fps/2 with audio null | AuxIn 24.0C replacement and big-endian bridge used in the best run are not in the repo; public vmost_bridge still old LE; non-persistent; 4 min only; not completely fluid; CM-table transition/open points; proprietary daemon/HMI plugin missing; no voice/calls/camera validation |
-| `SirNumb/entrynav1-android-auto` | Source mostly Unlicense (the `micro_aap` dependency is GPL-3.0), native C Android Auto client and QEMU/IDEmu setup | **Emulated HMI with real phone (author report):** stock HMI, ILM/most/GL shims, mbedTLS/TLS, OpenH264 software path and NVOMX build; PR #2 merged, host tests and `v0.1.1-alpha` binaries published. The author reports a Galaxy Z Flip5 AA session in IDEmu with 420-456 H.264 NALs, Waze/Spotify and focus-ring input | **No physical head-unit result.** Real USB AOA, T20 NVOMX, ALSA/vMOST, microphone, live LayerManager, camera and timing remain untested; QEMU/IDEmu scripts were not checked in PR #2 |
+| `SirNumb/entrynav1-android-auto` | Source mostly Unlicense (the `micro_aap` dependency is GPL-3.0), native C Android Auto client and QEMU/IDEmu setup | **Emulated HMI with real phones:** the author reports a Galaxy Z Flip5 IDEmu session; our P0 with a Samsung SM-S928B and AA 18.2.664664-release showed the map/music UI and captured Baseline Profile 3.1, 800×480, CAVLC, no 8×8/B frames. PR #2 merged, host tests and `v0.1.1-alpha` binaries published | **No physical head-unit result.** Real USB AOA, T20 NVOMX, ALSA/vMOST, microphone, live LayerManager, camera and timing remain untested; QEMU/IDEmu scripts were not checked in PR #2 |
 | `Tsherkin/bmw-entrynav-android-auto` | Conservative offline native AA receiver | PC and public ARM QEMU: encrypted session, 60 generated frames, input/focus/shutdown | Synthetic peer; no live phone, stock display, audio or vehicle |
 | `mathisverleye02-arch/MINI-EntryNav1-CarPlay` | CarPlay protocol/authentication lab for 000019F7 | Real iPhone reached the CarKit authentication-certificate request; ARM/QEMU USB/video tests | No certificate supplied, no projection; paused; do not transfer to the 00001703/000019FA branches without checking |
 | `alpgucuk/entrynav1-surface-adapter` | RGBA-to-surface adapter with ILM/EGL seam | Host trace and external-plugin conformance; open review fixes | No real EntryNav1 HMI, no live LayerManager IDs; not hardware tested |

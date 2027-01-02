@@ -1548,9 +1548,11 @@ review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-revi
   not as a primary route.
 - Discrepancy logged: a 2026-12-31 maintainer comment says the client sends a
   graceful `ByeByeRequest`, but the current README and source say `micro_aap`
-  has no call for it and only observe a phone-initiated goodbye. The lifecycle
-  test now requires an explicit shutdown/reconnect check. This does not
-  change the next decoder/USB car test.
+  has no call for it and only observe a phone-initiated goodbye. The later P0
+  run logged `sending graceful ByeByeRequest`, so the comment is confirmed
+  for the release and the README is stale. The lifecycle test still requires
+  a physical USB shutdown/reconnect check. This does not change the next
+  decoder/USB car test.
 
 ## 2027-01-02 — IDEmu EntryNav1 P0 environment reaches stock HMI
 
@@ -1567,3 +1569,25 @@ review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-revi
 - No Android phone was connected to ADB at this point, so the real-phone
   `EN1_AA_DUMP_H264` capture did not start. This is local emulator evidence,
   not a vehicle or physical-AA result.
+
+## 2027-01-02 — Real-phone Android Auto profile captured in IDEmu
+
+- Connected a Samsung SM-S928B (Android 17, Android Auto
+  18.2.664664-release) to the P0 IDEmu environment over wireless ADB and
+  started Android Auto's developer head-unit server. The current
+  `v0.1.1-alpha` software `en1_aa` client completed service discovery and
+  opened the video, input, microphone, Bluetooth and audio channels.
+- The stock HMI was replaced by the Android Auto map/music UI at 800×480.
+  After stopping the client, the stock HMI menu returned. The shutdown log
+  contained `[AA] sending graceful ByeByeRequest`, so the README's "No
+  goodbye to the phone" limitation is stale for this release.
+- The captured H.264 dump is 1,047,601 bytes with 1,478 NAL units / 1,476
+  picture starts: 1 IDR/I, 1,475 P and no B slices. SPS/PPS parsing and
+  ffprobe both report **H.264 Baseline Profile 3.1, profile_idc 66,
+  constraint flags 0x80, 800×480, CAVLC, 8×8 mode off**. The analyzer
+  classifies it as inside the measured T20 decoder envelope.
+- Scope: this is real-phone/emulated-HMI evidence. It does not test physical
+  USB AOA, the T20 NVOMX decoder, real ALSA/vMOST audio, live LayerManager,
+  camera priority or car safety. It does remove "which profile does the
+  phone send?" as an unknown for this phone/AA version and makes the P1 car
+  hardware-decode test worthwhile.

@@ -48,8 +48,10 @@ owner's car. This repository is the evidence, hazard and recovery record.
 > **CarPlay and Android Auto (2027-01-02):** CarPlay recorded a short live
 > run with audio, volume, moving video and iDrive input together, but the
 > helper code used for it is not published. Android Auto has no physical-car
-> result yet; the primary route is the direct-wired `SirNumb` client, with the
-> public IDEmu environment as the pre-car testbed. See the
+> result yet; its real-phone pre-car capture in IDEmu produced H.264 Baseline
+> Profile 3.1 (800×480, CAVLC, no 8×8/B frames), inside the measured T20
+> decoder envelope. The primary route is the direct-wired `SirNumb` client.
+> See the
 > [CarPlay index](docs/carplay/README.md) and
 > [Android Auto index](docs/android-auto/README.md).
 
@@ -145,6 +147,7 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2027-01-02 | **CarPlay live run: audio, volume, video and input together.** The F31 run used 15 fps/two threads, ALSA/JACK, the AuxIn 24.0C replacement/F4/CM chain and the RHMI proxy plus big-endian E5 bridge. | Short (~4 minute) run; not completely fluid; helper source unpublished and chain non-persistent. The public GPL HAL is a separate, not-end-to-end-tested route. See the [CarPlay index](docs/carplay/README.md) and [next actions](docs/carplay/entrynav1-carplay-next-actions-2027-01-02.md). |
 | 2027-01-02 | **Android Auto: no-new-hardware route and public IDEmu environment.** Direct wired AA via `SirNumb` is the primary route; Tsherkin is the offline test/pixel reference. The public IDEmu EntryNav1 fork runs the stock HMI and the author reports a real Samsung phone session there. CCPA/Carlink is reference-only because it requires a dongle. | No physical Android Auto result. Real USB AOA, NVOMX, ALSA, display timing and camera remain unverified. See the [Android Auto index](docs/android-auto/README.md). |
 | 2027-01-02 | **Android Auto car test prepared, not run.** H.264 dump analysis, decoder test procedure and wider car-validation matrix were added. | The next car session tests USB/decoder baseline; the plan explicitly avoids conflating a decoded-frame log with correct pixels, visible display, audio or safety. See the [hardware test plan](docs/android-auto/entrynav1-android-auto-hardware-test-plan-2027-01-02.md). |
+| 2027-01-02 | **Real Android Auto phone captured in IDEmu.** The current `en1_aa` client with a Samsung SM-S928B (Android 17, AA 18.2.664664-release) received Baseline Profile 3.1, 800×480, CAVLC, no 8×8, no B frames. The dump has 1,476 picture starts (1 IDR, 1,475 P); ffprobe agrees. Android Auto's map/music UI was visible on the emulated HMI and the stock menu returned on stop. | Real-phone/emulated-HMI evidence only; physical USB AOA, NVOMX, pixels and car display remain untested. The profile result means the car hardware-decode test is now a validation, not a profile search. See the [Android Auto index](docs/android-auto/README.md). |
 
 **Bottom line:** the EVFS route is now live-tested on the project car as well
 as reported by two earlier developer units. The run restored stock EVFS,
