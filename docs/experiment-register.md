@@ -14,9 +14,11 @@ mode audit and an unchanged 24-entry SVK. Debug SSH operated under stock
 `debug_mode_manager-3.9.0` with switch `04 86` and survived a later reboot. On
 2027-01-02 the captured original switch `08 24` was restored; OBD SSH and DLT
 closed and the car was left in field mode. A KISU-installed udev runner was
-verified in that field state. Controlled cold-power-loss persistence, final
-CheckMemory, failed-flash brick recovery and KISU installation starting from
-field mode remain open.
+verified in that field state. The USB debug-restoration branch, a KISU
+debug-switch payload and a clean field-mode KISU installation of the hook were
+then verified; the car was returned to field mode after the final test.
+Controlled cold-power-loss persistence, final CheckMemory and failed-flash
+brick recovery remain open.
 
 Two developer units (the original bench unit and a second F31 car) supply the
 independent reports. The second car showed that the raw flash overwrites
@@ -637,10 +639,13 @@ An in-band USB command runner was demonstrated on 2027-01-02: KISU wrote an
 existing udev rule, the rule survived a reboot and executed a script from a
 FAT32 stick as root. The install ran under deliberate debug mode; after the
 original switch was restored, the installed runner was verified in field mode
-with OBD SSH and DLT closed. KISU installation starting from field mode, the
-KISU debug-switch payload and the USB debug-restoration branch remain open. The
-built-in Wi-Fi AP also failed a second explicit-AP-MAC client test and appears
-antenna-dependent. See the
+with OBD SSH and DLT closed. The USB debug-restoration branch and a KISU
+debug-switch payload both restored debug mode from field mode. With the
+original 96 rule in place, KISU installed the hook again from field mode; it
+ran a stick script as root after one manual restart. The abort-only package
+needed two **Update** selections. Cold-power persistence, final CheckMemory
+and failed-flash recovery remain open. The built-in Wi-Fi AP also failed a
+second explicit-AP-MAC client test and appears antenna-dependent. See the
 [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 `kisurecovery` is now available and confirms root script execution

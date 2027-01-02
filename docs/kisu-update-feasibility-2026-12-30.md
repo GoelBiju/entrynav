@@ -1,7 +1,8 @@
 # KISU update path: pre-verification extraction assessment (130.026.001)
 
 **Date:** 2026-12-30 (external observation and live USB verification added
-2027-01-01; field-mode runner verification added 2027-01-02)
+2027-01-01; field-mode runner, recovery and clean-install verification added
+2027-01-02)
 **Status:** static analysis of the exact AppFS/EVFS binaries, followed by a live
 root-level overwrite on the project car. The harmless marker test and final
 payload are recorded in the separate
@@ -40,10 +41,19 @@ installed. The test was
 observed while the car was deliberately in debug mode from the earlier EVFS
 work. On 2027-01-02 a KISU-delivered udev rule survived a reboot and provided a
 batch all-USB root command runner; after the original switch was restored, the
-installed runner was verified in field mode with OBD SSH/DLT closed. KISU
-installation starting from field mode, the KISU debug-switch payload and the
-USB debug-restoration branch remain untested. See the public
+installed runner was verified in field mode with OBD SSH/DLT closed. A USB
+restore-debug branch and a KISU debug-switch payload then returned debug mode
+from field mode. With the original 96 rule in place, KISU installed the hook
+again from field mode and it ran a stick script as root after one manual
+restart. See the public
 [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+
+**Test-package limits (2027-01-02):** in the rule-install test, KISU's
+signature stage ran twice. The first **Update** selection left only the SWIP
+symlink; a second selection processed both entries and wrote the target. KISU
+then failed XML/schema validation and recorded `Aborting installation`. It
+did not reboot. The new udev rule and switch state were active only after a
+manual head-unit restart.
 
 A second, potentially stronger primitive exists in the EVFS recovery program:
 `/sbin/kisurecovery` runs as root and contains explicit script-invocation code
@@ -299,20 +309,20 @@ package would be useful as a format sample, and it should remain private.
 
 ## Recommended next steps
 
-1. **Finish the USB-controlled debug-state transition.** The original
+1. **Validate cold-power persistence and final health checks.** The original
    `08 24` switch was restored through the debug root shell on 2027-01-02 and
-   the resulting field mode verified. A KISU payload that overwrites
-   `/var/opt/firewall/switch` with `04 86`, and the untriggered USB
-   `restore-debug` branch that does the same, remain untested and need a
-   documented recovery path.
-2. **Extend the no-extra-hardware shell transport.** An existing udev rule
+   the resulting field mode verified. A USB `restore-debug` branch and a KISU
+   payload then restored debug mode; the car was returned to field mode after
+   the final test. Controlled cold-power persistence, final CheckMemory and
+   failed-flash recovery remain untested.
+2. **Harden the no-extra-hardware shell transport.** An existing udev rule
    overwritten through KISU was demonstrated on 2027-01-02 as an all-USB batch
    root command runner: it survived a reboot and executed a script from a
-   FAT32 stick as root. The install and reboot test ran in deliberate debug
-   mode; after the original switch was restored, the installed runner was
-   verified in field mode with OBD SSH/DLT closed. The remaining gate is KISU
-   installation starting from field mode, a recovery test and hardening the
-   runner; it is not an interactive PTY. The built-in `uap0` Wi-Fi AP was tested
+   FAT32 stick as root. After the original 96 rule was restored, the car was
+   booted into field mode and KISU installed the hook again; it ran a stick
+   script as root after one manual restart. The abort-only package needed two
+   **Update** selections. Remaining work is reliability/cleanup and hardening
+   the runner; it is not an interactive PTY. The built-in `uap0` Wi-Fi AP was tested
    again with an explicit AP MAC and remained invisible; it is antenna-dependent
    and was closed for this car. Any change needs reversible tests with a backup
    of every modified file.

@@ -352,7 +352,7 @@ boundary.
 
 | Question | Best next work |
 |---|---|
-| Can a stock unit be rooted from a USB stick? | KISU SWIP trigger/extraction harness, then controlled bench tests; see the USB repository |
+| Can a stock unit be rooted from a USB stick? | USB-only root command access and a clean field-mode KISU install of the udev hook were demonstrated on the project car; a never-modified stock unit and cold-power persistence remain untested. See the USB repository |
 | What new service-level candidates exist? | Static review of root NATP (2011/6010), WiCoME `scp` (2021), DLT 2.9.0 (3490) and the wider debug `usbDLink0` profile; no live fuzzing |
 | Can the current car return to field mode? | Returned to field mode on 2027-01-02 by restoring the captured `08 24` switch; OBD SSH and DLT closed and the KISU-installed USB runner was verified there. Next: controlled cold-power loss and final CheckMemory |
 | Can a failed flash be recovered? | Use the completed private partition backups as evidence, then prove a restore procedure on a spare |

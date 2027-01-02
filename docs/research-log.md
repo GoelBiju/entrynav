@@ -1370,6 +1370,51 @@ car; it remains optional only on cars known to have the Wi-Fi antenna.
   of the already-installed runner without ENET root.
 - The owner chose to leave the car in field mode. KISU installation starting
   from field mode, the KISU debug-switch payload, the USB debug-restoration
-  branch and a full failed-flash/cold-power recovery test remain untested. The
-  channel is batch-style, not an interactive PTY. The live KISU payloads,
-  stick scripts and vehicle-specific evidence stay private.
+  branch and a full failed-flash/cold-power recovery test were still untested
+  at this point; the subsequent tests are recorded below. The channel is
+  batch-style, not an interactive PTY. The live KISU payloads, stick scripts
+  and vehicle-specific evidence stay private.
+
+## 2027-01-02 — USB debug recovery, KISU switch payload and clean field-mode install
+
+- **USB restore-debug branch verified.** Starting in field mode with switch
+  `08 24` and OBD SSH/DLT closed, inserting the stick with a `restore-debug`
+  marker made the installed udev hook write `04 86`, verify the bytes, record
+  `uid=0(root)`, consume the marker and reboot. The head unit returned in
+  debug mode with root SSH and DLT open. The stick output showed
+  `switch_b64=BIY=` after the reboot, the marker became
+  `restore-debug.used`, and no reboot loop occurred. This recovery path
+  requires an already-installed hook.
+- **KISU debug-switch payload verified from field mode.** A KISU package
+  containing a symlink to `/var/opt/firewall/switch` and inline bytes `04 86`
+  was processed while the car was in field mode. After two **Update**
+  selections and a manual restart, the switch read `BIY=`, OBD SSH/DLT were
+  open and the boot history showed the field boot with `switch_b64=CCQ=`
+  followed by the debug boot with `switch_b64=BIY=`. No `restore-debug` marker
+  was present and the earlier USB recovery proof was unchanged, so this write
+  came from KISU.
+- **Clean field-mode KISU install verified.** The original 581-byte
+  `/etc/udev/rules.d/96-ethDLink.rules` was restored from the verified backup,
+  the switch was set to `08 24`, and the car was booted back into field mode
+  with no USB hook. KISU then overwrote the 96 rule from that field-mode
+  start. After one manual head-unit restart, the new hook executed a stick
+  script as root in field mode; the stick output showed `uid=0(root)` and
+  `switch_b64=CCQ=`. The installed rule was 1294 bytes and matched the known
+  hook payload, while the original backup was unchanged. The switch-history
+  log had no line from the clean field-mode boot before KISU, then the
+  post-install field boot and the later debug boot, confirming that the hook
+  was absent before the installation. The car was returned to field mode
+  after verification.
+- **Abort-only package limits.** In the rule-install test, the first
+  **Update** selection left only the SWIP symlink; a second selection
+  extracted both entries and wrote the target. KISU then failed XML/schema
+  validation and recorded `Aborting installation`; it did not reboot. The
+  installed rule and switch state became active only after a manual head-unit
+  restart. This is a property of the test flow, not a normal signed update.
+  The live payloads, stick scripts and vehicle-specific evidence stay private.
+- **State after these tests.** The car was left in field mode with the
+  original `08 24` switch, OBD SSH (22) and DLT (3490) closed, UDS discovery
+  working, and the KISU-installed udev hook present. The stick holds the
+  instrumented runner and proof files, with no KISU package left on it.
+  Cold-power persistence, final CheckMemory and failed-flash recovery remain
+  untested.
