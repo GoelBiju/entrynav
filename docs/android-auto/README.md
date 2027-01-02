@@ -92,6 +92,9 @@ Display, input, audio and safety follow in the order shown by the
 - [P0 real-phone capture in IDEmu](p0-idemu-real-phone-2027-01-02.md)
   — sanitized evidence: Baseline profile, SPS/PPS, frame counts and shutdown
   behavior. Raw frames and UI screenshots remain private.
+- [Upstream refresh before the car test](entrynav1-android-auto-upstream-refresh-2027-01-02.md)
+  — changed and unchanged repositories, new issues and releases, and why P1
+  still uses the same release and kit without any flash or plugin install.
 
 The transfer-only test kit (release binaries, probe, analyzer and plans)
 lives outside this repository; binaries are not committed to the public
@@ -169,3 +172,14 @@ source-level changes to decoder/display code.
   `[AA] sending graceful ByeByeRequest`, confirming that the release attempts
   a graceful goodbye. The README's “No goodbye to the phone” limitation is
   stale for this binary. Physical USB shutdown/reconnect remains a car test.
+- **2027-01-02:** pre-car refresh found no new AA commits, release or merged
+  PR, and no new IDEmu main or physical-car AA evidence. The new AA issue #4
+  concerns a non-nav `130.008` SWFL set and does not match this car's
+  `130.026.001` environment. CarPlay issues #6/#7 are a tester offer and a
+  stock USB-media report, not projection results. BimmerSLO v1.7.8 adds
+  unlock logging on top of recent SSH/flash safety fixes, but its
+  white-screen report is still open; its tooling is not part of the AA
+  session. The unsigned
+  `entrynav-tools` app manager is likewise excluded from the `/tmp` test.
+  The kit and P1 plan are unchanged. See the
+  [upstream refresh](entrynav1-android-auto-upstream-refresh-2027-01-02.md).

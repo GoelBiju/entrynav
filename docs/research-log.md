@@ -1668,3 +1668,33 @@ review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-revi
   packaging be appropriate. No helper was written or installed.
 - This was documentation-only work. No car, phone, network or USB action was
   performed, and the car remains in its previously recorded field-mode state.
+
+## 2027-01-02 — Android Auto upstream refresh before the car test
+
+- Rechecked the public GitHub state after P0 and before a physical AA session.
+  `SirNumb/entrynav1-android-auto` main and `v0.1.1-alpha` are unchanged, with
+  no new merged PR. Its open PR #3 reports fatal signals rather than adding
+  it to the release. IDEmu main, CarPlay main, Tsherkin and the EN1
+  reverse-engineering repository are also at the previously reviewed heads.
+  Fork checks found no changed AA implementation or new physical-car result.
+- New SirNumb AA issue #4 asks about a non-nav `130.008` IDEmu SWFL set
+  (`0000225D` versus `0000225e`). The target's `130.026.001` environment uses
+  the four-SWFL set already built and booted in P0, so this does not change
+  the car test.
+- New CarPlay issues #6 and #7 are an F46 non-nav owner offering tests and an
+  F48 `130.006.007` owner reporting stock USB music/album-art behavior. Neither
+  reports wired CarPlay, Android Auto or a new code change.
+- BimmerSLO's current release is v1.7.8 (`3cdb04b4`), replacing v1.7.7. It
+  adds a regular log and, when available, a Wireshark `pcapng` trace per
+  unlock attempt. The v1.7.7 SSH-already-open confirmation and v1.7.6
+  2,043-byte-node fix remain. This is EVFS/SSH tooling only; its open
+  white-screen/boot-loop issue remains unresolved. The car remains in field
+  mode, and restoring debug root is still a separate step from the AA test.
+- `entrynav-tools` added an unsigned root-run HMI-plugin install engine
+  (`b5b06ec`). It requires existing root, installs only HMI-plugin packages and
+  has not been validated through a car reboot. It is not an AA installer and
+  is excluded from the first `/tmp` AA session.
+- The P1 binaries and kit are unchanged: all kit checksums verify and 26
+  tests pass. This was a documentation-only review; no car, head unit, phone,
+  network or USB action was performed. Details are in the
+  [Android Auto upstream refresh](android-auto/entrynav1-android-auto-upstream-refresh-2027-01-02.md).
