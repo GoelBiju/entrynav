@@ -1630,3 +1630,41 @@ review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-revi
 - No app catalog, host Apps page, package signature, service-bundle installer,
   USB app trigger or car-side Apps page was implemented by this record. No
   car, head unit, phone or USB action was performed.
+
+## 2027-01-02 — Internet, Wi-Fi RF path and Bluetooth access assessed offline
+
+- Added [connectivity-and-Bluetooth-access-2027-01-02.md](connectivity-and-bluetooth-access-2027-01-02.md)
+  to separate three questions that had been conflated: headunit internet
+  through the TCB, the failed built-in Wi-Fi AP, and a possible Bluetooth
+  shell.
+- TCB finding: the live `ecm0` interface and `PKTCB` configuration point to a
+  real telematics modem, but the captured state had no TCB default route or
+  active NAT chains. The `/var` provisioning is BMW service-oriented, not a
+  consumer internet APN. The TCB is a separate ECU with its own SIM and
+  authorisation, so headunit root can add routes/NAT but cannot create a
+  general internet bearer. Do not probe `/dev/ttyTCM0` with arbitrary AT
+  commands because of the eCall/BMW Assist role. The decisive future test is
+  one temporary public-IP route through `160.48.199.226` after opening the
+  normal online service, then removing it.
+- Wi-Fi finding: the Marvell SD8688-B1 radio starts its BSS and advances its
+  transmit counter, but no client saw the network. The "antenna A/B" setting
+  is software-only. Same-module public data and the retained EN1 RFQ text
+  ("Wi-Fi deleted" and no external WLAN connector) make a missing or
+  ineffective antenna/RF path the leading explanation; it is not a physically
+  confirmed diagnosis. This does not provide an internet upstream and station
+  mode remains untested.
+- Bluetooth finding: Bluetooth is not the CarPlay or Android Auto session
+  transport. Both use USB for wired projection and Wi-Fi for wireless
+  projection; Bluetooth handles discovery/setup and some call/control
+  functions. The current CarPlay live success remains on an F31 and Android
+  Auto has no physical-car test.
+- SSH-over-Bluetooth idea: a KISU-installed helper could start `sshd` once a
+  PAN interface exists, but KISU cannot create the bearer. The image has
+  `bnep`, `PANU` and `pan0` configuration plus a `synflood-pan` chain, but no
+  BlueZ userland; the proprietary BSS stack owns the controller. The first
+  gate is whether enabling phone Bluetooth tethering (or the car's normal HMI /
+  coding) makes `pan0`/`bnep0` appear with an IPv4 address. If it does, a
+  temporary interface-specific SSH test can follow; only then would KISU
+  packaging be appropriate. No helper was written or installed.
+- This was documentation-only work. No car, phone, network or USB action was
+  performed, and the car remains in its previously recorded field-mode state.
