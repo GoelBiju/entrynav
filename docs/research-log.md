@@ -1440,3 +1440,89 @@ car; it remains optional only on cars known to have the Wi-Fi antenna.
   USB stick in the car, and OBD SSH/DLT closed. The earlier EVFS/coding/SVK
   restore remains in place. The proposed E-Sys factory-image flash was not
   performed.
+
+## 2027-01-02 — CarPlay best run and Android Auto route/test preparation
+
+The CarPlay and Android Auto work has its own directories and indexes:
+[`docs/carplay/`](carplay/README.md) and
+[`docs/android-auto/`](android-auto/README.md). The cross-project evidence
+review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-review-2027-01-01.md).
+
+### CarPlay
+
+- The current repository is `entrynav-dev/entrynav1-carplay` (renamed from the
+  earlier `entrynav-carplay`/`ENTRY_NAV1-CARPLAY` names), main `d6b19a0`.
+- A short 2027-01-02 live run on the F31 demonstrated audible CarPlay audio, a
+  responding volume knob, moving video and working iDrive input together for
+  the first time. It used 15 fps/two decoder threads, ALSA/JACK, the 24.0C
+  AuxIn replacement with CM `0x0100`/the F4 chain, `rhmi_proxy` and a
+  persistent big-endian E5 bridge. About 858 frames were decoded.
+- The run was not completely fluid and lasted only about four minutes. The
+  AuxIn 24.0C replacement and big-endian bridge are not in the public tree;
+  the tracked bridge still models the old little-endian layout. The chain is
+  non-persistent, the CM `0x0100`→`0xC7` transition and duplicate ResultAck
+  remain open, and voice/prompts/calls, camera priority, long sessions and
+  other units are untested. PR #2 (touch-loop/tool warning fixes) remains
+  open.
+- The previous 2027-01-01 run had already achieved about 45 minutes of clean
+  20 fps video and input with audio disabled. The earlier “no audio” status
+  is historical, not current. The public GPL `carplay-en1` HAL is still a
+  separate route and has not run end-to-end.
+- Details and prioritized work: [CarPlay index](carplay/README.md) and
+  [next actions](carplay/entrynav1-carplay-next-actions-2027-01-02.md).
+
+### Android Auto
+
+- Under the owner's **no-new-hardware** requirement, CCPA/Carlink and
+  aftermarket boxes were removed from the recommended routes; they remain
+  reference material only. The primary route is direct wired native Android
+  Auto on the existing phone and EntryNav1.
+- Primary implementation/upstream:
+  [`SirNumb/entrynav1-android-auto`](https://github.com/SirNumb/entrynav1-android-auto)
+  main `d8a035f`, `v0.1.1-alpha`. It supplies USB AOA, NVOMX and OpenH264
+  decoder builds, ALSA/microphone code, vMOST input, menu triggering,
+  reconnect and host tests. Its active contributor fork and open PR #3 add
+  fatal-signal reporting.
+- The target car's live boot confirms the Tegra 2/T20 family
+  (`tegraid=20.1.4.0.0`, machine `p852`). The CarPlay measurements remain the
+  direct decoder evidence: Baseline and Main/CAVLC decoded, while
+  Main/CABAC, High/CAVLC+8×8 and High/CABAC+8×8 were black. Android Auto can
+  advertise `MEDIA_CODEC_VIDEO_H264_BP`, so the physical AA test must capture
+  the real phone's SPS/PPS rather than assuming the CarPlay profile or a
+  software decoder requirement.
+- The public IDEmu EntryNav1 fork (`SirNumb/IDEmu`, commit `05ea53b`) boots
+  the stock HMI in an isolated QEMU guest with user-supplied firmware. The
+  author reports a real Samsung Galaxy Z Flip5 AA session there with
+  Waze/Spotify and focus-ring input. This is real-phone/emulated-HMI
+  evidence only, not physical USB AOA, NVOMX, ALSA/vMOST or display timing.
+- The full [EntryNav-Research issue #4](https://github.com/salihsavuran/EntryNav-Research/issues/4)
+  and [`Tsherkin/bmw-entrynav-android-auto`](https://github.com/Tsherkin/bmw-entrynav-android-auto)
+  were reviewed. Tsherkin provides the stronger offline pixel/focus test
+  oracle (60 generated 800×480 Baseline frames compared with FFmpeg,
+  fragmented encrypted transfers, display-focus release/reacquire), but its
+  ARM path is GStreamer 0.10 CPU decoding and it has no live phone, NVOMX,
+  audio or EN1 display result. It is a test reference and possible fallback,
+  not the primary hardware base.
+- Upstream decision: improve and upstream SirNumb rather than start another
+  receiver. Its active issues/PRs and target-specific code make it the best
+  base; its outstanding gaps are exactly the EN1 integration gates. The
+  main source caveat is that the referenced GPL `micro_aap` sources are not
+  in the repo/release and the `ref_limcet/custom_ui` public path did not
+  resolve. The exact source revision is needed before source-level rebuilds;
+  IDEmu's PolyForm Noncommercial code must stay out of the AA client tree.
+
+### Test preparation
+
+- Physical Android Auto testing is **not yet run**. The first car test is
+  USB/AOA plus decoder/stream capture, with the H.264 dump and logs; it is not
+  a claim of visible display, correct pixels, audio, input ownership or
+  safety.
+- The next sessions are sequenced in the
+  [car-validation matrix](android-auto/entrynav1-android-auto-car-test-matrix-2027-01-02.md):
+  decoder/transport, read-only display reconnaissance, visible display/focus,
+  input ownership, audio (targeting the A4A/JACK route), lifecycle,
+  RVC/PDC/warning priority and then performance/compatibility/install.
+- `tools/analyze_aa_h264_dump.py` parses the new AA H.264 dump and compares
+  its profile against the measured decoder envelope. Its offline tests pass.
+  No car, phone or vehicle was contacted during these reviews or the test
+  preparation.

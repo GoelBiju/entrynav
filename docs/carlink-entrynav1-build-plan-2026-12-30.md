@@ -9,6 +9,12 @@
 > physical-car/phone result. The architecture and gates below remain valid;
 > use the review for current repository status.
 
+> **Update 2027-01-02:** the owner narrowed the goal to no purchased hardware.
+> CCPA/Carlink is therefore reference material only and is no longer a
+> recommended fallback. The current Android Auto route, evidence and test plan
+> are in the [Android Auto index](android-auto/README.md) and the
+> [avenues analysis](android-auto/entrynav1-android-auto-avenues-2027-01-02.md).
+
 **Status:** architecture and feasibility assessment only. No receiver has been
 built for EntryNav1 and no phone/projection test was run as part of this
 assessment. The SSH, EVFS and direct-wired CarPlay work behind it is described

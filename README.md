@@ -44,6 +44,14 @@ owner's car. This repository is the evidence, hazard and recovery record.
 > "110"-label/`130_026_001` binary match but no third SSH flash; its USB-SWIP
 > observation conflicts with our KISU USB scan evidence. See the
 > [on-car update review](docs/xander-on-car-update-2027-01-01.md).
+>
+> **CarPlay and Android Auto (2027-01-02):** CarPlay recorded a short live
+> run with audio, volume, moving video and iDrive input together, but the
+> helper code used for it is not published. Android Auto has no physical-car
+> result yet; the primary route is the direct-wired `SirNumb` client, with the
+> public IDEmu environment as the pre-car testbed. See the
+> [CarPlay index](docs/carplay/README.md) and
+> [Android Auto index](docs/android-auto/README.md).
 
 ## Implementation
 
@@ -134,6 +142,9 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 | 2027-01-01 | **KISU USB root file-write exploit demonstrated.** A specially shaped PAX `UPDxxxxx.bin` reached KISU's SWIP signature-extraction stage. Two distinct SWIP IDs selected both a symlink and a hardlink-with-data entry; libarchive 2.8.4 options `0xE7` followed the symlink and replaced an existing root-owned `/var/tmp` marker. KISU then aborted due to the invalid SWIP manifests. No update or SWUP was installed. | First live USB-only root write on the car, performed while it was deliberately in debug mode for observation. Remaining gates: final `/var/opt/firewall/switch` write and reboot, stock/field-mode operation, and a USB-only or built-in-WiFi interactive shell. See the [public exploit report](usb-research/docs/kisu-root-file-write-2027-01-01.md). |
 | 2027-01-01 | **Private system backup completed (critical set).** Sixteen verified captures cover the eMMC header/boot areas, p1-p6 excluding navigation data, both NAND firmware volumes and a logical rootfs. NAND OOB for mtd2/mtd3 was unavailable; the 26 GB navigation partition remains deferred. | Preserves the stock firmware, writable/debug state and KISU/AppFS content before further tests. This is backup evidence, not a tested restore. See the [backup record](docs/private-backup-2027-01-01.md). |
 | 2027-01-02 | **USB recovery, KISU switch write and clean field-mode install verified.** Starting from field mode, inserting the stick with a `restore-debug` marker made the installed udev hook write `04 86` and reboot into debug mode. A KISU payload also wrote the switch from field mode. After the original 96 udev rule was restored, KISU installed the hook from field mode; after one manual restart it ran a stick script as root. No update was installed. The test hook was subsequently removed and the original 96 rule restored. | Confirms a USB-only root command channel, its recovery branch and installation from field mode. The abort-only package required two **Update** selections and a manual head-unit restart. Cold-power persistence, final CheckMemory and failed-flash recovery remain open. See the [research log](docs/research-log.md). |
+| 2027-01-02 | **CarPlay live run: audio, volume, video and input together.** The F31 run used 15 fps/two threads, ALSA/JACK, the AuxIn 24.0C replacement/F4/CM chain and the RHMI proxy plus big-endian E5 bridge. | Short (~4 minute) run; not completely fluid; helper source unpublished and chain non-persistent. The public GPL HAL is a separate, not-end-to-end-tested route. See the [CarPlay index](docs/carplay/README.md) and [next actions](docs/carplay/entrynav1-carplay-next-actions-2027-01-02.md). |
+| 2027-01-02 | **Android Auto: no-new-hardware route and public IDEmu environment.** Direct wired AA via `SirNumb` is the primary route; Tsherkin is the offline test/pixel reference. The public IDEmu EntryNav1 fork runs the stock HMI and the author reports a real Samsung phone session there. CCPA/Carlink is reference-only because it requires a dongle. | No physical Android Auto result. Real USB AOA, NVOMX, ALSA, display timing and camera remain unverified. See the [Android Auto index](docs/android-auto/README.md). |
+| 2027-01-02 | **Android Auto car test prepared, not run.** H.264 dump analysis, decoder test procedure and wider car-validation matrix were added. | The next car session tests USB/decoder baseline; the plan explicitly avoids conflating a decoded-frame log with correct pixels, visible display, audio or safety. See the [hardware test plan](docs/android-auto/entrynav1-android-auto-hardware-test-plan-2027-01-02.md). |
 
 **Bottom line:** the EVFS route is now live-tested on the project car as well
 as reported by two earlier developer units. The run restored stock EVFS,
@@ -252,6 +263,10 @@ USB-only delivery is the next research track, recorded in [usb-research/](usb-re
   grades, success signals and stop conditions.
 - [MINI-EntryNav1-CarPlay assessment](docs/external-carplay-lab-assessment.md)
   — what the public CarPlay lab did and did not demonstrate.
+- [CarPlay research index](docs/carplay/README.md) — the latest live result,
+  unpublished helper dependencies and prioritized next actions.
+- [Android Auto research index](docs/android-auto/README.md) — current direct
+  AA route, IDEmu evidence, upstream decision and test documents.
 - [Carlink/CCPA build plan](docs/carlink-entrynav1-build-plan-2026-12-30.md)
   — why neither Carlink application binary is a drop-in, the direct-wired
   CarPlay alternative, and the gated design for a headless CCPA receiver.
@@ -285,6 +300,14 @@ docs/
   external-carplay-lab-assessment.md
   carlink-entrynav1-build-plan-2026-12-30.md
   entrynav1-project-review-2027-01-01.md
+  android-auto/
+    README.md
+    entrynav1-android-auto-avenues-2027-01-02.md
+    entrynav1-android-auto-hardware-test-plan-2027-01-02.md
+    entrynav1-android-auto-car-test-matrix-2027-01-02.md
+  carplay/
+    README.md
+    entrynav1-carplay-next-actions-2027-01-02.md
   live-evfs-run-2027-01-01.md
   live-root-audit-2027-01-01.md
   private-backup-2027-01-01.md
@@ -296,12 +319,14 @@ tools/
   evfs_patch_builder.py
   evfs_restore_kit.py
   hu_direct_probe.py
+  analyze_aa_h264_dump.py
   lzma1_noeos.c
   render_evfs_chain.py
 tests/
   test_evfs_patch_builder.py
   test_evfs_restore_kit.py
   test_hu_direct_probe.py
+  test_analyze_aa_h264_dump.py
 third_party/
   entrynav1-recon/
 reports/
@@ -315,6 +340,18 @@ EVFS builder there only creates an offline image file.
 
 The [EVFS exploit-chain diagram](docs/evfs-exploit-chain.png) is regenerated
 with `python3 tools/render_evfs_chain.py` (requires matplotlib).
+
+The Android Auto H.264 dump analyzer inspects `EN1_AA_DUMP_H264` captures
+without contacting a device or a network:
+
+```sh
+python3 tools/analyze_aa_h264_dump.py dump.h264
+python3 tools/analyze_aa_h264_dump.py dump.h264 --require-hw
+```
+
+It reports SPS/PPS profile, level, resolution, CAVLC/CABAC and 8×8 mode
+against the measured EntryNav1 hardware envelope. It is a syntax/profile
+check, not proof of decoded pixel correctness.
 
 The read-only inventory helper is the vendored, MIT-licensed
 [entrynav1-recon](third_party/entrynav1-recon/README.md) script:
