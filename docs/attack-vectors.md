@@ -627,7 +627,7 @@ The KISU path has now produced a live root-level file overwrite from USB on the
 project car, independent of the EVFS flash. The car was already in debug mode
 for observation, and the first write targeted only a harmless `/var/tmp`
 marker. The full chain and its remaining limits are in the
-[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+[KISU root file-write report](../usb-research/docs/kisu-root-file-write-2027-01-01.md).
 
 ### New public static findings — 130.x, not yet on-car
 
@@ -732,8 +732,8 @@ signature read and `Aborting installation`; no update was installed. The
 filter is regex-based and anchored, so raw `../` pathnames do not pass; the
 escape comes from the unchecked entry type and hardlink target. The raw DLT
 and vehicle-specific payloads remain private. The sanitized chain and generator
-are in the USB repository's
-[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+are in the
+[KISU root file-write report](../usb-research/docs/kisu-root-file-write-2027-01-01.md).
 
 ### Exact-binary confirmation — our inspection
 
@@ -1028,7 +1028,7 @@ among the software paths.
    [stock-restore method](evfs-stock-restore-2026-12-30.md) defines the unwind
    order; a brick-recovery test remains outstanding.
 3. USB-only delivery is the active follow-up track and now lives in
-   [entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+   [usb-research](../usb-research/README.md).
    The exact agent contains a root-owned libarchive extraction path with
    insecure traversal/symlink handling. Confirm the entry-name filter and
    pre-verification ordering in a disposable bench replica, then test only

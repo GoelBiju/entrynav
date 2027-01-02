@@ -296,7 +296,8 @@ against NATP, WiCoME, DLT or the speech/HMI services.
 
 1. **EVFS remains the working entry.** The root shell was obtained through it.
 2. **KISU remains the best USB-only lead**, but is still unproven and now has
-   its own repository and plan.
+   a dedicated [USB research record](../usb-research/README.md) and
+   [test plan](../usb-research/docs/kisu-usb-test-plan.md).
 3. **NATP and WiCoME `scp` are newly visible root-service candidates.** In the
    debug state they are allowed by base firewall chains and bound to all
    interfaces. They need static and isolated protocol review; no payload was

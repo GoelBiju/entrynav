@@ -5,8 +5,8 @@
 2027-01-02)
 **Status:** static analysis of the exact AppFS/EVFS binaries, followed by a live
 root-level overwrite on the project car. The harmless marker test and final
-payload are recorded in the separate
-[USB research repository](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+payload are recorded in the
+[USB root file-write report](../usb-research/docs/kisu-root-file-write-2027-01-01.md).
 The extracted binaries and raw vehicle evidence remain in ignored private
 storage.
 
@@ -47,7 +47,7 @@ from field mode. With the original 96 rule in place, KISU installed the hook
 again from field mode and it ran a stick script as root after one manual
 restart. The hook was subsequently removed and the original 96 rule restored.
 See the public
-[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+[KISU root file-write report](../usb-research/docs/kisu-root-file-write-2027-01-01.md).
 
 **Test-package limits (2027-01-02):** in the rule-install test, KISU's
 signature stage ran twice. The first **Update** selection left only the SWIP
@@ -87,7 +87,7 @@ The namespace detail (`bmw.com/2008/spc.data.swip`) remains useful test input.
 No SWIP/SWUP was present on the clean stick, `/tmp/kisu` stayed empty, and
 the extraction/control-command branch remains untested. See the
 [on-car update review](xander-on-car-update-2027-01-01.md) and
-[USB research test record](https://github.com/entrynav-dev/entrynav1-usb-research).
+[USB research record](../usb-research/README.md).
 
 ## Exact components recovered
 

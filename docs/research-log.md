@@ -1187,8 +1187,8 @@ operational.
 
 ## 2027-01-01 — USB-only research repository opened
 
-- Created and published
-  [entrynav-dev/entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+- Created and published the USB-only research repository (now
+  [usb-research/](../usb-research/README.md) in this repository).
 - The repository records the live KISU baseline, exact binary hashes, the
   menu-gated USB scan trigger, safety gates and a staged test plan. A
   credential-free SSH helper and offline tests are included; no credentials,
@@ -1272,8 +1272,8 @@ operational.
   KISU does scan the mounted USB path in this build. The previous on-car
   negative may reflect a different menu state or file layout.
 - This does not show a SWIP/SWUP extraction or a control-command path; no
-  update package was on the stick. The live record is in the public
-  [USB research repository](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/clean-usb-trigger-test-2027-01-01.md).
+  update package was on the stick. The live record is in the
+  [USB trigger test](../usb-research/docs/clean-usb-trigger-test-2027-01-01.md).
 
 ## 2027-01-01 — KISU USB root file write and USB-Ethernet reconnaissance
 
@@ -1300,7 +1300,7 @@ operational.
   was built and replayed against the exact libarchive source but has not been
   tested on the car. A stock/field-mode transition and a no-cable interactive
   shell remain open. Details:
-  [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+  [KISU root file-write report](../usb-research/docs/kisu-root-file-write-2027-01-01.md).
 - A debug-mode built-in ASIX AX88772B test adapter enumerated as USB
   `0b95:772b`, bound `edimax_asix`, was renamed to `usbDLink0`, and received
   `192.168.0.2/24`. It showed `NO-CARRIER` as expected without an Ethernet

@@ -31,8 +31,8 @@ v1.0.0 has offline-built images for `010_006_019` and `130_016_001`; only
 130.026.001 has boot evidence.
 
 All other exploit tracks remain secondary to the working EVFS route. USB-only
-delivery has its own repository and staged plan:
-[entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+delivery has a staged plan in the integrated research record:
+[usb-research](../usb-research/README.md).
 
 The first developer's public implementation at
 <https://github.com/BimmerSLO/entrynav1> is now v1.0.0 (`caa2486`). It includes
@@ -648,7 +648,7 @@ needed two **Update** selections. The test hook was later removed and the
 original 96 rule restored. Cold-power persistence, final CheckMemory and
 failed-flash recovery remain open. The built-in Wi-Fi AP also failed a
 second explicit-AP-MAC client test and appears antenna-dependent. See the
-[KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+[KISU root file-write report](../usb-research/docs/kisu-root-file-write-2027-01-01.md).
 
 `kisurecovery` is now available and confirms root script execution
 (`/usr/bin/timeout -t 120 /bin/sh`, `ExecuteScript`, `system()`), staging paths
@@ -733,7 +733,7 @@ through `do_mount_overlay`. Full details and hashes are in the
   original test plan is in the
   [KISU bench test plan](kisu-bench-test-plan-2026-12-30.md); the live outcome
   is in the
-  [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
+  [KISU root file-write report](../usb-research/docs/kisu-root-file-write-2027-01-01.md).
 
 ## Track S: SWFL re-signing and signed modified firmware
 
@@ -854,8 +854,8 @@ through `do_mount_overlay`. Full details and hashes are in the
    files, with an unchanged 24-entry SVK. The second developer car's F101
    `TYPE_46` placeholder remains an E-Sys/SVKManager question on that unit;
    the owner's car did not need it.
-4. USB-only delivery is now the active follow-up and has its own repository:
-   [entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
+4. USB-only delivery is now the active follow-up; the record is in
+   [usb-research](../usb-research/README.md).
    HFS+/CVE-2012-2319 remains parked pending a UART-equipped bench or emulated
    ARM32 test kernel. KISU/recovery, DLT/speech and media parsing remain
    independent tracks, with DLT now a debug-provisioned service rather than a

@@ -1,0 +1,35 @@
+# Credentials, keys and local configuration
+.env
+.env.*
+*.secret
+*password*
+*credential*
+*.pem
+*.key
+keys/
+l3_*.py
+entrynav1.ini
+
+# Proprietary firmware, update packages and vehicle data
+*.swfl
+*.swup
+*.swip
+*.bin
+*.dump
+*.raw
+PSdZData/
+psdzdata/
+backups/
+reports/private/
+captures/
+
+# Runtime and build output
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+build/
+dist/
+
+# OS noise
+.DS_Store
