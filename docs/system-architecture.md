@@ -354,7 +354,7 @@ boundary.
 |---|---|
 | Can a stock unit be rooted from a USB stick? | KISU SWIP trigger/extraction harness, then controlled bench tests; see the USB repository |
 | What new service-level candidates exist? | Static review of root NATP (2011/6010), WiCoME `scp` (2021), DLT 2.9.0 (3490) and the wider debug `usbDLink0` profile; no live fuzzing |
-| Can the current car return to field mode? | Restore the captured original switch snapshot and verify closed SSH/firewall; test controlled cold-power loss and final CheckMemory |
+| Can the current car return to field mode? | Returned to field mode on 2027-01-02 by restoring the captured `08 24` switch; OBD SSH and DLT closed and the KISU-installed USB runner was verified there. Next: controlled cold-power loss and final CheckMemory |
 | Can a failed flash be recovered? | Use the completed private partition backups as evidence, then prove a restore procedure on a spare |
 | Which kernel exposures remain? | HFS+ as the strongest known-CVE lead; needs UART/emulated kernel observability before hardware trials |
 | What is the long-term HUD/AA path? | After root, use the public EntryNav2/CarPlay/AA research; not an initial entry vector |

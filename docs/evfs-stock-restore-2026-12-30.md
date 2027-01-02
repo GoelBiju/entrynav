@@ -5,8 +5,10 @@
 2027-01-01 safety-pipeline run completed an automatic stock-EVFS restore,
 vehicle-coding restore and normal mode audit. This document's standalone
 method and offline kit were not that live pipeline, and a failed-flash recovery
-has still not been tested. The optional original-switch restore was not run on
-the car, so it remains in deliberate debug state. See the
+has still not been tested. The optional original-switch restore was outside
+that pipeline; it was later performed through the debug root shell on
+2027-01-02, after which the car was left in field mode with OBD SSH and DLT
+closed. See the
 [live run record](live-evfs-run-2027-01-01.md).
 
 ## Bottom line

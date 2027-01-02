@@ -1362,7 +1362,14 @@ car; it remains optional only on cars known to have the Wi-Fi antenna.
   file again showed `uid=0(root)`. The test and install were performed while
   the car was in deliberate debug mode, with OBD ENET root available as a
   fallback.
-- The remaining gate is a stock/non-debug validation of the KISU install and
-  runner with a recovery plan. The channel is batch-style, not an interactive
-  PTY, and the final debug-switch payload remains untested. The live KISU
-  payloads, stick scripts and vehicle-specific evidence stay private.
+- The original field switch `08 24` was then restored through the debug root
+  shell and the head unit rebooted. OBD SSH (22) and DLT (3490) closed while
+  UDS discovery remained reachable. The KISU-installed udev hook still ran the
+  stick script as `uid=0(root)` at boot; the stick output reported
+  `switch_b64=CCQ=` (base64 for `08 24`). This verified field-mode operation
+  of the already-installed runner without ENET root.
+- The owner chose to leave the car in field mode. KISU installation starting
+  from field mode, the KISU debug-switch payload, the USB debug-restoration
+  branch and a full failed-flash/cold-power recovery test remain untested. The
+  channel is batch-style, not an interactive PTY. The live KISU payloads,
+  stick scripts and vehicle-specific evidence stay private.

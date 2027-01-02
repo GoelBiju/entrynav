@@ -1,6 +1,6 @@
 # Experiment register
 
-**Date:** 2026-12-29 (updated 2027-01-01)
+**Date:** 2026-12-29 (updated 2027-01-02)
 
 This is the working list of experiments for the first-generation EntryNav1 in
 the owner's 2015 BMW 318d. It is a research plan, not a promise that any route
@@ -10,11 +10,13 @@ unit, not the daily driver.
 **Current stage:** on 2027-01-01 the EVFS route was exercised on the project's
 car. The safety-guarded BimmerSLO fork completed the live flash, automatic
 stock-EVFS restore, vehicle-coding restore, six-file `/coding` restore, normal
-mode audit and an unchanged 24-entry SVK. HMI and root SSH remain active in the
-deliberate debug state. A later normal reboot restored debug SSH with the
-switch still set to `04 86`. The captured original switch has not been
-restored; controlled cold-power-loss persistence, final CheckMemory and
-failed-flash brick recovery remain open.
+mode audit and an unchanged 24-entry SVK. Debug SSH operated under stock
+`debug_mode_manager-3.9.0` with switch `04 86` and survived a later reboot. On
+2027-01-02 the captured original switch `08 24` was restored; OBD SSH and DLT
+closed and the car was left in field mode. A KISU-installed udev runner was
+verified in that field state. Controlled cold-power-loss persistence, final
+CheckMemory, failed-flash brick recovery and KISU installation starting from
+field mode remain open.
 
 Two developer units (the original bench unit and a second F31 car) supply the
 independent reports. The second car showed that the raw flash overwrites
@@ -631,10 +633,12 @@ Signature helpers and A&S completion callbacks are separate from this
 scan/extraction chain. A live 2027-01-01 test confirmed extraction before
 signature acceptance: a crafted USB package replaced a root-owned `/var/tmp`
 marker and KISU then recorded `Aborting installation`. No update was installed.
-The final debug-switch write remains open. An in-band USB command runner was
-demonstrated on 2027-01-02: KISU wrote an existing udev rule, the rule survived
-a reboot and executed a script from a FAT32 stick as root. That run was under
-deliberate debug mode, so stock/non-debug validation remains open. The
+An in-band USB command runner was demonstrated on 2027-01-02: KISU wrote an
+existing udev rule, the rule survived a reboot and executed a script from a
+FAT32 stick as root. The install ran under deliberate debug mode; after the
+original switch was restored, the installed runner was verified in field mode
+with OBD SSH and DLT closed. KISU installation starting from field mode, the
+KISU debug-switch payload and the USB debug-restoration branch remain open. The
 built-in Wi-Fi AP also failed a second explicit-AP-MAC client test and appears
 antenna-dependent. See the
 [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
@@ -835,10 +839,10 @@ through `do_mount_overlay`. Full details and hashes are in the
    implementation now follows BimmerSLO's latest builder and `a44b39…` image.
 2. The owner's car has completed the guarded live flow with its own F15A,
    pre-flight complete backup, coding restore and normal mode verification.
-   Restore the captured original switch once research access is no longer
-   needed, then confirm SSH closes. Test controlled cold-power-loss persistence, final
-   CheckMemory and failed-flash recovery on a separate bench with a proven
-   restore.
+   The captured original switch was restored on 2027-01-02 and OBD SSH/DLT
+   closed, so the car is in field mode. Test controlled cold-power-loss
+   persistence, final CheckMemory and failed-flash recovery on a separate bench
+   with a proven restore.
 3. The live run restored stock EVFS, vehicle coding and all six `/coding`
    files, with an unchanged 24-entry SVK. The second developer car's F101
    `TYPE_46` placeholder remains an E-Sys/SVKManager question on that unit;

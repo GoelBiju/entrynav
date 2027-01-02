@@ -1,7 +1,7 @@
 # KISU update path: pre-verification extraction assessment (130.026.001)
 
-**Date:** 2026-12-30 (external observation added 2027-01-01; live USB
-verification added 2027-01-01)
+**Date:** 2026-12-30 (external observation and live USB verification added
+2027-01-01; field-mode runner verification added 2027-01-02)
 **Status:** static analysis of the exact AppFS/EVFS binaries, followed by a live
 root-level overwrite on the project car. The harmless marker test and final
 payload are recorded in the separate
@@ -38,8 +38,11 @@ root-owned `/var/tmp` marker. The placeholder SWIPs then failed XML/schema
 validation and KISU recorded `Aborting installation`; no update or SWUP was
 installed. The test was
 observed while the car was deliberately in debug mode from the earlier EVFS
-work. A stock/field transition, the final debug-switch write and a cable-free
-interactive shell remain untested. See the public
+work. On 2027-01-02 a KISU-delivered udev rule survived a reboot and provided a
+batch all-USB root command runner; after the original switch was restored, the
+installed runner was verified in field mode with OBD SSH/DLT closed. KISU
+installation starting from field mode, the KISU debug-switch payload and the
+USB debug-restoration branch remain untested. See the public
 [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 
 A second, potentially stronger primitive exists in the EVFS recovery program:
@@ -296,15 +299,19 @@ package would be useful as a format sample, and it should remain private.
 
 ## Recommended next steps
 
-1. **Finish the USB-controlled state change.** Build a payload that overwrites
-   `/var/opt/firewall/switch` with `04 86`, then validate the
-   stock/field-mode transition and recovery path. This is different from the
-   completed harmless-marker write and remains untested on the car.
-2. **Finish the no-extra-hardware shell transport.** An existing udev rule
+1. **Finish the USB-controlled debug-state transition.** The original
+   `08 24` switch was restored through the debug root shell on 2027-01-02 and
+   the resulting field mode verified. A KISU payload that overwrites
+   `/var/opt/firewall/switch` with `04 86`, and the untriggered USB
+   `restore-debug` branch that does the same, remain untested and need a
+   documented recovery path.
+2. **Extend the no-extra-hardware shell transport.** An existing udev rule
    overwritten through KISU was demonstrated on 2027-01-02 as an all-USB batch
    root command runner: it survived a reboot and executed a script from a
-   FAT32 stick as root, with the car in deliberate debug mode. The remaining
-   gate is a stock/non-debug KISU install and recovery test, plus hardening the
+   FAT32 stick as root. The install and reboot test ran in deliberate debug
+   mode; after the original switch was restored, the installed runner was
+   verified in field mode with OBD SSH/DLT closed. The remaining gate is KISU
+   installation starting from field mode, a recovery test and hardening the
    runner; it is not an interactive PTY. The built-in `uap0` Wi-Fi AP was tested
    again with an explicit AP MAC and remained invisible; it is antenna-dependent
    and was closed for this car. Any change needs reversible tests with a backup

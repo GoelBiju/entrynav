@@ -5,16 +5,17 @@ Owner-authorised, evidence-led research into the first-generation BMW
 began with a spare bench unit and has now exercised the EVFS route on the
 owner's car. This repository is the evidence, hazard and recovery record.
 
-> **Current status (2027-01-01):** the EVFS method has now been run on the
+> **Current status (2027-01-02):** the EVFS method has now been run on the
 > project's own car. The safety-guarded BimmerSLO fork completed the flash,
 > stock-EVFS restore, vehicle-coding restore and six-file `/coding` restore;
 > CAFD/NCD/CPS verified, both mode fields returned to normal, and the final
-> SVK matched the initial 24 entries. HMI and root SSH remain active.
-> The original `/var` switch has not yet been restored, so the car is in the
-> deliberate debug state. It survived a later reboot between sessions; a
-> controlled cold-power-loss test, final `CheckMemory` and brick recovery
-> remain unverified. See the
-> [live EVFS run](docs/live-evfs-run-2027-01-01.md).
+> SVK matched the initial 24 entries. On 2027-01-02 the captured original
+> `/var` switch `08 24` was restored; OBD SSH and DLT are closed, and the car
+> was left in field mode. A KISU-installed USB udev runner was verified in
+> that field state. A controlled cold-power-loss test, final `CheckMemory`,
+> failed-flash/brick recovery and KISU installation starting from field mode
+> remain unverified. See the [live EVFS run](docs/live-evfs-run-2027-01-01.md)
+> and the [research log](docs/research-log.md).
 >
 > Two earlier developer units and BimmerSLO's public v1.0.0 release remain the
 > cross-check. The consolidated implementation in
@@ -26,8 +27,11 @@ owner's car. This repository is the evidence, hazard and recovery record.
 > [entrynav-dev/entrynav1-usb-research](https://github.com/entrynav-dev/entrynav1-usb-research).
 > On 2027-01-01 that track demonstrated a USB-delivered root-level overwrite:
 > KISU extracted a crafted SWIP symlink/hardlink pair and replaced a root-owned
-> `/var/tmp` marker. No update was installed. The final debug-switch write and
-> a cable-free interactive shell remain pending. See the
+> `/var/tmp` marker. No update was installed. On 2027-01-02 a KISU-installed
+> udev rule survived a reboot and ran a script from a USB stick as root. The
+> runner was then verified with the car in field mode. It is a batch command
+> channel, not an interactive PTY; KISU installation starting from field mode
+> and the USB debug-restoration branch remain untested. See the
 > [KISU root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md).
 > XanderSDK33's latest update reports a live TRACE/DLT read and a
 > "110"-label/`130_026_001` binary match but no third SSH flash; its USB-SWIP
@@ -61,9 +65,9 @@ not ready-to-run exploits. The table is ordered by current priority.
 
 | Route | Plain-English idea | Where it stands | Next step |
 |---|---|---|---|
-| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary, exercised live on this project's car.** Reported on two earlier developer units and now run on 2027-01-01 with complete backup, coding restore, normal mode checks and an unchanged 24-entry SVK. Debug SSH and switch `04 86` survived a later reboot between sessions. [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0) packages the 130.026.001 path and has offline-built images for `010.006.019` and `130.016.001`; only 130.026.001 has boot evidence. The two developer images differ (`a44b39…` and `2e575f98…`); the implementation follows `a44b39…`. The original switch restore, controlled cold-power-loss test and brick recovery are untested. | Restore the captured original switch and verify SSH closes; complete cold-power and failed-flash recovery tests. |
+| **EVFS debug-manager patch** | Temporarily patch a small debug program in the early firmware filesystem so the unit starts SSH. Once root is available, write a two-byte `/var` switch, restore the stock program and reboot; debug mode then persists under stock code. | **Primary, exercised live on this project's car.** Reported on two earlier developer units and now run on 2027-01-01 with complete backup, coding restore, normal mode checks and an unchanged 24-entry SVK. Debug SSH and switch `04 86` survived a later reboot between sessions. On 2027-01-02 the captured original switch `08 24` was restored; OBD SSH and DLT closed, and the car was left in field mode. [BimmerSLO/entrynav1 v1.0.0](https://github.com/BimmerSLO/entrynav1/releases/tag/v1.0.0) packages the 130.026.001 path and has offline-built images for `010.006.019` and `130.016.001`; only 130.026.001 has boot evidence. The two developer images differ (`a44b39…` and `2e575f98…`); the implementation follows `a44b39…`. Controlled cold-power-loss, final `CheckMemory` and failed-flash/brick recovery remain untested. | Complete cold-power and failed-flash recovery tests; validate KISU installation starting from field mode. |
 | **HFS+ USB image (CVE-2012-2319)** | Insert a crafted HFS+ filesystem that triggers an old Linux kernel memory bug. | **Strongest known-CVE lead; confirmed offline and parked.** The exact `hfsplus.ko` lacks the bounds checks and the kernel has no stack protector or KASLR. Stock `ceconn` auto-loads HFS+, but a live FAT32 witness mounted read-write despite `MOUNT_READONLY=YES`; HFS+ mount mode is now unverified and `hfsplus_rename_cat()` may be reachable. There is no exploit, and malformed testing needs a kernel trace that this unit cannot currently provide. | Use a UART-equipped spare bench or an emulated ARM32 test kernel; TRACE=1 and OBD diagnostics are not kernel-console substitutes. Never assume HFS+ is read-only, and do not test it on the car. |
-| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Root-level overwrite of an existing file and an all-USB root command runner proven; no installed update.** A crafted PAX tar reached the SWIP signature-extraction stage, and two SWIP entries replaced a pre-existing root-owned `/var/tmp` marker before XML/schema validation failed and KISU recorded `Aborting installation`. On 2027-01-02 a KISU-delivered udev rule survived a reboot and ran a harmless stick script as root, with the car still in deliberate debug mode. The final switch write and a stock/non-debug installation remain untested. | Validate the KISU install and udev runner from a stock/non-debug state with a recovery plan, and harden the batch runner. The built-in Wi-Fi AP remained invisible in a second explicit-AP-MAC test and is antenna-dependent. See the [USB delivery research](https://github.com/entrynav-dev/entrynav1-usb-research) and the [root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md). |
+| **KISU update/recovery** | Trick the update or recovery installer into copying or running an attacker-placed file as root. | **Root-level overwrite of an existing file and an all-USB root command runner proven; no installed update.** A crafted PAX tar reached the SWIP signature-extraction stage, and two SWIP entries replaced a pre-existing root-owned `/var/tmp` marker before XML/schema validation failed and KISU recorded `Aborting installation`. On 2027-01-02 a KISU-delivered udev rule survived a reboot and ran a harmless stick script as root. The installed hook was then verified in field mode with the original `08 24` switch restored and OBD SSH/DLT closed. KISU installation starting from field mode, the USB debug-restoration branch and the KISU debug-switch payload remain untested. | Validate KISU installation from a field-mode start with a recovery plan; test the USB debug-restoration branch; harden the batch runner. The built-in Wi-Fi AP remained invisible in a second explicit-AP-MAC test and is antenna-dependent. See the [USB delivery research](https://github.com/entrynav-dev/entrynav1-usb-research) and the [root file-write report](https://github.com/entrynav-dev/entrynav1-usb-research/blob/main/docs/kisu-root-file-write-2027-01-01.md). |
 | **DLT and other network services** | Set `TRACE=01` in the head-unit coding to enable diagnostic Ethernet, then inspect old logging and control services. | **Reconnaissance only; no pre-root path.** Xander reports a live DLT read over ENET after TRACE. Live root inspection on the project car confirms DLT `2.9.0` and shows debug mode opening SSH (22) and DLT (3490) on `eth0`; many other services bind on all interfaces but are dropped by the firewall. No remote exploit is proven. | Keep DLT for observation; audit the live firewall and service bindings before treating other ports as reachable. |
 | **Debug-mode root services (NATP / WiCoME `scp`)** | While debug mode is active, connect to application services that the debug firewall exposes and look for a parsing or command bug. | **Post-debug research surface, not an entry bypass.** Root inspection and direct TCP-connect checks confirmed TCP 2021 (`scp`) and 2011/6010 (`natp`) are open in debug mode. Field and hybrid firewall files close them. Both binaries are old, stripped, NX-only without stack canaries or RELRO. No exploit is known and no protocol request was sent. | Static protocol review and isolated emulation; do not fuzz the car. |
 | **Media and image parsing** | Malformed MP3, MP4 or cover art is parsed by old TagLib, GStreamer or image libraries. | **Unverified.** The public EntryNav2 cover-art result has not been shown to apply to EntryNav1. | Identify exact libraries, trigger paths and process privileges; fuzz only in a lab. |
@@ -126,10 +130,13 @@ entry; see the [EVFS stock-restore method](docs/evfs-stock-restore-2026-12-30.md
 **Bottom line:** the EVFS route is now live-tested on the project car as well
 as reported by two earlier developer units. The run restored stock EVFS,
 vehicle coding and all six `/coding` files, returned the mode fields to normal
-and matched the initial 24-entry SVK. The car remains in the deliberate debug
-state so research can continue. The next controls are to restore the captured
-original switch, test controlled cold-power loss and commit a tested recovery path;
-the final CheckMemory result and failed-flash brick recovery are still open.
+and matched the initial 24-entry SVK. On 2027-01-02 the captured original
+switch `08 24` was restored through the debug root shell; OBD SSH and DLT
+closed, and the car was left in field mode. The KISU-installed USB runner was
+verified in that state. The next controls are a controlled cold-power-loss test
+and a tested recovery path; the final CheckMemory result, failed-flash brick
+recovery, KISU installation starting from field mode and the USB
+debug-restoration branch remain open.
 The repository's standalone [entrynav-ssh/](entrynav-ssh/README.md) wrapper
 remains offline-tested only; the live run used the safety-guarded fork.
 USB-only delivery is the separate next research track.
