@@ -1551,3 +1551,19 @@ review is [`docs/entrynav1-project-review-2027-01-01.md`](entrynav1-project-revi
   has no call for it and only observe a phone-initiated goodbye. The lifecycle
   test now requires an explicit shutdown/reconnect check. This does not
   change the next decoder/USB car test.
+
+## 2027-01-02 — IDEmu EntryNav1 P0 environment reaches stock HMI
+
+- Built the public IDEmu EntryNav1 environment (fork commit `05ea53b`) using
+  the four authorized 130.026.001 SWFLs from the full local PSdZData set:
+  `00002465`, `00002466`, `0000225e` and `0000225f`.
+- The build had to be patched locally for the current `ubi-reader` 0.8.12
+  API: the package renamed `process_reg_file` to `_process_reg_file`. With
+  that fallback, image assembly completed.
+- The ARMv7 QEMU guest cold-booted the unmodified `HmiMain3D` to the ordinary
+  800×480 main menu. The guest has `/usr/bin/en1_aa` and `/usr/bin/en1_aa_menu`
+  from the verified `v0.1.1-alpha` release, and the dev command channel on
+  `127.0.0.1:9001` works.
+- No Android phone was connected to ADB at this point, so the real-phone
+  `EN1_AA_DUMP_H264` capture did not start. This is local emulator evidence,
+  not a vehicle or physical-AA result.

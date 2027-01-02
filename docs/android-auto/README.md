@@ -135,3 +135,11 @@ source-level changes to decoder/display code.
   graceful `ByeByeRequest` is sent, while the current README and source say
   `micro_aap` has no call for it and only an incoming goodbye is observed.
   Treat clean outgoing shutdown as unverified until code or a test settles it.
+- **2027-01-02:** local P0 pre-car setup reached a verified stock-HMI boot.
+  The EntryNav1 image was built from the four authorized 130.026.001 SWFLs
+  with the public IDEmu fork, and the unmodified `HmiMain3D` reached the
+  normal 800×480 main menu. The guest contains the bundled `en1_aa` software
+  build. This is emulator evidence; the real-phone capture is still pending.
+  The builder also needed a compatibility fallback for ubi-reader 0.8.12,
+  which renamed `process_reg_file` to `_process_reg_file`; that build fix
+  should be offered upstream to IDEmu.
